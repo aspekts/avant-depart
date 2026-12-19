@@ -364,86 +364,60 @@ export default function ContinuiteWorkspace() {
                     };
 
   const navBtn = (active: boolean) =>
-    `min-h-[40px] px-2.5 py-1.5 text-xs font-semibold ${
+    `min-h-[34px] rounded-[5px] px-2.5 py-1 text-xs font-medium ${
       active
-        ? "border-b-2 border-[var(--masthead-ink)] text-[var(--masthead-ink)]"
-        : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
+        ? "bg-[var(--sheet)] font-semibold text-[var(--ink)] shadow-[0_1px_2px_rgba(18,22,20,0.08)]"
+        : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
     }`;
 
   return (
-    <div className="min-h-screen bg-[var(--paper)] pb-14">
-      {/* FULL-BLEED ASYMMETRIC DEEP-GREEN PRINT MASTHEAD (Compact on 390px) */}
-      <header className="bg-[var(--masthead)] text-[var(--masthead-ink)]">
-        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--masthead-rule)] pb-2">
-            <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[var(--masthead-muted)] uppercase sm:text-xs">
-              Brévane · Relève{" "}
-              <span className="font-normal normal-case opacity-80">· essai</span>
+    <div className="min-h-screen border-t-[3px] border-[var(--workshop)] bg-[var(--paper)] pb-14">
+      {/* LINEAR / NOTION SLIM TOP BAR + DOCUMENT HEADER */}
+      <header className="border-b border-[var(--hairline)] bg-[var(--paper)]">
+        <div className="mx-auto max-w-3xl px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-muted)]">
+              <span className="font-display font-bold tracking-tight text-[var(--workshop)]">
+                Brévane
+              </span>
+              <span aria-hidden="true" className="text-[var(--hairline-strong)]">
+                /
+              </span>
+              <span>{locale === "en" ? "Continuity" : "Continuité"}</span>
+              <span className="rounded bg-[var(--inset)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[var(--ink-subtle)]">
+                essai
+              </span>
             </p>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <nav aria-label="Vues" className="flex items-center gap-0.5 sm:gap-1">
-                <button
-                  type="button"
-                  onClick={() => setView("tableau")}
-                  aria-current={view === "tableau" ? "page" : undefined}
-                  className={navBtn(view === "tableau")}
-                >
-                  {locale === "en" ? "Board" : "Tableau"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("terrain")}
-                  aria-current={view === "terrain" ? "page" : undefined}
-                  className={navBtn(view === "terrain")}
-                >
-                  {locale === "en" ? "Field" : "Terrain"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("client")}
-                  aria-current={view === "client" ? "page" : undefined}
-                  className={navBtn(view === "client")}
-                >
-                  {locale === "en" ? "Customer" : "Client"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setView("promesses")}
-                  aria-current={view === "promesses" ? "page" : undefined}
-                  className={navBtn(view === "promesses")}
-                >
-                  {locale === "en" ? "List" : "Liste"}
-                </button>
-              </nav>
 
+            <div className="flex items-center gap-2">
               <div
                 role="group"
                 aria-label="Langue / Language"
-                className="inline-flex items-center border-l border-[var(--masthead-rule)] pl-2 text-xs sm:pl-3"
+                className="inline-flex items-center text-xs"
               >
                 <button
                   type="button"
                   aria-pressed={locale === "fr"}
                   onClick={() => setLocale("fr")}
-                  className={`min-h-[36px] px-1 ${
+                  className={`min-h-[32px] px-1 ${
                     locale === "fr"
-                      ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
-                      : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
+                      ? "font-semibold text-[var(--ink)] underline underline-offset-4"
+                      : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                   }`}
                 >
                   FR
                 </button>
-                <span aria-hidden="true" className="px-0.5 text-[var(--masthead-muted)]">
+                <span aria-hidden="true" className="px-0.5 text-[var(--hairline-strong)]">
                   ·
                 </span>
                 <button
                   type="button"
                   aria-pressed={locale === "en"}
                   onClick={() => setLocale("en")}
-                  className={`min-h-[36px] px-1 ${
+                  className={`min-h-[32px] px-1 ${
                     locale === "en"
-                      ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
-                      : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
+                      ? "font-semibold text-[var(--ink)] underline underline-offset-4"
+                      : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
                   }`}
                 >
                   EN
@@ -452,27 +426,69 @@ export default function ContinuiteWorkspace() {
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-col justify-between gap-1 md:mt-4 md:flex-row md:items-end">
-            <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--masthead-ink)] sm:text-4xl">
-                Sushi Kumo Nanterre
-              </h1>
-              <p className="mt-0.5 text-xs text-[var(--masthead-muted)] sm:text-sm">
-                {locale === "en"
-                  ? "Vulcane hood dishwasher down · Premium client · 1 Dec 09:30"
-                  : "Lave-vaisselle à l’arrêt · client Premium · 1er déc. 09 h 30"}
-              </p>
-            </div>
-            <p className="hidden text-xs text-[var(--masthead-muted)] md:block">
+          {/* NOTION-STYLE SEGMENTED VIEW SWITCH */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <nav
+              aria-label="Vues"
+              className="inline-flex items-center gap-0.5 rounded-[7px] bg-[var(--inset)] p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setView("tableau")}
+                aria-current={view === "tableau" ? "page" : undefined}
+                className={navBtn(view === "tableau")}
+              >
+                {locale === "en" ? "Board" : "Tableau"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("terrain")}
+                aria-current={view === "terrain" ? "page" : undefined}
+                className={navBtn(view === "terrain")}
+              >
+                {locale === "en" ? "Field" : "Terrain"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("client")}
+                aria-current={view === "client" ? "page" : undefined}
+                className={navBtn(view === "client")}
+              >
+                {locale === "en" ? "Customer" : "Client"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("promesses")}
+                aria-current={view === "promesses" ? "page" : undefined}
+                className={navBtn(view === "promesses")}
+              >
+                {locale === "en" ? "List" : "Liste"}
+              </button>
+            </nav>
+
+            <p className="hidden text-[11px] text-[var(--ink-subtle)] sm:block">
               {locale === "en"
-                ? "Synthetic sandbox · No real customer contact"
+                ? "Sandbox · synthetic data · no real messages"
                 : "Démonstration · données fictives · aucun client prévenu"}
             </p>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+      <main className="mx-auto max-w-3xl px-4 sm:px-6">
+        {/* CLEAN EDITORIAL DOCUMENT TITLE ON PAPER */}
+        {view !== "promesses" ? (
+          <div className="pt-5 pb-4 sm:pt-7 sm:pb-5">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
+              Sushi Kumo Nanterre
+            </h1>
+            <p className="mt-1 text-xs text-[var(--ink-muted)] sm:text-sm">
+              {locale === "en"
+                ? "Vulcane hood dishwasher down · Premium client · Snapshot 1 Dec 09:30"
+                : "Lave-vaisselle à l’arrêt · client Premium · relevé du 1er déc. 09 h 30"}
+            </p>
+          </div>
+        ) : null}
         {view === "promesses" ? (
           <div className="pt-6">
             <ScreenDPromesses onOpenSushiKumo={() => setView("tableau")} />
@@ -521,8 +537,8 @@ export default function ContinuiteWorkspace() {
             </div>
           </div>
         ) : (
-          /* TABLEAU DE RELÈVE — EQUAL-WEIGHT PLATES + HEAVY JOINING RAIL + SINGLE ACTION SHELF */
-          <div className="pt-4 sm:pt-6">
+          /* LINEAR / NOTION FLOWING CASE WORKSPACE */
+          <div>
             <ProofRail
               state={data.state}
               evidence={data.evidence}
@@ -533,22 +549,22 @@ export default function ContinuiteWorkspace() {
                 nextShelf ? (
                   <section
                     aria-label={locale === "en" ? "Next action" : "Prochaine action"}
-                    className="flex flex-col justify-between gap-3 border-y-2 border-[var(--ink)] bg-[var(--sheet)] px-4 py-4 sm:px-6 md:flex-row md:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-[6px] border border-[var(--hairline)] bg-[var(--sheet)] px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-bold tracking-wide text-[var(--workshop)] uppercase">
+                      <p className="text-[11px] font-semibold tracking-wide text-[var(--workshop)] uppercase">
                         {nextShelf.who}
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
+                      <p className="mt-0.5 text-sm leading-snug text-[var(--ink)]">
                         {nextShelf.prompt}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex shrink-0 items-center">
                       <ActionButton
                         tone="primary"
                         size="large"
                         aria-disabled={busy}
-                        className="w-full md:w-auto"
+                        className="w-full sm:w-auto"
                         onClick={nextShelf.primaryAction}
                       >
                         {busy ? "Enregistrement…" : nextShelf.primaryLabel}
