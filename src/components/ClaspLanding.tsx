@@ -12,8 +12,9 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
   const en = locale === "en";
   const session = last ? { s: last } : {};
   const home = { pathname: "/", query: { lang: locale, resume: last } };
+  const workspaceHref = { pathname: "/tableau", query: { lang: locale, view: "promesses", ...session } };
   const workspace = (
-    <Link className="landing-link" href={{ pathname: "/tableau", query: { lang: locale, view: "promesses", ...session } }}>
+    <Link className="landing-link" href={workspaceHref}>
       {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
         : (en ? "Open demo workspace" : "Ouvrir l’espace de démo")}
     </Link>
@@ -43,44 +44,46 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
       <main className="frame introduction" aria-labelledby="clasp-title">
         <div className="intro-copy">
           <h1 id="clasp-title">
-            {en ? "Arrive sooner." : "Intervenir plus tôt."}{" "}
-            <span>{en ? "Keep your word." : "Tenir parole."}</span>
+            {en ? "Recover repair capacity." : "Libérez des créneaux."}{" "}
+            <span>{en ? "Keep your word." : "Tenez parole."}</span>
           </h1>
           <p className="intro-description">{en
-            ? "Clasp flags conflicting repair notes so dispatchers can check before offering an earlier visit."
-            : "Clasp signale les contradictions entre les notes de terrain et les bons d’intervention. Le planning vérifie avant de proposer un rendez-vous plus tôt."}</p>
-          <Link className="demo-link pressable" href={{ pathname: "/", query: { ...home.query, lyon: "0006" } }}>
-            {en ? "Review Lyon case 0006" : "Vérifier le dossier Lyon 0006"}<span aria-hidden="true">→</span>
-          </Link>
-          <Link className="landing-link" href={{ pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } }}>
-            {en ? "Sushi Kumo · Can Tuesday replace Saturday?" : "Sushi Kumo · Avancer la visite de samedi à mardi ?"}
+            ? "Clasp helps field service teams spot unnecessary return visits and offer earlier appointments without risking existing bookings."
+            : "Avec Clasp, les équipes de maintenance repèrent les déplacements inutiles et proposent des visites plus tôt sans compromettre les rendez-vous confirmés."}</p>
+          <Link className="demo-link pressable" href={workspaceHref}>
+            {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
+              : (en ? "Explore the demo workspace" : "Explorer l’espace de démo")}<span aria-hidden="true">→</span>
           </Link>
         </div>
-
-        <figure className="landing-example">
-          <figcaption>
-            <span>{en ? "Illustrated example" : "Exemple illustré"}</span>
-            <span>Lyon · 0006</span>
-          </figcaption>
-          <ol>
-            <li>
-              <h2>{en ? "Technician’s note" : "Note du technicien"}</h2>
-              <blockquote>{en ? "“The display case still isn’t cooling.”" : "« La vitrine ne refroidit toujours pas. »"}</blockquote>
-            </li>
-            <li>
-              <h2>{en ? "AI reads the source slip" : "L’IA lit le bon source"}</h2>
-              <p><code>LY26-5516</code> · {en ? "Resolved" : "Résolu"}</p>
-              <blockquote lang="fr">« Changé (FLUID-UNI-149). RAS. »</blockquote>
-              <strong>{en ? "Conflict detected · Local note check" : "Contradiction détectée · Contrôle local de la note"}</strong>
-            </li>
-            <li>
-              <h2>{en ? "Dispatcher decides" : "Le planning décide"}</h2>
-              <p>{en ? "Keep the 4 Dec visit and check with the technician." : "Maintenir la visite du 4 déc. et vérifier avec le technicien."}</p>
-            </li>
-          </ol>
-        </figure>
         <ClaspLock />
-        <footer>{workspace}</footer>
+        <ol className="landing-flow" aria-label={en ? "How Clasp works" : "Comment fonctionne Clasp"}>
+          <li>
+            <h2>{en ? "Field update" : "Retour du terrain"}</h2>
+            <p>{en ? "A technician reports the fault is back." : "Le technicien signale que la panne est revenue."}</p>
+          </li>
+          <li>
+            <h2>{en ? "Evidence checked" : "Vérification des preuves"}</h2>
+            <p>{en ? "Clasp flags a conflict with a slip marked “resolved”." : "Clasp signale un écart avec le bon marqué « résolu »."}</p>
+          </li>
+          <li>
+            <h2>{en ? "Dispatcher decides" : "Le planning décide"}</h2>
+            <p>{en ? "Keep the visit until the repair is confirmed." : "La visite reste prévue jusqu’à confirmation de la réparation."}</p>
+          </li>
+        </ol>
+        <section className="landing-sandbox" aria-labelledby="sandbox-title">
+          <h2 id="sandbox-title">Brévane Sandbox</h2>
+          <p>{en ? "Explore two cases in a sample service account." : "Explorez deux dossiers dans un compte de démonstration."}</p>
+          <div>
+            <Link href={{ pathname: "/", query: { ...home.query, lyon: "0006" } }}>
+              <span>{en ? "Lyon · AI evidence review" : "Lyon · Lecture du bon par l’IA"} <span aria-hidden="true">→</span></span>
+              {en ? "Review the source slip. New notes are checked locally." : "Vérifiez le bon source. Les nouvelles notes sont contrôlées localement."}
+            </Link>
+            <Link href={{ pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } }}>
+              <span>{en ? "Sushi Kumo · Scheduling" : "Sushi Kumo · Planification"} <span aria-hidden="true">→</span></span>
+              {en ? "Can Tuesday replace Saturday without losing the booking?" : "Peut-on avancer la visite à mardi tout en gardant le créneau du samedi ?"}
+            </Link>
+          </div>
+        </section>
       </main>
     </div>
   );
