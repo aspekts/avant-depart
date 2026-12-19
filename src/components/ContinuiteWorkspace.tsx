@@ -45,9 +45,12 @@ function makeClientSessionId(): string {
 export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?: Locale }) {
   const { locale, switchLanguage, setPosition, home, search } = useDemoNavigation(initialLocale);
   const selected = search.get("view");
-  const view: WorkspaceView = selected === "terrain" || selected === "client" || selected === "promesses"
-    ? selected : "tableau";
   const currentCase = search.get("case") || "sushi-kumo";
+  // The second Paris record is export evidence only, even if the link requests a booking view.
+  const exportPlan = currentCase === "0047" || currentCase === "PLAN-2026-0047"
+    ? "PLAN-2026-0047" : undefined;
+  const view: WorkspaceView = exportPlan ? "promesses"
+    : selected === "terrain" || selected === "client" || selected === "promesses" ? selected : "tableau";
   const [sessionId, setSessionId] = useState<string>("");
   const [data, setData] = useState<ContinuiteApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
@@ -233,7 +236,7 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
     if (view === next) return;
     const url = new URL(window.location.href);
     url.searchParams.set("view", next);
-    url.searchParams.set("case", currentCase);
+    url.searchParams.set("case", exportPlan ? "0094" : currentCase);
     window.history.pushState(null, "", url);
   }
   useEffect(() => {
@@ -290,7 +293,7 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
         )}
         {view === "promesses" ? (
           <div className="pt-1">
-            <ScreenDPromesses onOpenSushiKumo={() => navigate("tableau")} locale={locale}
+            <ScreenDPromesses exportPlan={exportPlan} onOpenSushiKumo={() => navigate("tableau")} locale={locale}
               decision={combinedNetworkError ? null : decision} offline={combinedNetworkError} />
           </div>
         ) : !data || !decision ? (

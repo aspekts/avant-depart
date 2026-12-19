@@ -49,11 +49,13 @@ const pctFmtEn = new Intl.NumberFormat("en-GB", {
 
 export function ScreenDPromesses({
   onOpenSushiKumo,
+  exportPlan,
   decision,
   offline,
   locale = "fr",
 }: {
   onOpenSushiKumo: () => void;
+  exportPlan?: string;
   decision: Decision | null;
   offline: boolean;
   locale?: "fr" | "en";
@@ -102,7 +104,8 @@ export function ScreenDPromesses({
           </p>
         </div>
         <ActionButton tone="primary" size="large" onClick={onOpenSushiKumo} className="open-case">
-          {isEn ? "Open case" : "Ouvrir le dossier"}
+          {exportPlan ? (isEn ? "Open case 0094" : "Ouvrir le dossier 0094")
+            : (isEn ? "Open case" : "Ouvrir le dossier")}
         </ActionButton>
       </section>
 
@@ -121,7 +124,7 @@ export function ScreenDPromesses({
             {isEn ? "Loading the export…" : "Lecture de l’export…"}
           </p>
         ) : state.status === "ok" ? (
-          <Queue payload={state.payload} isEn={isEn} />
+          <Queue payload={state.payload} isEn={isEn} exportPlan={exportPlan} />
         ) : (
           <div className="flex flex-col gap-3">
             <StatusCallout
@@ -155,9 +158,11 @@ export function ScreenDPromesses({
 }
 
 function Queue({
+  exportPlan,
   payload,
   isEn,
 }: {
+  exportPlan?: string;
   payload: MetricsPayload;
   isEn: boolean;
 }) {
@@ -209,6 +214,7 @@ function Queue({
           {remainingCandidates.map((c) => (
             <CaseRow
               key={c.plan_id}
+              initiallyOpen={exportPlan === c.plan_id}
               item={c}
               isEn={isEn}
             />
@@ -309,10 +315,12 @@ function Queue({
 function CaseRow({
   item,
   isEn,
+  initiallyOpen,
   muted = false,
 }: {
   item: PromesseCase;
   isEn: boolean;
+  initiallyOpen?: boolean;
   muted?: boolean;
 }) {
   const headingId = `promesse-${item.plan_id}`;
@@ -324,11 +332,11 @@ function CaseRow({
     : (isEn ? "Needs review" : "À vérifier");
   return (
     <li aria-labelledby={headingId}>
-      <details className="case-row" data-plan-id={item.plan_id}>
+      <details className="case-row" data-plan-id={item.plan_id} open={initiallyOpen}>
         <summary>
           <code id={headingId} className={muted ? "text-[var(--ink-muted)]" : undefined}>{item.plan_id}</code>
           <span>{status}</span>
-          <span className="case-priority">{item.priorite} · {item.tier}</span>
+          <span className="case-priority">{item.priorite} · {isEn && item.tier === "hors contrat" ? "No contract" : item.tier}</span>
         </summary>
         <div className="case-source">
           <p><strong>{item.client}</strong> · {item.agence}</p>
