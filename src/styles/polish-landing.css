@@ -136,3 +136,9 @@
 .landing-next h2 { font-size: 15px; font-weight: 600; color: var(--ink); }
 .landing-next p { margin-top: 6px; max-width: 62ch; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
 .landing-next .landing-link { display: inline-flex; margin-top: 12px; min-height: 44px; align-items: center; }
+
+/* Direct Lyon route only (Dossiers card unaffected): a working title, not a hero,
+   and a compact case switcher so the slip and the AI action lead. */
+.landing-reader h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.15; }
+.landing-reader select { width: auto; max-width: 100%; min-height: 44px; font-size: 14px; padding-block: 6px; }
+.landing-reader article { margin-top: 16px; }
