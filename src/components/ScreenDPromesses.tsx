@@ -90,18 +90,42 @@ export function ScreenDPromesses({
       <section className="active-case">
         <Dispatcher pose={decision?.pose ?? "review"} />
         <div>
-          <p><code>{SUSHI_KUMO_PLAN_ID}</code> · Paris · P1</p>
+          <p><code>{SUSHI_KUMO_PLAN_ID}</code> · Sushi Kumo · Paris · P1</p>
           <h2>{isEn ? "Earlier appointment" : "Avancer un rendez-vous"}</h2>
-          <p role="status">
-            {offline ? (isEn ? "Status unavailable" : "État indisponible")
+          <p
+            role="status"
+            className={
+              offline || !decision
+                ? "!text-[var(--ink-subtle)]"
+                : decision.pose === "confirmed"
+                  ? "!text-[var(--workshop)]"
+                  : decision.pose === "incident"
+                    ? "!text-[var(--refusal-ink)]"
+                    : decision.pose === "withdrawn"
+                      ? "!text-[var(--caution-ink)]"
+                      : "!text-[var(--ink)]"
+            }
+          >
+            {offline ? (isEn ? "– Status unavailable" : "– État indisponible")
               : !decision ? (isEn ? "Loading…" : "Chargement…")
-              : decision.pose === "confirmed" ? (isEn ? "Tuesday confirmed" : "Mardi confirmé")
-              : decision.pose === "incident" ? (isEn ? "Incident · Planning needed" : "Incident · Intervention du planning")
-              : decision.pose === "offered" ? (isEn ? "Awaiting customer approval" : "En attente de l’accord client")
-              : decision.pose === "withdrawn" ? (isEn ? "Blocked · Check again" : "Bloqué · Nouveau contrôle requis")
-              : decision.pose === "awaiting-release" ? (isEn ? "Awaiting release by planning" : "En attente de libération par le planning")
-              : decision.label}
+              : decision.pose === "confirmed" ? (isEn ? "✓ Tuesday confirmed" : "✓ Mardi confirmé")
+              : decision.pose === "incident" ? (isEn ? "! Incident · Planning needed" : "! Incident · Intervention du planning")
+              : decision.pose === "offered" ? (isEn ? "→ Awaiting customer approval" : "→ En attente de l’accord client")
+              : decision.pose === "withdrawn" ? (isEn ? "! Blocked · Check again" : "! Bloqué · Nouveau contrôle requis")
+              : decision.pose === "awaiting-release" ? (isEn ? "→ Awaiting release by planning" : "→ En attente de libération par le planning")
+              : `– ${decision.label}`}
           </p>
+          {decision && !offline ? (
+            <p className="mt-1 text-sm text-[var(--ink-muted)] [text-wrap:pretty]">
+              {decision.pose === "confirmed"
+                ? (isEn ? "Tue 1 Dec booked" : "Mar. 1er déc. réservé")
+                : decision.pose === "incident"
+                  ? (isEn ? "Tue 1 Dec under review" : "Mar. 1er déc. en vérification")
+                  : (isEn ? "Sat 5 Dec kept" : "Sam. 5 déc. maintenu")}
+              {" · "}
+              {decision.owner}
+            </p>
+          ) : null}
         </div>
         <ActionButton tone="primary" size="large" onClick={onOpenSushiKumo} className="open-case">
           {exportPlan ? (isEn ? "Open case 0094" : "Ouvrir le dossier 0094")
@@ -203,16 +227,13 @@ function Queue({
               ? `Paris candidates (${candidates.length})`
               : `Pistes à Paris (${candidates.length})`}
           </h2>
-          <p className="text-sm text-[var(--ink-subtle)]">{isEn ? "Original export · Read-only" : "Export initial · Lecture seule"}</p>
+          <p className="text-sm text-[var(--ink-subtle)]">
+            {isEn ? "Original export · Read-only" : "Export initial · Lecture seule"}
+            {heroCase ? (isEn ? " · 0094 featured above" : " · 0094 affiché ci-dessus") : ""}
+          </p>
         </div>
 
         <ol className="divide-y divide-[var(--hairline)]">
-          {heroCase ? (
-            <CaseRow
-              item={heroCase}
-              isEn={isEn}
-            />
-          ) : null}
           {remainingCandidates.map((c) => (
             <CaseRow
               key={c.plan_id}
@@ -233,7 +254,7 @@ function Queue({
                 ? `Other leads to review (${otherLeads.length})`
                 : `Autres pistes à vérifier (${otherLeads.length})`}
             </h2>
-            <span className="text-[11px] text-[var(--ink-subtle)]">
+            <span className="text-xs text-[var(--ink-subtle)]">
               {isEn
                 ? "already fixed, other branch van, or shared part"
                 : "déjà résolues, autre agence ou pièce partagée"}
@@ -337,7 +358,13 @@ function CaseRow({
       <details className="case-row" data-plan-id={item.plan_id} open={initiallyOpen}>
         <summary>
           <code id={headingId} className={muted ? "text-[var(--ink-muted)]" : undefined}>{item.plan_id}</code>
-          <span>{status}</span>
+          <span>
+            <strong className={muted ? "font-medium text-[var(--ink-muted)]" : "font-medium text-[var(--ink)]"}>
+              {item.client}
+            </strong>
+            {" · "}
+            {status}
+          </span>
           <span className="case-priority">{item.priorite} · {isEn && item.tier === "hors contrat" ? "No contract" : item.tier}</span>
         </summary>
         <div className="case-source">
