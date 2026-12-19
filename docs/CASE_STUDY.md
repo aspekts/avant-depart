@@ -1,6 +1,6 @@
 # Brévane Continuité — Brévane 2.0
 
-> **One-line pitch:** Brévane sells a 4-hour Premium response it misses about half the time. Continuité finds the earlier visit Brévane can actually keep, using technicians, parts and time it already has, and only offers it once the people involved confirm.
+> **One-line pitch:** Customers whose machine is still down after a first visit wait days for the return visit, sometimes while the part sits in another van. Continuité finds an earlier return visit Brévane could keep with the technicians, parts and time it already has, and only offers it once the people involved confirm.
 
 | Field | Details |
 |---|---|
@@ -18,9 +18,9 @@
 
 - **Target Human Users:** the **dispatcher** at Gennevilliers deciding who goes where today, and the **van technician** (*Émilie Breton, professional-kitchen technician since 2002*) who has to confirm on her phone, in French, in seconds. The buyer is the **CEO under court safeguard**, who asked: *"Tell me where we're losing money, with a number, and what to do on Monday."*
 - **What We Discovered in Brévane's Data** (all computed in `scripts/generate_metrics.py`, definitions in `docs/metrics.md`):
-  - **Premium contracts promise a technician within 4 hours for urgent breakdowns. Brévane keeps it 48% of the time even counting only working hours** (37.5% in calendar hours; customers with no contract get 33.7%).
+  - **Premium contracts promise a technician within 4 hours for urgent breakdowns. Brévane keeps it 48% of the time even counting only working hours** (37.5% in calendar hours; customers with no contract get 33.7%). This measures the first response to a breakdown call; Continuité works on a different clock, the return visit after a part is ordered, and does not change this figure.
   - **22 of 95 booked return visits go to faults already recorded as fixed**, with the expected part installed before the planned date. **18** of them would free a usable slot.
-  - **9 customers waiting for a part could be seen sooner**: the part is already in a van at their own branch (6 urgent P1). Example: **Sushi Kumo Nanterre** (Premium), dishwasher down since 26 Nov, booked for **Saturday 5 Dec**. The board it needs (REGUL-VUL-107, warehouse stock 0) is in **Émilie's van**, and her Tuesday afternoon is booked to revisit a fridge that was fixed on 25 Nov.
+  - **9 customers waiting for a part are candidates to be seen sooner**: van stock records show the part in a van at their own branch (6 urgent P1). Van stock is a record, not a check: each one needs the technician to confirm the part is physically there, plus a free slot. Example: **Sushi Kumo Nanterre** (Premium), dishwasher down since 26 Nov, booked for **Saturday 5 Dec**. Van stock records the board it needs (REGUL-VUL-107, warehouse stock 0) in **Émilie's van**, and her Tuesday afternoon is booked to revisit a fridge that was fixed on 25 Nov.
   - **Lyon can't be checked from its exports alone:** for 10 of Lyon's 20 booked return visits, a later finished return sheet for the same customer says *résolu* and names the expected part (7 of them on the exact planned machine). For 5 of the 10, the part appears only in the typed-up notes, not in the parts log, and Lyon sheets are typed up a median of 8 days after the visit. None is confirmed yet: a Lyon planner must check each one, and they are not counted in the 22 or the 9 above.
   - **The interviews don't match the data:** planners say "we fix 9 out of 10 on the first visit", but the data says **69% in Paris, 72% in Lyon**. Lyon says it has "half as many return visits", but both sites are at **≈34%**.
 - **Why Current Tools Fail Them:** the schedule (planning export), the repair notes (field app / Lyon paper), van stock and contracts sit in separate systems nobody reads together. Brévane can't hire a coordinator (court safeguard: **no hiring, no firing, nothing over €10k without the administrator**). A dashboard would be one more tool nobody opens. The fix has to sit inside the dispatcher's decision and the technician's phone.
@@ -29,10 +29,10 @@
 
 ## 2. What We Built — Brévane 2.0 in Action
 
-1. **Tableau (dispatch):** an urgent Premium case shows the earliest promise Brévane could back (*aujourd'hui 13h30–15h30 au lieu de samedi*), and the **three checks** that must pass first, each linked to its source record: the old return visit can be released · the part is physically in the van · the technician can be there in time (evidence: free calendar + 15 past trips, median 36 min).
+1. **Tableau (dispatch):** an urgent Premium case shows the earliest promise Brévane could back (*aujourd'hui 13h30–15h30 au lieu de samedi*), and the **three checks** that must pass first, each linked to its source record: the old return visit can be released · Émilie confirms the part is physically in her van (stock records alone are not enough) · the technician can be there in time (evidence: free calendar + 15 past trips, median 36 min).
 2. **Terrain (technician phone, French):** Émilie answers each check in taps. *(Reading free French notes is not in the live app yet: an AI reader for one Lyon case was verified read-only in a separate preview and still has to be integrated.)*
 3. **Client:** the customer card only shows the earlier slot once everything is verified, and **Saturday stays booked** until then. If anything fails, the offer is withdrawn and the reason is shown.
-4. **Liste (promesses à rattraper):** the computed list of every case where Brévane could keep a promise sooner (9 deliverable, 18 leads, 22/95 ghost returns), including Lyon rows with their reason.
+4. **Liste (promesses à rattraper):** the computed list of every case where Brévane could keep a promise sooner (9 Paris candidates first, then 9 other leads to review, 22/95 ghost returns). The only Lyon rows in it are 2 other leads whose part is recorded in a Paris van (PLAN-2026-0001, PLAN-2026-0054). The 10 Lyon return-visit findings are in the data section above and in `docs/metrics.md`, not in the app.
 
 ---
 
@@ -46,7 +46,7 @@
 
 ## 4. Business Value & Bigger Vision
 
-- **Immediate Impact for Brévane 2.0:** it helps Brévane keep more of its 4-hour Premium promise. It can free technician slots now wasted on ghost returns (22 in one week of schedule), and it uses stranded parts already on the road, all with **the same 150 people, vans and stock**. Proposed pilot (draft, not signed): 8 weeks, Paris + Lyon, under the €10k court-approval limit.
+- **Immediate Impact for Brévane 2.0:** customers already waiting for a part can be offered an earlier return visit, once the technician confirms. It can free technician slots now wasted on ghost returns (22 in one week of schedule), and it puts to use parts that van stock records already show on the road, all with **the same 150 people, vans and stock**. Proposed pilot (draft, not signed): 8 weeks, Paris + Lyon, under the €10k court-approval limit.
 - **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Continuité is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
 
 ---
