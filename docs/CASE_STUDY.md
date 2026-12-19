@@ -1,6 +1,6 @@
 # Clasp — Brévane 2.0
 
-*(Built as “Brévane Continuité”; renamed Clasp. The repo and URL keep the old name.)*
+*(Built as “Clasp”; renamed Clasp. The repo and URL keep the old name.)*
 
 > **One-line pitch:** Customers whose machine is still down after a first visit wait days for the return visit, sometimes while the part sits in another van. Clasp finds an earlier return visit Brévane could keep with the technicians, parts and time it already has, and only offers it once the people involved confirm.
 
@@ -36,7 +36,7 @@
 2. **Terrain (technician phone, French):** Émilie answers each check in taps.
 3. **Client:** the customer card only shows the earlier slot once everything is verified, and **Saturday stays booked** until then. If anything fails, the offer is withdrawn and the reason is shown.
 4. **Liste (promesses à rattraper):** the computed list of every case where Brévane could keep a promise sooner (9 Paris candidates first, then 9 other leads to review, 22/95 ghost returns). The Lyon rows include 2 other leads whose part is recorded in a Paris van (PLAN-2026-0001, PLAN-2026-0054).
-5. **Lyon sheet reader (in Liste):** for a Lyon return visit, it shows the original and later job sheets with the exact quoted note (e.g. PLAN-2026-0006: *« Changé (FLUID-UNI-149). RAS. »*). Code first checks the same customer, a later finished return, and the expected part named in the note. An AI model (Claude Haiku 4.5, server-side, read-only) then reads the free-text note and suggests whether it refers to one of that customer's machines and confirms the fix. The server checks the suggestion, and a Lyon planner decides. It never changes the schedule. [IF MARCUS LOOPS ALL 10: "It covers all 10 Lyon candidates from `public/lyon-candidates.json`." OTHERWISE: "Live for PLAN-2026-0006; the other 9 candidates are in `public/lyon-candidates.json` and `docs/metrics.md`."]
+5. **Lyon sheet reader (in Liste):** for a Lyon return visit, it shows the original and later job sheets with the exact quoted note (e.g. PLAN-2026-0006: *« Changé (FLUID-UNI-149). RAS. »*). Code first checks the same customer, a later finished return, and the expected part named in the note. An AI model (Claude Haiku 4.5, server-side, read-only) then reads the free-text note and suggests whether it refers to one of that customer's machines and confirms the fix. The server checks the suggestion, and a Lyon planner decides. It never changes the schedule. It covers all 10 Lyon candidates from `public/lyon-candidates.json`. A Lyon technician can also **type or dictate** an end-of-job note in French (« Dicter une mise à jour » / « Saisir une note »); dictation runs in the browser, and the note goes through the same checks, for the session only.
 
 ---
 
@@ -51,7 +51,7 @@
 ## 4. Business Value & Bigger Vision
 
 - **Immediate Impact for Brévane 2.0:** customers already waiting for a part can be offered an earlier return visit, once the technician confirms. It can free technician slots now wasted on ghost returns (22 in one week of schedule, plus 10 Lyon candidates), and it puts to use parts that van stock records already show on the road, all with **the same 150 people, vans and stock**.
-- **Business model (proposed, not signed):** *free to start*. An **8-week pilot (Paris + Lyon) where Brévane pays 25% of the value Clasp verifiably frees up**, capped at **€9,500**, under the €10k court-approval limit, so no cash is needed upfront. Verified value is counted from the app's own decision log at agreed rates: **€150 per freed slot that gets reused** (below the rate card's €79 call-out + €92/h) and **€100 per customer seen earlier**. After the pilot: **€25 per technician per month** (62 technicians = €1,550/month), **never more than 25% of verified value in a quarter**. That's cheaper than the €39 per-technician field app Lyon couldn't fund, and it breaks even at about 10 reused slots a month. Details in `docs/OFFER.md`.
+- **Business model (proposed, not signed):** *free to start*. An **8-week pilot (Paris + Lyon) where Brévane pays 25% of the value Clasp verifiably frees up**, capped at **€9,500**, under the €10k court-approval limit, so no cash is needed upfront. Verified value is counted from the app's own decision log at agreed rates: **€150 per freed slot that gets reused** (below the rate card's €79 call-out + €92/h) and **€100 per customer seen earlier**. After the pilot: **€25 per technician per month** (62 technicians = €1,550/month), **never more than 25% of verified value in a quarter**. That's cheaper than the €39 per-technician field app Lyon couldn't fund, and it breaks even at about 10 reused slots a month. Details in `docs/OFFER.md`. Pitch deck: `docs/pitch/`.
 - **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Clasp is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. The same per-technician, value-capped pricing works for any field-service SMB with 50–500 staff. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
 
 ---
@@ -70,7 +70,7 @@ flowchart TD
         RAW --> R1 & R2 & R3
     end
     subgraph S["2 · Decide (10:45–11:30)"]
-        H["Humans: persona, hero case, scope cuts<br/>Continuite → Clasp pivot"]
+        H["Humans: persona, hero case, scope cuts<br/>Avant Départ → Clasp pivot"]
     end
     R1 & R2 & R3 --> H
     subgraph B["3 · Parallel agent lanes (11:30–15:30)"]
