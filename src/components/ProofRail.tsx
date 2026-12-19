@@ -163,6 +163,8 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
   const released = state.source0045Status === "released";
   const recurring = state.source0045Status === "recurrence_keep";
   const { target, freeingReturn } = evidence;
+  // Collectivia (a different customer) still holds Tuesday until its return visit is released.
+  const collectiviaBlocks = !released && !reserved && !offered;
   const days = (Date.parse(target.date) - Date.parse(freeingReturn.date)) / 86400000;
   const reason = recurring ? (isEn ? "Fault reported again" : "Récidive signalée")
     : state.partStatus === "missing_removed" ? (isEn ? "Part missing" : "Pièce absente")
@@ -190,21 +192,24 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
               {days} {isEn ? "days earlier" : "jours plus tôt"}
             </span>}
           </div>
-          {!released && !reserved && !offered && (
-            <p className="slot-blocker">{isEn
-              ? "Collectivia’s return visit blocks the earlier slot."
-              : "Le retour chez Collectivia bloque ce créneau."}</p>
-          )}
           <div className="slot-pair" aria-live="polite" aria-atomic="true">
-            <Slot date={isEn ? "Tue 1 Dec" : "Mar. 1er déc."} time={freeingReturn.slotFr}
+            <Slot caption={reserved ? (isEn ? "Sushi Kumo’s new booking" : "Nouveau rendez-vous de Sushi Kumo")
+                : offered ? (isEn ? "Earlier slot offered to Sushi Kumo" : "Créneau proposé à Sushi Kumo")
+                : (isEn ? "Possible earlier slot for Sushi Kumo" : "Créneau possible pour Sushi Kumo")}
+              date={isEn ? "Tue 1 Dec" : "Mar. 1er déc."} time={freeingReturn.slotFr}
               name={reserved || offered ? "Sushi Kumo" : released ? (isEn ? "Open slot" : "Créneau libre") : "Collectivia"}
               status={tueLabel}
               mark={reserved ? "held" : offered ? "offered" : withdrawn ? "removed" : released ? "pending" : "blocked"}
               note={incident ? (isEn ? "Planning review required" : "Reprise par le planning")
-                : confirmed ? freeingReturn.techNom : offered ? (isEn ? "Awaiting customer" : "Accord client attendu") : reason} />
-            <Slot date={isEn ? "Sat 5 Dec" : "Sam. 5 déc."} time={target.saturdaySlotFr}
+                : confirmed ? freeingReturn.techNom : offered ? (isEn ? "Awaiting customer" : "Accord client attendu")
+                : collectiviaBlocks ? (isEn ? "Blocked by a return visit for Collectivia, a different customer."
+                  : "Bloqué par une visite de retour chez Collectivia, un autre client.")
+                : reason} />
+            <Slot caption={reserved ? (isEn ? "Sushi Kumo’s previous booking" : "Ancien rendez-vous de Sushi Kumo")
+                : (isEn ? "Sushi Kumo’s current booking" : "Rendez-vous actuel de Sushi Kumo")}
+              date={isEn ? "Sat 5 Dec" : "Sam. 5 déc."} time={target.saturdaySlotFr}
               name="Sushi Kumo" status={reserved ? (isEn ? "Replaced" : "Remplacé") : (isEn ? "Kept" : "Maintenu")}
-              note={reserved ? (isEn ? "Moved to Tuesday" : "Déplacé au mardi") : (isEn ? "Current appointment" : "Rendez-vous actuel")}
+              note={reserved ? (isEn ? "Moved to Tuesday" : "Déplacé au mardi") : (isEn ? "Kept until accepted" : "Conservé jusqu’à l’acceptation")}
               mark={reserved ? "removed" : "held"} />
           </div>
           <h2>{incident ? (isEn ? "Incident after booking" : "Incident après réservation")
