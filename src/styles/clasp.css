@@ -130,6 +130,8 @@
   .demo-link { width: 100%; }
 }
 
+.workspace select { min-width: 0; max-width: 100%; }
+
 .view-back {
   display: inline-flex;
   gap: 8px;
