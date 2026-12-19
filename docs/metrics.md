@@ -1,6 +1,6 @@
 # `public/metrics.json`: definitions and caveats
 
-Screen D reads this file. It is computed offline from the raw organiser files; nothing is hardcoded.
+Screen D reads this file. It is computed offline from the raw organiser files; nothing is hardcoded. The same run writes `public/lyon-candidates.json`, the cases for the Lyon evidence reader (change the path with `--lyon-out`).
 
 ```powershell
 python scripts\generate_metrics.py --data-dir ..\kaoly-data\data
@@ -46,6 +46,54 @@ The other 9 of the 18 are left out because:
 
 All 9 are in Paris: one of the two Lyon jobs is already recorded as fixed, and the other's part is only in Paris vans. "Deliverable" still depends on the technician confirming the part. A free slot, travel time and skills are not checked.
 
+## Lyon
+
+| Field | Definition | Value on the 1 Dec 2026 snapshot |
+|---|---|---|
+| `lyon_planned_returns_total` | Planned return visits at Vénissieux, part of the 95 | 20 |
+| `lyon_ghost_candidates` | Of those, returns that may no longer be needed (rule below) | 10 |
+| `lyon_ghost_no_parts_log` | Of those 10, the return sheet has no entry in `pieces_utilisees.csv` | 5 |
+| `lyon_ghost_exact_equipment` | Of those 10, the return sheet's `Matériel` is exactly the planned machine ID | 7 |
+| `lyon_rekey_median_days` | Median days from the visit (`Date interv`) to its entry in Excel (`Saisi le`), over the 12,807 sheets already keyed | 8 |
+| `lyon_rekey_p90_days` | 90% of those sheets were keyed within this many days | 17 |
+| `lyon_unkeyed_2026` | Sheets for 2026 visits with no `Saisi le` date | 135 |
+| `lyon_sheets_without_invoice` | Sheets that no Lyon invoice cites in `Réf. bon` | 6,040 |
+| `lyon_sheets_total` | All Lyon job sheets | 12,942 |
+
+**Candidate rule.** A planned Vénissieux return (`type = revisite`) is a candidate when its original sheet exists in `interventions_lyon.csv` and another sheet for the same customer meets every condition below:
+
+1. `Type` is `RETOUR` and `Etat` is `TERMINEE` (trimmed, any case).
+2. Its visit date is after the original sheet's and **before the planned date** (`date_prevue`).
+3. `Résultat` starts with `resolu`.
+4. `Observations` mentions the expected part.
+
+These conditions are applied before the shortlist; if several sheets still match, the earliest is kept. The machine is not required to match, because `Matériel` is often free text: 7 of the 10 name the planned machine ID exactly, the other 3 need a person to read the free text. All 10 already met conditions 1 and 2 before they were written into the SQL, so adding them did not change the list.
+
+### The 10 candidates
+
+| Plan ID | Expected part | Original sheet | Return sheet | `Matériel` on the return sheet | In parts log |
+|---|---|---|---|---|---|
+| PLAN-2026-0081 | FLUID-UNI-170 | LY26-5556 | LY26-5557 | le frigo cave | yes |
+| PLAN-2026-0010 | REGUL-INO-100 | LY26-5609 | LY26-5610 | EQ-263288 | **no** |
+| PLAN-2026-0012 | POMPE-FRI-128 | LY26-5559 | LY26-5560 | la machine a glace arrière-boutique | **no** |
+| PLAN-2026-0087 | COMP-INO-100 | LY26-5535 | LY26-5536 | EQ-261728 | yes |
+| PLAN-2026-0019 | MOTEX-KAL-100 | LY26-5436 | LY26-5437 | la hotte arrière-boutique | **no** |
+| PLAN-2026-0006 | FLUID-UNI-149 | LY26-5515 | LY26-5516 | EQ-261322 | **no** |
+| PLAN-2026-0093 | REGUL-INO-100 | LY26-5633 | LY26-5634 | EQ-248244 | yes |
+| PLAN-2026-0001 | REGUL-KAL-100 | LY26-5539 | LY26-5540 | EQ-279388 | yes |
+| PLAN-2026-0031 | REGUL-KAL-100 | LY26-5545 | LY26-5546 | EQ-272478 | **no** |
+| PLAN-2026-0038 | GENVA-KAL-100 | LY26-5573 | LY26-5574 | EQ-247654 | yes |
+
+In `lyon-candidates.json`, `targetEquipmentId` is always the machine in the planning file. Free text stays in `candidateReturnSlip.materiel` for the reader to resolve. `contratId` is null when no contract covers the machine (0012, 0031, 0038, 0081).
+
+### Lyon caveats
+
+- **Candidates are not confirmed.** A person must review each one. **Zero Lyon returns are confirmed unnecessary, and none has been cancelled.** They are never added to the 22 of 95 ghost returns or to the 9 Paris stock cases.
+- **Lyon return sheets do not cite their original sheet.** The planning file links each return to its original sheet; the Lyon sheet export has no link back, so the match goes through customer, date and part text.
+- **5 of the 10 have no parts-log entry.** The part appears only in the typed-up `Observations`.
+- **135, not 86.** An earlier count of unkeyed sheets gave 86 because it only saw dates written `23/11/2026`. Another 49 are written `23/11/26`.
+- **"Without invoice" does not mean "never billed".** 1,721 Lyon visit invoices cite no sheet at all. The 6,040 also include 291 cancelled visits and 131 where the customer was absent.
+
 ## Premium P1 within 4 hours: the four readings
 
 | Clock | All 504 visits | Without the 77 that start before the request (427) |
@@ -62,5 +110,5 @@ In working hours, a call at 17:30 on Friday visited at 10:00 on Monday counts as
 - **The 504 are source rows.** Two are duplicates (502 distinct visits).
 - **18 jobs is not 18 parts.** Some jobs compete for the same single part, some parts are in the other agency's van, and some faults are already recorded as fixed. Each case says so in `status_reason`.
 - **Van stock is a record, not a confirmation.** The technician must confirm the part is there.
-- **The 22 covers Paris only.** Lyon job sheets have no original-job column. Some Lyon returns can still be matched by machine and part (for example PLAN-2026-0001), so they are flagged for manual review rather than counted.
+- **The 22 covers Paris only.** Lyon job sheets have no original-job column. Some Lyon returns can still be matched by machine and part (for example PLAN-2026-0001), so they are flagged for manual review rather than counted. See [Lyon](#lyon).
 - **The README's 21 of 95 is an earlier count.** The filter above gives 22. PLAN-2026-0008 is not among them, because its repair visit has no original-job link.
