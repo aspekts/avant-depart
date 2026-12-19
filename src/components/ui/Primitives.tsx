@@ -48,7 +48,7 @@ export function ActionButton({
     <button
       type={props.type ?? "button"}
       {...props}
-      className={`inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-60 ${heights[size]} ${styles[tone]} ${className}`}
+      className={`pressable inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-60 ${heights[size]} ${styles[tone]} ${className}`}
     >
       {children}
     </button>

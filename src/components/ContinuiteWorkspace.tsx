@@ -364,7 +364,7 @@ export default function ContinuiteWorkspace() {
                     };
 
   const navBtn = (active: boolean) =>
-    `min-h-[40px] px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+    `min-h-[40px] px-2.5 py-1.5 text-xs font-semibold ${
       active
         ? "border-b-2 border-[var(--masthead-ink)] text-[var(--masthead-ink)]"
         : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"

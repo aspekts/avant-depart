@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteState, OfferEligibility } from "@/lib/continuite-engine";
 
@@ -72,7 +72,7 @@ function PrimaryButton({
       onClick={onClick}
       aria-disabled={busy}
       aria-busy={busy}
-      className={`flex min-h-[56px] w-full items-center justify-center rounded-[4px] border border-[var(--workshop)] bg-[var(--workshop)] px-4 text-base font-semibold text-[var(--ink-on-workshop)] transition-colors hover:bg-[var(--workshop-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workshop)] ${
+      className={`pressable flex min-h-[56px] w-full items-center justify-center rounded-[4px] border border-[var(--workshop)] bg-[var(--workshop)] px-4 text-base font-semibold text-[var(--ink-on-workshop)] hover:bg-[var(--workshop-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workshop)] ${
         busy ? "cursor-progress opacity-60" : ""
       }`}
     >
@@ -146,6 +146,19 @@ export function CustomerAppointmentCard({
   // arriving through polling must not steal focus.
   const acceptedHere = useRef(false);
   const confirmationRef = useRef<HTMLDivElement>(null);
+  const prevOfferStatusRef = useRef(offerStatus);
+  const [justConfirmed, setJustConfirmed] = useState(false);
+
+  useEffect(() => {
+    const prev = prevOfferStatusRef.current;
+    prevOfferStatusRef.current = offerStatus;
+    if (prev === "offered" && offerStatus === "confirmed") {
+      setJustConfirmed(true);
+    } else if (offerStatus !== "confirmed") {
+      setJustConfirmed(false);
+    }
+  }, [offerStatus]);
+
   useEffect(() => {
     if (isConfirmed && acceptedHere.current) {
       acceptedHere.current = false;
@@ -232,7 +245,10 @@ export function CustomerAppointmentCard({
           <div
             ref={confirmationRef}
             tabIndex={-1}
-            className="px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--workshop)]"
+            data-booking-confirmed={justConfirmed ? "true" : undefined}
+            className={`px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--workshop)] ${
+              justConfirmed ? "booking-confirmed-cue" : ""
+            }`}
           >
             <SlotRecord
               tone="workshop"

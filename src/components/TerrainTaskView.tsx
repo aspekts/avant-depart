@@ -43,7 +43,7 @@ function FieldButton({
         if (!busy) onClick();
       }}
       aria-disabled={busy}
-      className={`flex items-center justify-center rounded-[4px] border px-4 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workshop)] ${
+      className={`pressable flex items-center justify-center rounded-[4px] border px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workshop)] ${
         busy ? "cursor-progress opacity-60" : ""
       } ${styles[tone]}`}
     >

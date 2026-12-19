@@ -37,8 +37,52 @@
 
   --safety-orange: #ff5a1f;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   --radius-sheet: 2px;
   --radius-control: 3px;
+}
+
+.pressable {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.pressable:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+@keyframes proof-joint-settle {
+  from {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.proof-changed-cue {
+  animation: proof-joint-settle 180ms var(--ease-out);
+}
+
+@keyframes booking-confirm-settle {
+  from {
+    transform: scale(0.985);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.booking-confirmed-cue {
+  animation: booking-confirm-settle 200ms var(--ease-out);
 }
 
 .numeral-outlined {
@@ -85,6 +129,13 @@ header a:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pressable:active {
+    transform: none !important;
+  }
+  .proof-changed-cue,
+  .booking-confirmed-cue {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

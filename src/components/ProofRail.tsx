@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteAction, ContinuiteState } from "@/lib/continuite-engine";
 
@@ -206,12 +206,13 @@ function buildSegments(
   ];
 }
 
-function JointIcon({ state }: { state: SegmentState }) {
+function JointIcon({ state, changed = false }: { state: SegmentState; changed?: boolean }) {
+  const cue = changed && (state === "ready" || state === "partial") ? "proof-changed-cue" : "";
   if (state === "ready") {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--ink)]"
+        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center border-2 border-[var(--ink)] bg-[var(--ink)] ${cue}`}
       >
         <span className="h-1.5 w-1.5 bg-[var(--paper)]" />
       </span>
@@ -231,7 +232,7 @@ function JointIcon({ state }: { state: SegmentState }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--paper)]"
+        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--paper)] ${cue}`}
       >
         <span className="h-2 w-2 rounded-full bg-[var(--ink)]" />
       </span>
@@ -245,12 +246,18 @@ function JointIcon({ state }: { state: SegmentState }) {
   );
 }
 
-function HorizontalConnector({ state }: { state: SegmentState }) {
+function HorizontalConnector({
+  state,
+  changed = false,
+}: {
+  state: SegmentState;
+  changed?: boolean;
+}) {
   if (state === "ready") {
     return (
       <div className="flex items-center gap-0">
         <div className="h-[4px] flex-1 bg-[var(--ink)]" />
-        <JointIcon state="ready" />
+        <JointIcon state="ready" changed={changed} />
       </div>
     );
   }
@@ -266,7 +273,7 @@ function HorizontalConnector({ state }: { state: SegmentState }) {
   return (
     <div className="flex items-center gap-1.5">
       <div className="h-0 flex-1 border-t-2 border-dashed border-[var(--ink)]" />
-      <JointIcon state={state} />
+      <JointIcon state={state} changed={changed} />
     </div>
   );
 }
@@ -288,6 +295,40 @@ export function ProofRail({
   const tueSolid = tueStatus === "confirmed" || isIncident;
   const tueOffered = tueStatus === "offered";
   const tueWithdrawn = tueStatus === "invalidated";
+
+  // Track authoritative state transitions so initial render and unchanged polls
+  // never animate, while a newly verified segment or confirmed booking gets a
+  // brief GPU-only settle cue. Withdrawals and incidents are always immediate.
+  const segSig = segments.map((s) => s.state);
+  const prevSegRef = useRef<SegmentState[]>(segSig);
+  const [changedMask, setChangedMask] = useState<[boolean, boolean, boolean]>([false, false, false]);
+
+  const prevOfferRef = useRef(tueStatus);
+  const [justConfirmed, setJustConfirmed] = useState(false);
+
+  useEffect(() => {
+    const prev = prevSegRef.current;
+    const nextMask: [boolean, boolean, boolean] = [
+      prev[0] !== segSig[0] && (segSig[0] === "ready" || segSig[0] === "partial"),
+      prev[1] !== segSig[1] && (segSig[1] === "ready" || segSig[1] === "partial"),
+      prev[2] !== segSig[2] && (segSig[2] === "ready" || segSig[2] === "partial"),
+    ];
+    prevSegRef.current = segSig;
+    if (nextMask[0] || nextMask[1] || nextMask[2]) {
+      setChangedMask(nextMask);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segSig[0], segSig[1], segSig[2]]);
+
+  useEffect(() => {
+    const prev = prevOfferRef.current;
+    prevOfferRef.current = tueStatus;
+    if (prev === "offered" && tueStatus === "confirmed") {
+      setJustConfirmed(true);
+    } else if (tueStatus !== "confirmed") {
+      setJustConfirmed(false);
+    }
+  }, [tueStatus]);
 
   const saturdayPlate = (
     <div
@@ -356,9 +397,12 @@ export function ProofRail({
 
   const tuesdayPlate = (
     <div
+      data-booking-confirmed={justConfirmed ? "true" : undefined}
       className={
         tueSolid
-          ? "flex flex-col justify-between bg-[var(--ink)] p-3.5 text-[var(--paper)] sm:p-5"
+          ? `flex flex-col justify-between bg-[var(--ink)] p-3.5 text-[var(--paper)] sm:p-5 ${
+              justConfirmed ? "booking-confirmed-cue" : ""
+            }`
           : "flex flex-col justify-between border-2 border-dashed border-[var(--ink)] bg-[var(--paper)] p-3.5 text-[var(--ink)] sm:p-5"
       }
     >
@@ -514,7 +558,7 @@ export function ProofRail({
         {saturdayPlate}
 
         <div className="grid grid-cols-3 gap-4 border-y border-[var(--hairline)] py-3">
-          {segments.map((seg) => (
+          {segments.map((seg, idx) => (
             <div key={seg.numeral} className="flex min-w-0 flex-col">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-display text-lg font-bold leading-none text-[var(--ink)]">
@@ -526,7 +570,7 @@ export function ProofRail({
               </div>
 
               <div className="my-2.5">
-                <HorizontalConnector state={seg.state} />
+                <HorizontalConnector state={seg.state} changed={changedMask[idx]} />
               </div>
 
               <p
@@ -572,7 +616,7 @@ export function ProofRail({
               <li key={seg.numeral} className="grid grid-cols-[20px_1fr] gap-3">
                 <div className="flex flex-col items-center">
                   <div className="mt-0.5">
-                    <JointIcon state={seg.state} />
+                    <JointIcon state={seg.state} changed={changedMask[idx]} />
                   </div>
                   {!isLast ? (
                     <div
