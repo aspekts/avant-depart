@@ -1,25 +1,33 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import {
+  Instrument_Sans,
+  JetBrains_Mono,
+  Space_Grotesk,
+} from "next/font/google";
 import "./globals.css";
 
-const plexSans = IBM_Plex_Sans({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Brévane Continuité — Arbitrage pré-départ & créneau client",
+  title: "Brévane · Continuité — Relève Premium",
   description:
-    "Espace de travail français pour vérifier les revisites Brévane avant départ, confirmer la pièce en camion et proposer un créneau anticipé sans jamais perdre le rendez-vous initial.",
+    "Espace de décision Brévane : vérifier la relève terrain, la pièce en camion et le trajet avant toute proposition anticipée.",
 };
 
 export default function RootLayout({
@@ -28,7 +36,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html
+      lang="fr-FR"
+      className={`${instrumentSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="min-h-screen bg-[var(--paper)] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased">
         {children}
       </body>

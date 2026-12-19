@@ -1,36 +1,100 @@
-/* Brévane Continuité — Shared Design System Tokens
- * Warm paper, workshop green, crisp type.
- * No gradients, no glass, no glow, no texture under interactive controls.
+/* Brévane · Tableau de relève — Industrial Dispatch Instrument Tokens
+ * Deep-green print masthead (#143d32), warm paper (#f5f4eb), evergreen (#185444),
+ * strong condensed tabular numerals, grayscale-legible geometry.
+ * No gradients, no glass, no decorative strips, no card soup.
  */
 
 :root {
-  --paper: #f5f4eb;
-  --sheet: #fbfaf5;
-  --inset: #eceae0;
-  --hairline: #d6d3c4;
-  --hairline-strong: #bbb7a4;
+  --masthead: #143d32;
+  --masthead-ink: #f5f4eb;
+  --masthead-muted: #b8cfc7;
+  --masthead-rule: #255a4b;
 
-  --ink: #1a1d1a;
-  --ink-muted: #494f49;
-  --ink-subtle: #6b716a;
-  --ink-on-workshop: #fbfaf5;
+  --paper: #f6f5ee;
+  --sheet: #fbfaf5;
+  --inset: #ece9dd;
+  --hairline: #dfdcd0;
+  --hairline-strong: #b6b2a2;
+
+  --ink: #121614;
+  --ink-muted: #424842;
+  --ink-subtle: #646a63;
+  --ink-on-workshop: #f5f4eb;
 
   --workshop: #185444;
-  --workshop-hover: #123f33;
-  --workshop-wash: #e5f0ec;
-  --workshop-border: #a7c9be;
+  --workshop-hover: #103b30;
+  --workshop-wash: #e3efe9;
+  --workshop-border: #8ab7a9;
 
-  --caution-ink: #7a470d;
-  --caution-bg: #faf2e1;
-  --caution-border: #dec291;
+  --caution-ink: #783f04;
+  --caution-bg: #f8eed9;
+  --caution-border: #c99c52;
 
-  --refusal-ink: #882a22;
-  --refusal-bg: #faece9;
-  --refusal-hover: #f5ded9;
-  --refusal-border: #e1b2aa;
+  --refusal-ink: #7f221a;
+  --refusal-bg: #f7e6e2;
+  --refusal-hover: #efd6d0;
+  --refusal-border: #cf968d;
 
-  --radius-sheet: 12px;
-  --radius-control: 8px;
+  --safety-orange: #ff5a1f;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --radius-sheet: 2px;
+  --radius-control: 3px;
+}
+
+.pressable {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.pressable:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+@keyframes proof-joint-settle {
+  from {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.proof-changed-cue {
+  animation: proof-joint-settle 180ms var(--ease-out);
+}
+
+@keyframes booking-confirm-settle {
+  from {
+    transform: scale(0.985);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.booking-confirmed-cue {
+  animation: booking-confirm-settle 200ms var(--ease-out);
+}
+
+.numeral-outlined {
+  color: transparent;
+  -webkit-text-stroke: 1.7px var(--ink);
+  paint-order: stroke fill;
+}
+
+.numeral-outlined-muted {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--ink-subtle);
+  paint-order: stroke fill;
 }
 
 html,
@@ -40,21 +104,38 @@ body {
   font-feature-settings: "tnum" 0;
 }
 
+.font-display {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--workshop);
+  outline: 3px solid var(--workshop);
   outline-offset: 2px;
 }
 
+header button:focus-visible,
+header a:focus-visible {
+  outline-color: var(--masthead-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pressable:active {
+    transform: none !important;
+  }
+  .proof-changed-cue,
+  .booking-confirmed-cue {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {
