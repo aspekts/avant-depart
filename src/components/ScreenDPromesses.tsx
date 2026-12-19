@@ -13,6 +13,7 @@ import {
   type MetricsPayload,
   type PromesseCase,
 } from "@/lib/metrics-adapter";
+import { LyonEvidenceCard } from "./LyonEvidenceCard";
 import { ActionButton, StatusCallout } from "./ui/Primitives";
 
 type ViewState = { status: "loading" } | MetricsLoadResult;
@@ -137,6 +138,8 @@ export function ScreenDPromesses({
           </div>
         )}
       </div>
+
+      <LyonEvidenceCard locale={locale} />
     </section>
   );
 }

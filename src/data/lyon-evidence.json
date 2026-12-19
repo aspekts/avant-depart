@@ -1,0 +1,56 @@
+{
+  "verifiedFrom": "https://github.com/abhinxx/kaoly-hackathon-2026",
+  "verifiedAt": "2026-12-19T12:39:00Z",
+  "agencyNoteFr": "Aucun créneau validé à Lyon sur cet export : les bons EBP Lyon n'ont pas de lien intervention_origine et ce dossier est absent de pieces_utilisees.csv.",
+  "case": {
+    "planifId": "PLAN-2026-0006",
+    "agence": "Vénissieux",
+    "datePrevue": "2026-12-04",
+    "creneauPrevu": "08:00-10:00",
+    "priorite": "P1",
+    "clientRef": "411LY1068",
+    "clientNom": "Au Fournil Doré II 55",
+    "contratId": "CT-LY-1257",
+    "targetEquipmentId": "EQ-261322",
+    "targetEquipmentLabel": "Vitrine réfrigérée Kalda KAL-VR815 (cour)",
+    "expectedPartSku": "FLUID-UNI-149",
+    "techId": "E093",
+    "originSlipId": "LY26-5515",
+    "piecesLogPresent": false,
+    "originSlip": {
+      "bonId": "LY26-5515",
+      "dateInterv": "19/11/2026",
+      "type": "DEP",
+      "materiel": "la vitrine réfrigérée cour",
+      "resultat": "piece a commander",
+      "observations": "pas la piece (FLUID-UNI-149) dans le kit, a commander. ne refroidit plus"
+    },
+    "candidateReturnSlip": {
+      "bonId": "LY26-5516",
+      "dateInterv": "23/11/2026",
+      "type": "RETOUR",
+      "etat": "TERMINEE",
+      "resultat": "resolu",
+      "materiel": "EQ-261322",
+      "observations": "Diag : recharge fluide frigorigène (kg) HS. Changé (FLUID-UNI-149). RAS."
+    },
+    "allowedEquipment": [
+      {
+        "equipmentId": "EQ-261321",
+        "label": "Chambre froide positive Inoxa INO-CF666 (sous-sol)"
+      },
+      {
+        "equipmentId": "EQ-261322",
+        "label": "Vitrine réfrigérée Kalda KAL-VR815 (cour)"
+      },
+      {
+        "equipmentId": "EQ-261334",
+        "label": "Vitrine réfrigérée Inoxa INO-VR625 (cave)"
+      },
+      {
+        "equipmentId": "EQ-261337",
+        "label": "Chambre froide négative Glacéo GLA-CF829 (cave)"
+      }
+    ]
+  }
+}
