@@ -292,30 +292,36 @@ export default function ContinuiteWorkspace() {
             primaryLabel: locale === "en" ? "Open customer card" : "Ouvrir la carte client",
             primaryAction: () => setView("client"),
           }
+        : data.state.partStatus === "missing_removed"
+          ? {
+              who: locale === "en" ? "Saturday kept · Part missing" : "Samedi maintenu · Pièce absente",
+              prompt:
+                locale === "en"
+                  ? "REGUL-VUL-107 is not in van E064. Tuesday cannot be offered; Saturday remains anchored."
+                  : "REGUL-VUL-107 n’est pas dans le camion E064. Mardi est coupé ; samedi reste ancré.",
+              primaryLabel: locale === "en" ? "Field · Re-check van stock" : "Terrain · Revoir le contrôle pièce",
+              primaryAction: () => setView("terrain"),
+            }
         : data.state.source0045Status === "review_and_keep" ||
             data.state.source0045Status === "recurrence_keep"
           ? {
-              who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain E064)",
+              who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain)",
               prompt:
                 locale === "en"
-                  ? "Confirm whether the prior Collectivia repair (0045) is still resolved before dispatch can free her Tuesday slot."
-                  : "Confirmer que la panne Collectivia (0045) est toujours résolue avant toute libération mardi.",
-              primaryLabel: locale === "en" ? "Confirm 0045 resolved" : "Confirmer 0045 résolu",
-              primaryAction: () => void dispatchAction("confirm_0045_resolved"),
-              secondaryLabel: locale === "en" ? "Open field phone view" : "Vue téléphone terrain",
-              secondaryAction: () => setView("terrain"),
+                  ? "Confirm whether the prior Collectivia repair (0045) is still resolved."
+                  : "Vérifier si le retour Collectivia (0045) est encore nécessaire.",
+              primaryLabel: locale === "en" ? "Émilie · Check prior return" : "Émilie · Vérifier le retour",
+              primaryAction: () => setView("terrain"),
             }
           : data.state.partStatus !== "confirmed_in_van"
             ? {
-                who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain E064)",
+                who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain)",
                 prompt:
                   locale === "en"
                     ? "Physically verify REGUL-VUL-107 inside van E064 (depot stock is 0)."
-                    : "Vérifier physiquement REGUL-VUL-107 dans le camion E064 (stock dépôt = 0).",
-                primaryLabel: locale === "en" ? "Confirm REGUL-VUL-107 in hand" : "Confirmer REGUL-VUL-107 en main",
-                primaryAction: () => void dispatchAction("confirm_part_in_van"),
-                secondaryLabel: locale === "en" ? "Mark part missing" : "Pièce absente",
-                secondaryAction: () => void dispatchAction("remove_part_from_van"),
+                    : "Vérifier physiquement REGUL-VUL-107 dans le camion (dépôt = 0).",
+                primaryLabel: locale === "en" ? "Émilie · Check part in van" : "Émilie · Vérifier la pièce",
+                primaryAction: () => setView("terrain"),
               }
             : !data.state.arrivalFeasible
               ? {
@@ -323,8 +329,8 @@ export default function ContinuiteWorkspace() {
                   prompt:
                     locale === "en"
                       ? "Validate whether Émilie Breton can reach Nanterre on Tuesday 13:30–15:30."
-                      : "Valider la faisabilité du trajet vers Nanterre mardi entre 13h30 et 15h30.",
-                  primaryLabel: locale === "en" ? "Validate Tuesday 13:30 trip" : "Valider trajet mardi 13h30",
+                      : "Valider le trajet vers Nanterre mardi 13 h 30 – 15 h 30.",
+                  primaryLabel: locale === "en" ? "Validate Tuesday 13:30 trip" : "Valider trajet mardi 13 h 30",
                   primaryAction: () => void dispatchAction("set_arrival_feasible"),
                 }
               : !data.state.accessConfirmed
@@ -333,27 +339,27 @@ export default function ContinuiteWorkspace() {
                     prompt:
                       locale === "en"
                         ? "Confirm kitchen access at Sushi Kumo Nanterre for Tuesday 13:30–15:30."
-                        : "Confirmer l’accès établissement chez Sushi Kumo Nanterre mardi 13h30–15h30.",
+                        : "Confirmer l’accès établissement chez Sushi Kumo mardi 13 h 30 – 15 h 30.",
                     primaryLabel: locale === "en" ? "Confirm site access" : "Confirmer l’accès établissement",
                     primaryAction: () => void dispatchAction("confirm_access"),
                   }
                 : data.state.source0045Status !== "released"
                   ? {
-                      who: locale === "en" ? "Next actor · Dispatch approval (final gate)" : "Prochain acteur · Validation planification (dernier verrou)",
+                      who: locale === "en" ? "Next actor · Dispatch approval" : "Prochain acteur · Validation planification",
                       prompt:
                         locale === "en"
-                          ? "Field checks and arrival/access are confirmed. Release 0045 to unlock the conditional Tuesday offer."
-                          : "Terrain, pièce et trajet/accès sont validés. Libérer 0045 pour ouvrir la proposition mardi.",
-                      primaryLabel: locale === "en" ? "Release Tuesday 13:30 slot" : "Libérer le créneau mardi 13h30",
+                          ? "Field checks and arrival/access are confirmed. Release 0045 to unlock Tuesday."
+                          : "Terrain, pièce et trajet/accès validés. Libérer 0045 pour proposer mardi.",
+                      primaryLabel: locale === "en" ? "Release Tuesday 13:30 slot" : "Libérer le créneau mardi 13 h 30",
                       primaryAction: () => void dispatchAction("release_0045"),
                     }
                   : {
-                      who: locale === "en" ? "Next actor · Sushi Kumo Nanterre (Customer)" : "Prochain acteur · Sushi Kumo Nanterre (Client)",
+                      who: locale === "en" ? "Next actor · Sushi Kumo Nanterre (Customer)" : "Prochain acteur · Sushi Kumo (Client)",
                       prompt:
                         locale === "en"
-                          ? "All 3 rail segments are locked. Hand off the conditional Tuesday offer — Saturday stays anchored until accepted."
-                          : "Les 3 segments sont verrouillés. Présenter la proposition mardi — samedi reste ancré tant que non accepté.",
-                      primaryLabel: locale === "en" ? "Open customer handoff card" : "Ouvrir la carte client",
+                          ? "All 3 segments verified. Present the conditional Tuesday offer — Saturday stays anchored."
+                          : "3 segments vérifiés. Présenter la proposition mardi — samedi reste ancré.",
+                      primaryLabel: locale === "en" ? "Customer · View proposal" : "Client · Voir la proposition",
                       primaryAction: () => setView("client"),
                     };
 
@@ -366,15 +372,16 @@ export default function ContinuiteWorkspace() {
 
   return (
     <div className="min-h-screen bg-[var(--paper)] pb-14">
-      {/* FULL-BLEED ASYMMETRIC DEEP-GREEN PRINT MASTHEAD (NO decorative strip) */}
+      {/* FULL-BLEED ASYMMETRIC DEEP-GREEN PRINT MASTHEAD (Compact on 390px) */}
       <header className="bg-[var(--masthead)] text-[var(--masthead-ink)]">
-        <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--masthead-rule)] pb-3">
-            <p className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[var(--masthead-muted)] uppercase">
-              Brévane · Tableau de relève
+        <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--masthead-rule)] pb-2">
+            <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[var(--masthead-muted)] uppercase sm:text-xs">
+              Brévane · Relève{" "}
+              <span className="font-normal normal-case opacity-80">· essai</span>
             </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <nav aria-label="Vues" className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <nav aria-label="Vues" className="flex items-center gap-0.5 sm:gap-1">
                 <button
                   type="button"
                   onClick={() => setView("tableau")}
@@ -409,17 +416,16 @@ export default function ContinuiteWorkspace() {
                 </button>
               </nav>
 
-              {/* Quiet FR · EN text toggle (44px hit height, no flags) */}
               <div
                 role="group"
                 aria-label="Langue / Language"
-                className="inline-flex items-center border-l border-[var(--masthead-rule)] pl-3 text-xs"
+                className="inline-flex items-center border-l border-[var(--masthead-rule)] pl-2 text-xs sm:pl-3"
               >
                 <button
                   type="button"
                   aria-pressed={locale === "fr"}
                   onClick={() => setLocale("fr")}
-                  className={`min-h-[40px] px-1.5 ${
+                  className={`min-h-[36px] px-1 ${
                     locale === "fr"
                       ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
                       : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
@@ -434,7 +440,7 @@ export default function ContinuiteWorkspace() {
                   type="button"
                   aria-pressed={locale === "en"}
                   onClick={() => setLocale("en")}
-                  className={`min-h-[40px] px-1.5 ${
+                  className={`min-h-[36px] px-1 ${
                     locale === "en"
                       ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
                       : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
@@ -446,19 +452,18 @@ export default function ContinuiteWorkspace() {
             </div>
           </div>
 
-          {/* Asymmetric print-style case framing */}
-          <div className="mt-4 flex flex-col justify-between gap-2 md:flex-row md:items-end">
+          <div className="mt-2.5 flex flex-col justify-between gap-1 md:mt-4 md:flex-row md:items-end">
             <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--masthead-ink)] sm:text-4xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--masthead-ink)] sm:text-4xl">
                 Sushi Kumo Nanterre
               </h1>
-              <p className="mt-1 text-sm text-[var(--masthead-muted)]">
+              <p className="mt-0.5 text-xs text-[var(--masthead-muted)] sm:text-sm">
                 {locale === "en"
-                  ? "Vulcane hood dishwasher down · CT-IDF-0188 Premium · Snapshot 1 Dec 2026, 09:30"
-                  : "Lave-vaisselle à capot à l’arrêt · CT-IDF-0188 Premium · Instantané 1er déc. 09h30"}
+                  ? "Vulcane hood dishwasher down · CT-IDF-0188 Premium · 1 Dec 09:30"
+                  : "Lave-vaisselle à l’arrêt · CT-IDF-0188 Premium · 1er déc. 09 h 30"}
               </p>
             </div>
-            <p className="text-xs text-[var(--masthead-muted)]">
+            <p className="hidden text-xs text-[var(--masthead-muted)] md:block">
               {locale === "en"
                 ? "Synthetic sandbox · No real customer contact"
                 : "Démonstration · données fictives · aucun client prévenu"}

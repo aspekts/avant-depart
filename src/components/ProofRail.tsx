@@ -105,15 +105,21 @@ function getSegments(state: ContinuiteState, locale: "fr" | "en"): RailSegment[]
       },
       {
         numeral: "III",
-        label: "Access",
+        label: "Trip + Access",
         sublabel:
           seg3 === "ready"
             ? "Verified"
-            : seg3 === "partial"
-              ? "1 / 2 OK"
-              : seg3 === "broken"
-                ? "Blocked"
-                : "Pending",
+            : seg3 === "broken"
+              ? !state.arrivalFeasible && !state.accessConfirmed
+                ? "Trip & access blocked"
+                : !state.arrivalFeasible
+                  ? "Trip blocked"
+                  : "Access blocked"
+              : state.arrivalFeasible && !state.accessConfirmed
+                ? "Access pending"
+                : !state.arrivalFeasible && state.accessConfirmed
+                  ? "Trip pending"
+                  : "Pending",
         state: seg3,
         subnodes: [arrivalNode, accessNode],
       },
@@ -149,15 +155,21 @@ function getSegments(state: ContinuiteState, locale: "fr" | "en"): RailSegment[]
     },
     {
       numeral: "III",
-      label: "Accès",
+      label: "Trajet + accès",
       sublabel:
         seg3 === "ready"
           ? "Validés"
-          : seg3 === "partial"
-            ? "1 / 2 validé"
-            : seg3 === "broken"
-              ? "Bloqué"
-              : "En attente",
+          : seg3 === "broken"
+            ? !state.arrivalFeasible && !state.accessConfirmed
+              ? "Trajet & accès bloqués"
+              : !state.arrivalFeasible
+                ? "Trajet bloqué"
+                : "Accès bloqué"
+            : state.arrivalFeasible && !state.accessConfirmed
+              ? "Accès à vérifier"
+              : !state.arrivalFeasible && state.accessConfirmed
+                ? "Trajet à valider"
+                : "En attente",
       state: seg3,
       subnodes: [arrivalNode, accessNode],
     },
@@ -295,19 +307,19 @@ export function ProofRail({ state, locale }: ProofRailProps) {
   return (
     <section
       aria-label={locale === "en" ? "Appointment relay plate" : "Plaque de relève"}
-      className="border-b-2 border-[var(--ink)] bg-[var(--paper)] py-5 sm:py-7"
+      className="border-b-2 border-[var(--ink)] bg-[var(--paper)] py-3 sm:py-6"
     >
       <div className="grid grid-cols-1 items-stretch md:grid-cols-[minmax(250px,0.82fr)_20px_minmax(0,1.45fr)]">
-        {/* TALON (LEFT / TOP): SOLID REVERSED INK SLAB — UNMISTAKABLE IN GRAYSCALE */}
+        {/* TALON (LEFT / TOP): SOLID REVERSED INK SLAB — COMPACT ON 390px */}
         <div
-          className={`flex flex-col justify-between p-4 sm:p-6 ${
+          className={`flex flex-col justify-between p-3.5 sm:p-6 ${
             satAnchored
               ? "bg-[var(--ink)] text-[var(--paper)]"
               : "border border-dashed border-[var(--hairline-strong)] bg-[var(--inset)] text-[var(--ink-subtle)]"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold tracking-widest uppercase">
+            <span className="text-[11px] font-bold tracking-widest uppercase sm:text-xs">
               {satAnchored
                 ? locale === "en"
                   ? "■ BOOKED · KEPT"
@@ -321,16 +333,16 @@ export function ProofRail({ state, locale }: ProofRailProps) {
             </span>
           </div>
 
-          <div className="mt-3 md:mt-5">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 md:mt-5 md:block">
             <p
-              className={`font-display text-4xl font-bold leading-none tracking-tight tabular-nums sm:text-5xl ${
+              className={`font-display text-3xl font-bold leading-none tracking-tight tabular-nums sm:text-5xl ${
                 satAnchored ? "text-[var(--paper)]" : "text-[var(--ink-subtle)] line-through"
               }`}
             >
               {locale === "en" ? "Sat 5 Dec" : "sam. 5 déc."}
             </p>
             <p
-              className={`mt-1.5 whitespace-nowrap font-display text-xl font-semibold tracking-tight tabular-nums sm:text-2xl ${
+              className={`whitespace-nowrap font-display text-lg font-semibold tracking-tight tabular-nums sm:mt-1.5 sm:text-2xl ${
                 satAnchored ? "text-[var(--masthead-muted)]" : "text-[var(--ink-subtle)]"
               }`}
             >
@@ -339,7 +351,7 @@ export function ProofRail({ state, locale }: ProofRailProps) {
           </div>
 
           <p
-            className={`mt-3 border-t pt-2 text-xs leading-snug ${
+            className={`mt-3 hidden border-t pt-2 text-xs leading-snug md:block ${
               satAnchored
                 ? "border-white/20 text-[var(--masthead-muted)]"
                 : "border-[var(--hairline)] text-[var(--ink-subtle)]"
@@ -355,17 +367,17 @@ export function ProofRail({ state, locale }: ProofRailProps) {
           </p>
         </div>
 
-        {/* PERFORATED COUNTERFOIL LINE (Horizontal on phone, Vertical on desktop) */}
+        {/* PERFORATED COUNTERFOIL LINE */}
         <div
           aria-hidden="true"
-          className="flex items-center justify-center py-2 md:py-0"
+          className="flex items-center justify-center py-1.5 md:py-0"
         >
           <div className="h-px w-full border-t-2 border-dotted border-[var(--hairline-strong)] md:h-full md:w-px md:border-l-2 md:border-t-0" />
         </div>
 
         {/* COUPON (RIGHT / MAIN): OPEN PAPER WITH PRINT CROP MARKS + 3-SEGMENT RAIL */}
         <div
-          className={`relative flex flex-col justify-between p-5 sm:p-6 ${
+          className={`relative flex flex-col justify-between p-4 sm:p-6 ${
             tueStatus === "confirmed"
               ? "bg-[var(--workshop-wash)]"
               : isIncident
@@ -429,7 +441,7 @@ export function ProofRail({ state, locale }: ProofRailProps) {
 
           {/* 3-SEGMENT PROOF RAIL ANCHORED TO THE COUPON */}
           <div className="mt-5 border-t border-[var(--hairline)] pt-4">
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <div className="grid grid-cols-[minmax(0,0.82fr)_minmax(0,0.82fr)_minmax(0,1.36fr)] gap-2 sm:grid-cols-3 sm:gap-4">
               {segments.map((seg) => (
                 <div key={seg.numeral} className="min-w-0">
                   <div className="flex items-baseline gap-1.5">
