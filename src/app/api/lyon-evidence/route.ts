@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import lyonEvidence from "@/data/lyon-evidence.json";
 import {
+  DEFAULT_LYON_PLANIF_ID,
   assessLyonEvidenceWithAnthropic,
+  decideLyonReview,
   evaluateLyonShortlist,
+  getLyonCase,
   isAnthropicConfigured,
+  lyonCaseSummaries,
+  parseLyonReadRequest,
 } from "@/lib/lyon-reader";
 
 export const dynamic = "force-dynamic";
 
-// Simple in-memory rate limiter (bounded requests per minute)
+// Simple in-memory rate limiter (bounded model reads per minute)
 const requestTimestamps: number[] = [];
 const MAX_REQ_PER_MIN = 12;
 
@@ -22,55 +26,64 @@ function isRateLimited(): boolean {
   return false;
 }
 
-export async function GET() {
+/** Every response is read-only: no schedule write, cancellation or slot release. */
+function sealed(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(
-    {
-      evidence: lyonEvidence,
-      shortlist: evaluateLyonShortlist(lyonEvidence.case),
-      anthropicConfigured: isAnthropicConfigured(),
-      authorizesScheduleWrite: false,
-    },
-    { status: 200 },
+    { ...body, readOnly: true, authorizesScheduleWrite: false },
+    { status, headers: { "Cache-Control": "no-store" } },
   );
 }
 
-export async function POST(req: NextRequest) {
-  if (isRateLimited()) {
-    return NextResponse.json(
+export async function GET(req: NextRequest) {
+  const requested = req.nextUrl.searchParams.get("planifId");
+  const lyonCase = getLyonCase(requested ?? DEFAULT_LYON_PLANIF_ID);
+  if (!lyonCase) {
+    return sealed(
       {
-        error: "RATE_LIMITED",
-        reasonFr: "Trop de demandes de lecture sur la dernière minute. Réessayez dans quelques secondes.",
+        error: "UNKNOWN_CASE",
+        reasonFr: "Dossier inconnu : il ne figure pas parmi les candidats Lyon de l'export.",
+        reasonEn: "Unknown case: it is not one of the Lyon candidates in the export.",
       },
-      { status: 429 },
+      404,
+    );
+  }
+  return sealed({
+    case: lyonCase,
+    cases: lyonCaseSummaries(),
+    shortlist: evaluateLyonShortlist(lyonCase),
+    review: decideLyonReview(lyonCase),
+    anthropicConfigured: isAnthropicConfigured(),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null);
+  const parsed = parseLyonReadRequest(body);
+  if (!parsed.ok) {
+    return sealed(
+      { error: parsed.error, reasonFr: parsed.reasonFr, reasonEn: parsed.reasonEn },
+      parsed.status,
     );
   }
 
-  const body = (await req.json().catch(() => ({}))) as {
-    sourceMateriel?: string;
-    sourceObservations?: string;
-  };
+  if (isRateLimited()) {
+    return sealed(
+      {
+        error: "RATE_LIMITED",
+        reasonFr: "Trop de demandes de lecture sur la dernière minute. Réessayez dans quelques secondes.",
+        reasonEn: "Too many read requests in the last minute. Try again in a few seconds.",
+      },
+      429,
+    );
+  }
 
-  // Bound input length if custom test excerpt is supplied
-  const sourceMateriel =
-    typeof body.sourceMateriel === "string" && body.sourceMateriel.trim().length > 0
-      ? body.sourceMateriel.trim().slice(0, 240)
-      : undefined;
-  const sourceObservations =
-    typeof body.sourceObservations === "string" && body.sourceObservations.trim().length > 0
-      ? body.sourceObservations.trim().slice(0, 500)
-      : undefined;
-
-  const assessment = await assessLyonEvidenceWithAnthropic({
-    sourceMateriel,
-    sourceObservations,
+  const lyonCase = parsed.lyonCase;
+  const assessment = await assessLyonEvidenceWithAnthropic(lyonCase);
+  return sealed({
+    planifId: lyonCase.planifId,
+    assessment,
+    shortlist: evaluateLyonShortlist(lyonCase),
+    review: decideLyonReview(lyonCase, assessment),
+    anthropicConfigured: isAnthropicConfigured(),
   });
-
-  return NextResponse.json(
-    {
-      assessment,
-      shortlist: evaluateLyonShortlist(lyonEvidence.case),
-      anthropicConfigured: isAnthropicConfigured(),
-    },
-    { status: 200 },
-  );
 }
