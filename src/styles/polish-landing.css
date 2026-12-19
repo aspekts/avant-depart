@@ -1,37 +1,75 @@
-/* Landing polish for phone demos. Loaded after clasp.css. */
-
-/* Keep side margins clear of notches and rounded corners in landscape. */
+/* Keep the demo and the standalone reader inside the safe area. */
 .landing .frame {
   width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
 }
 
-@media (max-width: 760px) {
-  /* Headline, steps and the case CTA come first; the artwork follows,
-     whatever the source order, and never grows past 390px. */
-  .introduction > .intro-copy { order: 1; }
-  .introduction > .clasp-hero {
-    order: 2;
-    width: min(68%, 300px);
-    max-height: 390px;
-  }
-  .introduction { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+.landing .introduction {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  row-gap: clamp(24px, 4vh, 44px);
+  padding-block: clamp(24px, 4vh, 56px) calc(44px + env(safe-area-inset-bottom, 0px));
 }
-
-/* Brand sign-off under the landing: the pixel clasp mark (app icon) and the
-   1-bit dispatcher already used in the workspace. Decorative only, no copy. */
-.landing::after {
-  content: "";
-  display: block;
-  width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
-  height: 128px;
-  margin: 0 auto env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid var(--hairline);
-  background:
-    url("/icon.svg") left center / 24px 24px no-repeat,
-    url("/dispatcher/confirmed.png") right bottom / 112px 112px no-repeat;
-  pointer-events: none;
+.landing .intro-copy h1 { font-size: clamp(44px, 5.5vw, 80px); margin-bottom: 18px; }
+.landing .intro-description { max-width: 56ch; }
+.landing .demo-link { margin-top: 22px; }
+.landing .clasp-hero { justify-self: center; width: min(100%, 42vh, 420px); }
+.landing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--workshop);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
+.landing-link:hover { color: var(--workshop-hover); }
+
+.landing-flow, .landing-sandbox { grid-column: 1 / -1; }
+.landing-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--ink);
+  color: var(--paper);
+  padding: 22px var(--space);
+  gap: var(--space);
+}
+.landing-flow li { position: relative; }
+.landing-flow li + li { padding-left: 32px; }
+.landing-flow li + li::before {
+  content: "→" / "";
+  position: absolute;
+  left: -8px;
+  font: 500 24px/1 var(--font-mono);
+  color: var(--workshop-border);
+}
+.landing-flow h2, .landing-sandbox a > span { font-size: 19px; line-height: 1.3; font-weight: 650; }
+.landing-flow p { color: var(--masthead-muted); margin-top: 4px; }
+.landing-sandbox h2 { font-size: 26px; font-weight: 650; letter-spacing: -.025em; }
+.landing-sandbox p { color: var(--ink-muted); }
+.landing-sandbox div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+  background: var(--workshop-wash);
+}
+.landing-sandbox a { padding: 20px 24px; }
+.landing-sandbox a + a { border-left: 1px solid var(--workshop-border); }
+.landing-sandbox a > span { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--workshop); }
+.landing-sandbox a:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+.landing-reader { max-width: 860px; padding-block: 16px 48px; }
+.landing-reader nav { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.landing-reader h1 { margin-top: 16px; font: 400 var(--title)/1.1 var(--font-case), serif; }
 
 @media (max-width: 760px) {
-  .landing::after { height: 104px; background-size: 20px 20px, 96px 96px; }
+  .landing .introduction { grid-template-columns: minmax(0, 1fr); row-gap: 18px; }
+  .landing .intro-copy h1 { font-size: clamp(32px, 10.1vw, 64px); margin-bottom: 12px; }
+  .landing .demo-link { width: 100%; gap: 12px; padding-inline: 10px; margin-top: 16px; }
+  .landing .clasp-hero { width: min(48%, 200px); }
+  .landing-flow, .landing-sandbox div { grid-template-columns: 1fr; }
+  .landing-flow { padding: 18px; gap: 14px; }
+  .landing-flow li, .landing-flow li + li { padding-left: 28px; }
+  .landing-flow li + li::before { content: "↓" / ""; left: -4px; }
+  .landing-flow h2, .landing-sandbox a > span { font-size: 17px; }
+  .landing-flow p { margin-top: 2px; font-size: 15px; }
+  .landing-sandbox a { padding: 16px; }
+  .landing-sandbox a + a { border-left: 0; border-top: 1px solid var(--workshop-border); }
 }
