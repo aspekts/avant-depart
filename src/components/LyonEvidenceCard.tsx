@@ -17,6 +17,7 @@ import {
   mergeTranscript,
   type SpeechRecognitionLike,
 } from "@/lib/lyon-dictation";
+import { isSelectedCaseReady, setDraftFor, type LyonLoadState } from "@/lib/lyon-case-selection";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
@@ -43,14 +44,21 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const [c, setCase] = useState<LyonCase | null>(null);
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [review, setReview] = useState<LyonReview | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadState, setLoadState] = useState<LyonLoadState>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+  const currentIdRef = useRef(planifId);
+  currentIdRef.current = planifId;
+  const readerAbortRef = useRef<AbortController | null>(null);
   const [anthropicConfigured, setAnthropicConfigured] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [assessment, setAssessment] = useState<ValidatedLyonAssessment | null>(null);
   const [decision, setDecision] = useState<ReviewerDecision>("pending");
   // Session-only preview: kept in memory, never sent or stored.
   const [updatesByCase, setUpdatesByCase] = useState<Record<string, FieldUpdate[]>>({});
-  const [draft, setDraft] = useState("");
+  // Note drafts are kept per case ID, never carried over to another case.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = drafts[planifId] ?? "";
+  const setDraft = (text: string) => setDrafts((prev) => setDraftFor(prev, planifId, text));
   const [updateMessage, setUpdateMessage] = useState<{ ok: boolean; text: string } | null>(null);
   // Optional on-device dictation: fills the textbox only, never submits, never records.
   const [dictation, setDictation] = useState<"idle" | "checking" | "listening">("idle");
@@ -79,6 +87,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   };
 
   const startDictation = async () => {
+    const ownerId = planifId;
     const session = sessionRef.current;
     const token = session.begin();
     setDictationNote(null);
@@ -106,7 +115,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         .map((r) => r[0]?.transcript ?? "")
         .join(" ");
       if (!transcript.trim()) return;
-      setDraft((prev) => mergeTranscript(prev, transcript, FIELD_UPDATE_MAX_CHARS));
+      setDrafts((prev) =>
+        setDraftFor(prev, ownerId, mergeTranscript(prev[ownerId] ?? "", transcript, FIELD_UPDATE_MAX_CHARS)),
+      );
       setDictationNote(
         isEn
           ? "Transcript added to the text. Read and edit it, then tap “Add to review”."
@@ -138,9 +149,13 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    setLoadState("loading");
     setAssessment(null);
+    setLoading(false);
+    readerAbortRef.current?.abort();
+    readerAbortRef.current = null;
     setDecision("pending");
-    setDraft("");
     setUpdateMessage(null);
     setDictationNote(null);
     setDictation("idle");
@@ -148,7 +163,10 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     cancelledRef.current = true;
     recognitionRef.current?.abort();
     recognitionRef.current = null;
-    fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, { cache: "no-store" })
+    fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then(
         (
@@ -160,12 +178,12 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           } | null,
         ) => {
           if (!active) return;
-          if (!json?.case) {
-            setLoadFailed(true);
+          if (!json?.case || json.case.planifId !== planifId) {
+            setLoadState("error");
             return;
           }
-          setLoadFailed(false);
           setCase(json.case);
+          setLoadState("ready");
           setReview(json.review ?? null);
           if (json.cases) setCases(json.cases);
           if (typeof json.anthropicConfigured === "boolean") {
@@ -174,48 +192,58 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         },
       )
       .catch(() => {
-        if (active) {
-          setLoadFailed(true);
-          setAnthropicConfigured(false);
-        }
+        if (active) setLoadState("error");
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [planifId]);
+  }, [planifId, reloadKey]);
 
   const runReader = async () => {
-    if (!c) return;
+    if (!c || !ready) return;
+    const requestedId = c.planifId;
+    readerAbortRef.current?.abort();
+    const controller = new AbortController();
+    readerAbortRef.current = controller;
     setLoading(true);
     try {
       const res = await fetch("/api/lyon-evidence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planifId: c.planifId }),
+        body: JSON.stringify({ planifId: requestedId }),
+        signal: controller.signal,
       });
-      if (res.ok) {
+      if (res.ok && currentIdRef.current === requestedId) {
         const json = (await res.json()) as {
           planifId: string;
           assessment: ValidatedLyonAssessment;
           review: LyonReview;
           anthropicConfigured: boolean;
         };
-        if (json.planifId === c.planifId) {
+        if (json.planifId === requestedId && currentIdRef.current === requestedId) {
           setAssessment(json.assessment);
           setReview(json.review);
           setAnthropicConfigured(json.anthropicConfigured);
         }
       }
+    } catch {
+      // Aborted on case change or network error: keep the source evidence as is.
     } finally {
-      setLoading(false);
+      if (readerAbortRef.current === controller) {
+        readerAbortRef.current = null;
+        setLoading(false);
+      }
     }
   };
+
+  const ready = isSelectedCaseReady(planifId, c?.planifId, loadState);
 
   const updates = c ? (updatesByCase[c.planifId] ?? []) : [];
   const shownReview = review ? reviewWithFieldUpdates(review, updates) : null;
 
   const addUpdate = () => {
-    if (!c) return;
+    if (!c || !ready) return;
     const result = parseFieldUpdate(draft, c, updates);
     if (!result.accepted) {
       setUpdateMessage({ ok: false, text: isEn ? result.reasonEn : result.reasonFr });
@@ -239,7 +267,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     return (
       <section className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6">
         <p className="text-xs text-[var(--ink-muted)]">
-          {loadFailed
+          {loadState === "error"
             ? isEn
               ? "Lyon evidence unavailable."
               : "Preuves Lyon indisponibles."
@@ -247,6 +275,15 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
               ? "Loading Lyon evidence…"
               : "Chargement des preuves Lyon…"}
         </p>
+        {loadState === "error" ? (
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="pressable mt-2 min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+          >
+            {isEn ? "Retry" : "Réessayer"}
+          </button>
+        ) : null}
       </section>
     );
   }
@@ -288,6 +325,32 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </label>
       ) : null}
 
+      {!ready ? (
+        <div
+          role={loadState === "error" ? "alert" : "status"}
+          aria-busy={loadState === "loading"}
+          className="mt-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-4 py-3.5 text-xs sm:px-5"
+        >
+          <p className="text-[var(--ink)]">
+            {loadState === "error"
+              ? isEn
+                ? `Could not load ${planifId}. No note or dictation is available until it loads.`
+                : `Impossible de charger ${planifId}. Aucune note ni dictée tant que le dossier n’est pas chargé.`
+              : isEn
+                ? `Loading ${planifId}…`
+                : `Chargement du dossier ${planifId}…`}
+          </p>
+          {loadState === "error" ? (
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="pressable mt-2 min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+            >
+              {isEn ? "Retry" : "Réessayer"}
+            </button>
+          ) : null}
+        </div>
+      ) : (
       <article className="mt-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)]">
         {/* 1. VISITE ENCORE PRÉVUE */}
         <header className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
@@ -623,6 +686,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           </div>
         </footer>
       </article>
+      )}
     </section>
   );
 }
