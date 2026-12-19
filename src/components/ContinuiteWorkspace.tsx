@@ -510,8 +510,10 @@ export default function ContinuiteWorkspace() {
             <TerrainTaskView
               evidence={data.evidence}
               state={data.state}
+              locale={locale}
               busy={busy}
               onAction={(action) => void dispatchAction(action)}
+              onOpenList={() => setView("promesses")}
             />
             <div className="pt-1">
               <ActionButton tone="quiet" onClick={() => setView("tableau")}>
@@ -526,6 +528,7 @@ export default function ContinuiteWorkspace() {
               evidence={data.evidence}
               state={data.state}
               eligibility={data.eligibility}
+              locale={locale}
               busy={busy}
               networkError={combinedNetworkError}
               onAcceptTuesday={() => void dispatchAction("accept_tuesday_offer")}
