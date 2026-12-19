@@ -1,0 +1,18 @@
+/* Landing polish for phone demos. Loaded after clasp.css. */
+
+/* Keep side margins clear of notches and rounded corners in landscape. */
+.landing .frame {
+  width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+}
+
+@media (max-width: 760px) {
+  /* Headline, steps and the case CTA come first; the artwork follows,
+     whatever the source order, and never grows past 390px. */
+  .introduction > .intro-copy { order: 1; }
+  .introduction > .clasp-hero {
+    order: 2;
+    width: min(68%, 300px);
+    max-height: 390px;
+  }
+  .introduction { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+}
