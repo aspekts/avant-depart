@@ -1,0 +1,195 @@
+{
+  "generated_at": "2026-12-19T11:25:16+00:00",
+  "premium_p1_4h_rate": 0.375,
+  "premium_p1_4h_rate_basis": "calendar",
+  "premium_p1_count": 504,
+  "waiting_parts_total": 43,
+  "waiting_parts_in_other_van": 18,
+  "deliverable_promises": 9,
+  "planned_returns_total": 95,
+  "ghost_returns_total": 22,
+  "ghost_returns_strict": 22,
+  "ghost_returns_free": 18,
+  "cases": [
+    {
+      "plan_id": "PLAN-2026-0002",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Self Campus Nord Sud 28",
+      "tier": "Premium",
+      "part": "REGUL-KAL-100",
+      "van_tech": "E068",
+      "status_reason": "Pièce REGUL-KAL-100 inscrite au stock du camion E068 (1 unité), à confirmer physiquement avant toute proposition. 3 dossiers en attente visent cette même pièce : arbitrage nécessaire."
+    },
+    {
+      "plan_id": "PLAN-2026-0007",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Épicerie Express Bis 96",
+      "tier": "Essentiel",
+      "part": "VEVAP-KAL-100",
+      "van_tech": "E084",
+      "status_reason": "Pièce VEVAP-KAL-100 inscrite au stock du camion E084 (1 unité), à confirmer physiquement avant toute proposition. Panne déjà notée résolue le 30/11/2026 avec cette pièce (INT-IDF-2026-18138, sans lien enregistré avec l’intervention d’origine) : vérifier si la visite est encore utile. 2 dossiers en attente visent cette même pièce : arbitrage nécessaire."
+    },
+    {
+      "plan_id": "PLAN-2026-0014",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Au Fournil de Lucie Gare 43",
+      "tier": "hors contrat",
+      "part": "CONTA-UNI-149",
+      "van_tech": "E100",
+      "status_reason": "Pièce CONTA-UNI-149 inscrite au stock du camion E100 (1 unité), à confirmer physiquement avant toute proposition. Ce camion dépend de l’agence de Vénissieux : transfert entre agences à prévoir."
+    },
+    {
+      "plan_id": "PLAN-2026-0018",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Le Bistrot Sakura Sud 95",
+      "tier": "hors contrat",
+      "part": "GENVA-THE-114",
+      "van_tech": "E084",
+      "status_reason": "Pièce GENVA-THE-114 inscrite au stock du camion E084 (1 unité), à confirmer physiquement avant toute proposition. Un autre camion en a aussi en stock."
+    },
+    {
+      "plan_id": "PLAN-2026-0047",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "La Olivier II 62",
+      "tier": "hors contrat",
+      "part": "GENVA-VUL-100",
+      "van_tech": "E056",
+      "status_reason": "Pièce GENVA-VUL-100 inscrite au stock du camion E056 (1 unité), à confirmer physiquement avant toute proposition. Un autre camion en a aussi en stock. Contrat Confort échu non renouvelé."
+    },
+    {
+      "plan_id": "PLAN-2026-0065",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Le Pain Vasseur Nord 50",
+      "tier": "hors contrat",
+      "part": "VEVAP-KAL-100",
+      "van_tech": "E084",
+      "status_reason": "Pièce VEVAP-KAL-100 inscrite au stock du camion E084 (1 unité), à confirmer physiquement avant toute proposition. 2 dossiers en attente visent cette même pièce : arbitrage nécessaire."
+    },
+    {
+      "plan_id": "PLAN-2026-0067",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Brasserie Le Lutèce Centre 85",
+      "tier": "hors contrat",
+      "part": "COMP-FRI-100",
+      "van_tech": "E058",
+      "status_reason": "Pièce COMP-FRI-100 inscrite au stock du camion E058 (1 unité), à confirmer physiquement avant toute proposition."
+    },
+    {
+      "plan_id": "PLAN-2026-0094",
+      "agence": "Gennevilliers",
+      "priorite": "P1",
+      "client": "Sushi Kumo Nanterre",
+      "tier": "Premium",
+      "part": "REGUL-VUL-107",
+      "van_tech": "E064",
+      "status_reason": "Pièce REGUL-VUL-107 inscrite au stock du camion E064 (1 unité), à confirmer physiquement avant toute proposition."
+    },
+    {
+      "plan_id": "PLAN-2026-0011",
+      "agence": "Gennevilliers",
+      "priorite": "P2",
+      "client": "Café Le Terminus Nord 85",
+      "tier": "hors contrat",
+      "part": "CONTA-UNI-100",
+      "van_tech": "E056",
+      "status_reason": "Pièce CONTA-UNI-100 inscrite au stock du camion E056 (3 unités), à confirmer physiquement avant toute proposition. Panne déjà notée résolue le 23/11/2026 avec cette pièce (INT-IDF-2026-17881, sans lien enregistré avec l’intervention d’origine) : vérifier si la visite est encore utile. 47 autres camions en ont aussi en stock."
+    },
+    {
+      "plan_id": "PLAN-2026-0015",
+      "agence": "Gennevilliers",
+      "priorite": "P2",
+      "client": "La Table Sakura Centre 53",
+      "tier": "hors contrat",
+      "part": "RESIS-KAL-100",
+      "van_tech": "E097",
+      "status_reason": "Pièce RESIS-KAL-100 inscrite au stock du camion E097 (1 unité), à confirmer physiquement avant toute proposition. Panne déjà notée résolue le 30/11/2026 avec cette pièce (INT-IDF-2026-18095) : vérifier si la visite est encore utile. Ce camion dépend de l’agence de Vénissieux : transfert entre agences à prévoir."
+    },
+    {
+      "plan_id": "PLAN-2026-0037",
+      "agence": "Gennevilliers",
+      "priorite": "P2",
+      "client": "La Rital Centre 81",
+      "tier": "hors contrat",
+      "part": "VEVAP-POL-100",
+      "van_tech": "E066",
+      "status_reason": "Pièce VEVAP-POL-100 inscrite au stock du camion E066 (1 unité), à confirmer physiquement avant toute proposition. Un autre camion en a aussi en stock. Contrat Confort échu non renouvelé."
+    },
+    {
+      "plan_id": "PLAN-2026-0077",
+      "agence": "Gennevilliers",
+      "priorite": "P2",
+      "client": "Le Bistrot Sakura Centre 64",
+      "tier": "hors contrat",
+      "part": "ELECV-GLA-114",
+      "van_tech": "E052",
+      "status_reason": "Pièce ELECV-GLA-114 inscrite au stock du camion E052 (1 unité), à confirmer physiquement avant toute proposition."
+    },
+    {
+      "plan_id": "PLAN-2026-0036",
+      "agence": "Gennevilliers",
+      "priorite": "P3",
+      "client": "Le Petit Le Rostand II 57",
+      "tier": "hors contrat",
+      "part": "ELECV-VUL-100",
+      "van_tech": "E068",
+      "status_reason": "Pièce ELECV-VUL-100 inscrite au stock du camion E068 (1 unité), à confirmer physiquement avant toute proposition. Panne déjà notée résolue le 30/11/2026 avec cette pièce (INT-IDF-2026-18011, sans lien enregistré avec l’intervention d’origine) : vérifier si la visite est encore utile."
+    },
+    {
+      "plan_id": "PLAN-2026-0050",
+      "agence": "Gennevilliers",
+      "priorite": "P3",
+      "client": "Snack Burger Station Gare 37",
+      "tier": "Essentiel",
+      "part": "ELECV-POL-142",
+      "van_tech": "E086",
+      "status_reason": "Pièce ELECV-POL-142 inscrite au stock du camion E086 (1 unité), à confirmer physiquement avant toute proposition."
+    },
+    {
+      "plan_id": "PLAN-2026-0051",
+      "agence": "Gennevilliers",
+      "priorite": "P3",
+      "client": "Wok & Roll Paris-19e",
+      "tier": "Essentiel",
+      "part": "JOINT-UNI-142",
+      "van_tech": "E074",
+      "status_reason": "Pièce JOINT-UNI-142 inscrite au stock du camion E074 (1 unité), à confirmer physiquement avant toute proposition. Panne déjà notée résolue le 24/11/2026 avec cette pièce (INT-IDF-2026-17943) : vérifier si la visite est encore utile."
+    },
+    {
+      "plan_id": "PLAN-2026-0076",
+      "agence": "Gennevilliers",
+      "priorite": "P3",
+      "client": "Le Gourmand II 72",
+      "tier": "hors contrat",
+      "part": "REGUL-KAL-100",
+      "van_tech": "E068",
+      "status_reason": "Pièce REGUL-KAL-100 inscrite au stock du camion E068 (1 unité), à confirmer physiquement avant toute proposition. 3 dossiers en attente visent cette même pièce : arbitrage nécessaire."
+    },
+    {
+      "plan_id": "PLAN-2026-0001",
+      "agence": "Vénissieux",
+      "priorite": "P2",
+      "client": "Self Lycée Jean Moulin Sud 20",
+      "tier": "hors contrat",
+      "part": "REGUL-KAL-100",
+      "van_tech": "E068",
+      "status_reason": "Pièce REGUL-KAL-100 inscrite au stock du camion E068 (1 unité), à confirmer physiquement avant toute proposition. Lyon : vérification manuelle, les retours n’y sont pas rattachés de façon fiable à l’intervention d’origine. Panne déjà notée résolue le 23/11/2026 avec cette pièce (LY26-5540, sans lien enregistré avec l’intervention d’origine) : vérifier si la visite est encore utile. Ce camion dépend de l’agence de Gennevilliers : transfert entre agences à prévoir. 3 dossiers en attente visent cette même pièce : arbitrage nécessaire. Contrat Confort échu non renouvelé."
+    },
+    {
+      "plan_id": "PLAN-2026-0054",
+      "agence": "Vénissieux",
+      "priorite": "P2",
+      "client": "Le Zinc du Théâtre Nord 43",
+      "tier": "Confort",
+      "part": "COMP-INO-100",
+      "van_tech": "E062",
+      "status_reason": "Pièce COMP-INO-100 inscrite au stock du camion E062 (1 unité), à confirmer physiquement avant toute proposition. Lyon : vérification manuelle, les retours n’y sont pas rattachés de façon fiable à l’intervention d’origine. Ce camion dépend de l’agence de Gennevilliers : transfert entre agences à prévoir. Un autre camion en a aussi en stock."
+    }
+  ]
+}
