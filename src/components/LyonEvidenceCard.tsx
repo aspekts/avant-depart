@@ -1,57 +1,254 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import lyonEvidence from "@/data/lyon-evidence.json";
-import type { ValidatedLyonAssessment } from "@/lib/lyon-reader";
+import React, { useEffect, useRef, useState } from "react";
+import type { LyonCase, LyonReview, ValidatedLyonAssessment } from "@/lib/lyon-reader";
+import {
+  FIELD_UPDATE_MAX_CHARS,
+  parseFieldUpdate,
+  reviewWithFieldUpdates,
+  type FieldUpdate,
+} from "@/lib/lyon-field-update";
+import {
+  DICTATION_LANG,
+  createDictationSession,
+  detectOnDeviceDictation,
+  dictationMessage,
+  failureFromError,
+  mergeTranscript,
+  type SpeechRecognitionLike,
+} from "@/lib/lyon-dictation";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
+type CaseSummary = { planifId: string; clientNom: string; datePrevue: string; creneauPrevu: string };
+
+const DEFAULT_PLANIF_ID = "PLAN-2026-0006";
+
+function formatVisit(datePrevue: string, creneau: string, isEn: boolean): string {
+  const d = new Date(`${datePrevue}T12:00:00Z`);
+  const day = new Intl.DateTimeFormat(isEn ? "en-GB" : "fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(d);
+  const slot = isEn ? creneau.replace("-", "–") : creneau.replace(/:/g, "h").replace("-", "–");
+  return `${day} · ${slot}`;
+}
+
 export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const isEn = locale === "en";
-  const c = lyonEvidence.case;
 
+  const [planifId, setPlanifId] = useState(DEFAULT_PLANIF_ID);
+  const [c, setCase] = useState<LyonCase | null>(null);
+  const [cases, setCases] = useState<CaseSummary[]>([]);
+  const [review, setReview] = useState<LyonReview | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [anthropicConfigured, setAnthropicConfigured] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [assessment, setAssessment] = useState<ValidatedLyonAssessment | null>(null);
   const [decision, setDecision] = useState<ReviewerDecision>("pending");
+  // Session-only preview: kept in memory, never sent or stored.
+  const [updatesByCase, setUpdatesByCase] = useState<Record<string, FieldUpdate[]>>({});
+  const [draft, setDraft] = useState("");
+  const [updateMessage, setUpdateMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Optional on-device dictation: fills the textbox only, never submits, never records.
+  const [dictation, setDictation] = useState<"idle" | "checking" | "listening">("idle");
+  const [dictationNote, setDictationNote] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const cancelledRef = useRef(false);
+  const sessionRef = useRef(createDictationSession());
+
+  // Leaving the view: no pending check may start the microphone later.
+  useEffect(() => {
+    const session = sessionRef.current;
+    return () => {
+      session.invalidate();
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  const stopRecognition = (cancel: boolean) => {
+    cancelledRef.current = cancel;
+    const rec = recognitionRef.current;
+    if (!rec) return;
+    if (cancel) rec.abort();
+    else rec.stop();
+  };
+
+  const startDictation = async () => {
+    const session = sessionRef.current;
+    const token = session.begin();
+    setDictationNote(null);
+    setDictation("checking");
+    const { support, ctor } = await detectOnDeviceDictation(
+      typeof window === "undefined" ? undefined : (window as unknown as { SpeechRecognition?: unknown }),
+    );
+    // Case changed, view left or a newer attempt started while the pack check was pending.
+    if (!session.isCurrent(token)) return;
+    if (support !== "on_device" || !ctor) {
+      setDictation("idle");
+      setDictationNote(dictationMessage(support, isEn));
+      return;
+    }
+    const rec = new ctor();
+    rec.lang = DICTATION_LANG;
+    rec.processLocally = true;
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    cancelledRef.current = false;
+    rec.onresult = (event) => {
+      if (cancelledRef.current || !session.isCurrent(token)) return;
+      const transcript = Array.from(event.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ");
+      if (!transcript.trim()) return;
+      setDraft((prev) => mergeTranscript(prev, transcript, FIELD_UPDATE_MAX_CHARS));
+      setDictationNote(
+        isEn
+          ? "Transcript added to the text. Read and edit it, then tap “Add to review”."
+          : "Transcription ajoutée au texte. Relisez-la et corrigez-la, puis touchez « Ajouter à la revue »."
+      );
+    };
+    rec.onerror = (event) => {
+      if (cancelledRef.current || !session.isCurrent(token) || event.error === "aborted") return;
+      setDictationNote(dictationMessage(failureFromError(event.error), isEn));
+    };
+    rec.onend = () => {
+      if (recognitionRef.current === rec) recognitionRef.current = null;
+      if (!session.isCurrent(token)) return;
+      setDictation("idle");
+      if (cancelledRef.current) {
+        setDictationNote(isEn ? "Dictation cancelled. Nothing was added." : "Dictée annulée. Rien n’a été ajouté.");
+      }
+    };
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setDictation("listening");
+    } catch {
+      recognitionRef.current = null;
+      setDictation("idle");
+      setDictationNote(dictationMessage("error", isEn));
+    }
+  };
 
   useEffect(() => {
     let active = true;
-    fetch("/api/lyon-evidence", { cache: "no-store" })
+    setAssessment(null);
+    setDecision("pending");
+    setDraft("");
+    setUpdateMessage(null);
+    setDictationNote(null);
+    setDictation("idle");
+    sessionRef.current.invalidate();
+    cancelledRef.current = true;
+    recognitionRef.current?.abort();
+    recognitionRef.current = null;
+    fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((json: { anthropicConfigured?: boolean } | null) => {
-        if (active && json && typeof json.anthropicConfigured === "boolean") {
-          setAnthropicConfigured(json.anthropicConfigured);
-        }
-      })
+      .then(
+        (
+          json: {
+            case?: LyonCase;
+            cases?: CaseSummary[];
+            review?: LyonReview;
+            anthropicConfigured?: boolean;
+          } | null,
+        ) => {
+          if (!active) return;
+          if (!json?.case) {
+            setLoadFailed(true);
+            return;
+          }
+          setLoadFailed(false);
+          setCase(json.case);
+          setReview(json.review ?? null);
+          if (json.cases) setCases(json.cases);
+          if (typeof json.anthropicConfigured === "boolean") {
+            setAnthropicConfigured(json.anthropicConfigured);
+          }
+        },
+      )
       .catch(() => {
-        if (active) setAnthropicConfigured(false);
+        if (active) {
+          setLoadFailed(true);
+          setAnthropicConfigured(false);
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [planifId]);
 
   const runReader = async () => {
+    if (!c) return;
     setLoading(true);
     try {
       const res = await fetch("/api/lyon-evidence", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ planifId: c.planifId }),
       });
       if (res.ok) {
         const json = (await res.json()) as {
+          planifId: string;
           assessment: ValidatedLyonAssessment;
+          review: LyonReview;
           anthropicConfigured: boolean;
         };
-        setAssessment(json.assessment);
-        setAnthropicConfigured(json.anthropicConfigured);
+        if (json.planifId === c.planifId) {
+          setAssessment(json.assessment);
+          setReview(json.review);
+          setAnthropicConfigured(json.anthropicConfigured);
+        }
       }
     } finally {
       setLoading(false);
     }
   };
+
+  const updates = c ? (updatesByCase[c.planifId] ?? []) : [];
+  const shownReview = review ? reviewWithFieldUpdates(review, updates) : null;
+
+  const addUpdate = () => {
+    if (!c) return;
+    const result = parseFieldUpdate(draft, c, updates);
+    if (!result.accepted) {
+      setUpdateMessage({ ok: false, text: isEn ? result.reasonEn : result.reasonFr });
+      return;
+    }
+    setUpdatesByCase((prev) => ({ ...prev, [c.planifId]: [...(prev[c.planifId] ?? []), result.update] }));
+    setDraft("");
+    setUpdateMessage({
+      ok: true,
+      text: result.update.conflict
+        ? isEn
+          ? "Added, unverified · conflicts with the source slip: to check"
+          : "Ajoutée, non vérifiée · conflit avec le bon source : à vérifier"
+        : isEn
+          ? "Added, unverified · does not change the review"
+          : "Ajoutée, non vérifiée · ne change pas la revue",
+    });
+  };
+
+  if (!c) {
+    return (
+      <section className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6">
+        <p className="text-xs text-[var(--ink-muted)]">
+          {loadFailed
+            ? isEn
+              ? "Lyon evidence unavailable."
+              : "Preuves Lyon indisponibles."
+            : isEn
+              ? "Loading Lyon evidence…"
+              : "Chargement des preuves Lyon…"}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -70,6 +267,25 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             : "Aucun créneau validé à Lyon sur cet export"}
         </span>
       </div>
+
+      {cases.length > 1 ? (
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+          <span className="font-semibold text-[var(--ink)]">
+            {isEn ? `Lyon case (${cases.length} to review)` : `Dossier Lyon (${cases.length} à vérifier)`}
+          </span>
+          <select
+            value={planifId}
+            onChange={(e) => setPlanifId(e.target.value)}
+            className="min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2 font-[family-name:var(--font-mono)] text-xs text-[var(--ink)]"
+          >
+            {cases.map((s) => (
+              <option key={s.planifId} value={s.planifId}>
+                {s.planifId} · {s.clientNom}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <article className="mt-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)]">
         {/* 1. VISITE ENCORE PRÉVUE */}
@@ -90,10 +306,19 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             {c.clientNom}
           </h3>
           <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-            {isEn ? "Fri 4 Dec · 08:00–10:00" : "Ven. 4 déc. · 08h00–10h00"} ·{" "}
-            <span className="font-[family-name:var(--font-mono)]">{c.targetEquipmentId}</span> (
-            {c.targetEquipmentLabel}) ·{" "}
+            {formatVisit(c.datePrevue, c.creneauPrevu, isEn)} ·{" "}
+            <span className="font-[family-name:var(--font-mono)]">{c.targetEquipmentId}</span>
+            {c.targetEquipmentLabel ? ` (${c.targetEquipmentLabel})` : ""} ·{" "}
             <span className="font-[family-name:var(--font-mono)]">{c.expectedPartSku}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+            {c.contratId
+              ? isEn
+                ? `Contract ${c.contratId}`
+                : `Contrat ${c.contratId}`
+              : isEn
+                ? "No maintenance contract covers this machine"
+                : "Aucun contrat de maintenance sur cette machine"}
           </p>
         </header>
 
@@ -101,18 +326,45 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
           <p className="text-xs font-semibold text-[var(--ink)]">
             {isEn
-              ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · RETOUR · resolu)`
-              : `Bon retour source (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · RETOUR · resolu)`}
+              ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`
+              : `Bon retour source (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`}
           </p>
           <blockquote className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--ink)]">
-            Matériel : {c.candidateReturnSlip.materiel}
+            Matériel : {c.candidateReturnSlip.materiel ?? "—"}
             <br />« {c.candidateReturnSlip.observations} »
           </blockquote>
           <p className="mt-2 text-xs leading-relaxed text-[var(--ink-subtle)]">
             {isEn
-              ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel}"). Missing from pieces_utilisees.csv and no origin-link column in Lyon EBP.`
-              : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel} »). Absent de pieces_utilisees.csv et sans colonne intervention_origine dans EBP Lyon.`}
+              ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"). Lyon EBP has no origin-link column.`
+              : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel ?? "—"} »). Pas de colonne intervention_origine dans EBP Lyon.`}
           </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-subtle)]">
+            {c.piecesLogPresent
+              ? isEn
+                ? `Return slip found in the parts log (pieces_utilisees.csv).`
+                : `Bon retour présent dans le journal des pièces (pieces_utilisees.csv).`
+              : isEn
+                ? `Return slip missing from the parts log (pieces_utilisees.csv): the part appears only in the Observations.`
+                : `Bon retour absent du journal des pièces (pieces_utilisees.csv) : la pièce n’apparaît que dans les Observations.`}
+          </p>
+          {shownReview ? (
+            <div className="mt-2 rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs leading-relaxed">
+              <p className="font-semibold text-[var(--ink)]">
+                {shownReview.lane === "planner_confirmation"
+                  ? isEn
+                    ? "Evidence consistent · Vénissieux planning to confirm"
+                    : "Preuves concordantes · à confirmer par la planification Vénissieux"
+                  : isEn
+                    ? "Manual review required"
+                    : "Revue manuelle requise"}
+              </p>
+              <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
+                {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {/* ANTHROPIC BOUNDED READER OR HONEST MANUAL FALLBACK */}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -180,6 +432,116 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           ) : null}
         </div>
 
+        {/* 2b. NEW FIELD UPDATE · SESSION-ONLY PREVIEW, UNVERIFIED */}
+        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+          <label htmlFor="lyon-field-update" className="text-xs font-semibold text-[var(--ink)]">
+            {isEn ? "New technician update (French text)" : "Nouvelle mise à jour technicien (texte)"}
+          </label>
+          <p className="mt-0.5 text-[11px] text-[var(--ink-subtle)]">
+            {isEn
+              ? `Local preview for this session only: nothing is sent to the server or a model, nothing is kept. ${FIELD_UPDATE_MAX_CHARS} characters max. An update is never verified and cannot confirm a link or move a visit.`
+              : `Aperçu local à cette session : rien n’est envoyé au serveur ni à un modèle, rien n’est conservé. ${FIELD_UPDATE_MAX_CHARS} caractères maximum. Une mise à jour n’est jamais vérifiée et ne peut ni confirmer un lien ni déplacer une visite.`}
+          </p>
+          <textarea
+            id="lyon-field-update"
+            value={draft}
+            maxLength={FIELD_UPDATE_MAX_CHARS}
+            rows={2}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={isEn ? "e.g. Client calls back: still not cooling." : "ex. Le client rappelle : ne refroidit toujours pas."}
+            className="mt-2 w-full rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-xs text-[var(--ink)]"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {dictation === "listening" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(false)}
+                  className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+                >
+                  {isEn ? "Stop" : "Arrêter"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(true)}
+                  className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline"
+                >
+                  {isEn ? "Cancel" : "Annuler"}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startDictation()}
+                disabled={dictation === "checking"}
+                aria-describedby="lyon-dictation-status"
+                className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline disabled:opacity-50"
+              >
+                {isEn ? "Dictate (French)" : "Dicter"}
+              </button>
+            )}
+            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-[11px] text-[var(--ink-muted)]">
+              {dictation === "listening"
+                ? isEn
+                  ? "Listening on this device… speak in French."
+                  : "Écoute sur l’appareil… parlez en français."
+                : dictation === "checking"
+                  ? isEn
+                    ? "Checking on-device dictation…"
+                    : "Vérification de la dictée sur l’appareil…"
+                  : dictationNote ?? ""}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={addUpdate}
+              disabled={draft.trim().length === 0}
+              className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)] disabled:opacity-50"
+            >
+              {isEn ? "Add to review (local preview)" : "Ajouter à la revue (aperçu local)"}
+            </button>
+            {updateMessage ? (
+              <span
+                role={updateMessage.ok ? "status" : "alert"}
+                className={`text-[11px] ${updateMessage.ok ? "text-[var(--ink-muted)]" : "text-[var(--refusal-ink)]"}`}
+              >
+                {updateMessage.text}
+              </span>
+            ) : null}
+          </div>
+          {updates.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {updates.map((u) => (
+                <li key={u.id} className="rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-[var(--ink-subtle)]">
+                      {isEn ? "Operator entry · unverified" : "Saisie opérateur · non vérifiée"} ·{" "}
+                      {new Intl.DateTimeFormat(isEn ? "en-GB" : "fr-FR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(new Date(u.receivedAt))}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        u.conflict
+                          ? "bg-[var(--caution-bg)] text-[var(--caution-ink)]"
+                          : "bg-[var(--inset)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {u.conflict ? (isEn ? "To check · conflict" : "À vérifier · conflit") : isEn ? "To check" : "À vérifier"}
+                    </span>
+                  </div>
+                  <blockquote className="mt-1 font-[family-name:var(--font-mono)] text-[var(--ink)]">« {u.text} »</blockquote>
+                  {u.conflict ? (
+                    <p className="mt-1 text-[var(--ink-muted)]">{(isEn ? u.conflictReasonsEn : u.conflictReasonsFr).join(" ")}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
         {/* 3. LIEN À CONFIRMER · PLANIFICATION VÉNISSIEUX (ISOLATED SANDBOX ONLY, NO SLOT WRITE) */}
         <footer className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
           <div>
@@ -198,7 +560,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             </p>
             <p className="mt-0.5 text-[11px] text-[var(--ink-subtle)]">
               {isEn
-                ? "Read-only review: confirming never cancels PLAN-2026-0006 or frees a slot."
+                ? `Read-only review: confirming never cancels ${c.planifId} or frees a slot.`
                 : "Revue isolée : aucune annulation ni libération automatique de créneau."}
             </p>
           </div>
