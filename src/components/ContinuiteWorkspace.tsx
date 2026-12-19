@@ -281,11 +281,11 @@ export default function ContinuiteWorkspace() {
       <main ref={main} tabIndex={-1} className="frame" aria-label={tabs.find(([id]) => id === view)?.[1]}>
         {view !== "promesses" && (
           <header className="case-heading">
-            <p className="eyebrow">{view === "terrain" ? (en ? "Field · Émilie Breton" : "Terrain · Émilie Breton")
-              : view === "client" ? (en ? "Customer · Appointment" : "Client · Rendez-vous")
+            <p className="eyebrow">{view === "terrain" ? (en ? "Field" : "Terrain")
+              : view === "client" ? (en ? "Customer" : "Client")
               : (en ? "Promise verification" : "Vérification des engagements")}</p>
             <h1>{view === "terrain" ? (en ? "Field checks" : "Contrôles terrain") : "Sushi Kumo Nanterre"}</h1>
-            <p>{view === "terrain" ? (en ? "Collectivia return · Sushi Kumo part" : "Retour Collectivia · Pièce pour Sushi Kumo")
+            <p>{view === "terrain" ? (en ? "Émilie Breton · Tuesday 1 December" : "Émilie Breton · Mardi 1er décembre")
               : en ? "Brévane  /  Dishwasher down · P1 Premium" : "Brévane  /  Lave-vaisselle à l’arrêt · P1 Premium"}</p>
             {view === "tableau" && <time dateTime="2026-12-01T09:30">{en ? "1 Dec 09:30" : "1er déc. 09h30"}</time>}
           </header>

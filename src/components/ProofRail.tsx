@@ -203,7 +203,7 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
           </div>
           <h2>{incident ? (isEn ? "Incident after booking" : "Incident après réservation")
             : reserved || offered ? (isEn ? "Checks" : "Vérifications")
-            : (isEn ? "Before offering Tuesday" : "À vérifier avant de proposer mardi")}</h2>
+            : (isEn ? "Required checks" : "Vérifications nécessaires")}</h2>
           <ul className="check-list">
             {gates.map(g => (
               <li key={g.num} data-state={g.state}>
@@ -218,7 +218,7 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
       </div>
       {/* EXPANDABLE DETAILS BELOW THE FOLD: ALL SOURCE PROOFS & DISRUPTION SCENARIOS */}
       <details className="border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-subtle)]">
-        <summary className="cursor-pointer select-none font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+        <summary className="cursor-pointer select-none font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)]">
           {isEn
             ? "Sources & disruption scenarios"
             : "Preuves sources & scénarios d’échec"}

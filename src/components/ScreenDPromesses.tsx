@@ -6,7 +6,6 @@ import {
   isDeliverablePromise,
   isP1,
   isParisOrLyon,
-  isPremium,
   loadMetrics,
   sortPromessesCases,
   type MetricsLoadResult,
@@ -77,18 +76,18 @@ export function ScreenDPromesses({
       <header className="flex flex-col gap-3 border-b border-[var(--hairline)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
-            {isEn ? "Paris & Lyon · Review queue" : "Paris et Lyon · File de revue"}
+            {isEn ? "Paris & Lyon" : "Paris et Lyon"}
           </p>
           <h1
             id="ecran-d-heading"
-            className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl"
+            className="mt-1 font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl"
           >
             {isEn ? "Appointments to review" : "Rendez-vous à vérifier"}
           </h1>
           <p className="mt-1 text-sm leading-snug text-[var(--ink-muted)]">
             {isEn
-              ? "This list shows the original export. Open Sushi Kumo to see the current session."
-              : "Cette liste reprend l’export initial. Ouvrez Sushi Kumo pour voir les vérifications en cours."}
+              ? "Original export. Open the case for live checks."
+              : "Export initial. Ouvrez le dossier pour voir les contrôles en cours."}
           </p>
         </div>
         <ActionButton
@@ -109,7 +108,7 @@ export function ScreenDPromesses({
             {isEn ? "Loading metrics.json…" : "Lecture de metrics.json…"}
           </p>
         ) : state.status === "ok" ? (
-          <Queue payload={state.payload} isEn={isEn} onOpenSushiKumo={onOpenSushiKumo} />
+          <Queue payload={state.payload} isEn={isEn} />
         ) : (
           <div className="flex flex-col gap-3">
             <StatusCallout
@@ -147,11 +146,9 @@ export function ScreenDPromesses({
 function Queue({
   payload,
   isEn,
-  onOpenSushiKumo,
 }: {
   payload: MetricsPayload;
   isEn: boolean;
-  onOpenSushiKumo: () => void;
 }) {
   const allCases = sortPromessesCases(payload.cases.filter(isParisOrLyon));
   const candidates = allCases.filter(isDeliverablePromise);
@@ -240,10 +237,10 @@ function Queue({
       {/* SECTION 1: THE 9 PARIS CANDIDATES FIRST */}
       <div>
         <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline-strong)] pb-2">
-          <h2 className="text-xs font-semibold tracking-wide text-[var(--ink)] uppercase">
+          <h2 className="text-base font-semibold text-[var(--ink)]">
             {isEn
               ? `Priority Paris candidates (${candidates.length})`
-              : `Candidats Paris à vérifier en priorité (${candidates.length})`}
+              : `Priorités à Paris (${candidates.length})`}
           </h2>
         </div>
 
@@ -254,7 +251,6 @@ function Queue({
               position={1}
               isEn={isEn}
               badgeLabel={isEn ? "Demo" : "Pilote"}
-              onOpen={onOpenSushiKumo}
             />
           ) : null}
           {remainingCandidates.map((c, idx) => (
@@ -272,7 +268,7 @@ function Queue({
       {otherLeads.length > 0 ? (
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] pb-2">
-            <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-subtle)] uppercase">
+            <h2 className="text-base font-semibold text-[var(--ink)]">
               {isEn
                 ? `Other leads to review (${otherLeads.length})`
                 : `Autres pistes à vérifier (${otherLeads.length})`}
@@ -307,75 +303,33 @@ function CaseRow({
   isEn,
   badgeLabel,
   muted = false,
-  onOpen,
 }: {
   item: PromesseCase;
   position: number;
   isEn: boolean;
   badgeLabel?: string;
   muted?: boolean;
-  onOpen?: () => void;
 }) {
-  const urgent = !muted && isPremium(item) && isP1(item);
   const headingId = `promesse-${item.plan_id}`;
-
   return (
-    <li
-      aria-labelledby={headingId}
-      className={`py-3.5 ${urgent ? "border-l-2 border-l-[var(--workshop)] pl-3" : "pl-3.5"}`}
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span
-            className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-subtle)] tabular-nums"
-            aria-hidden="true"
-          >
-            {String(position).padStart(2, "0")}
-          </span>
-          <h3
-            id={headingId}
-            className={`text-sm font-semibold break-words ${
-              muted ? "text-[var(--ink-muted)]" : "text-[var(--ink)]"
-            }`}
-          >
+    <li aria-labelledby={headingId}>
+      <details className="case-row">
+        <summary>
+          <span className="case-index" aria-hidden="true">{String(position).padStart(2, "0")}</span>
+          <span id={headingId} className={muted ? "text-[var(--ink-muted)]" : "font-semibold"}>
             {item.client}
-          </h3>
-          {badgeLabel ? (
-            <span className="rounded bg-[var(--workshop-wash)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--workshop)] uppercase">
-              {badgeLabel}
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--ink-subtle)]">
-          <span className="font-[family-name:var(--font-mono)] text-[var(--ink-muted)]">
-            {item.plan_id}
+            {badgeLabel && <small> · {badgeLabel}</small>}
           </span>
-          <span>{item.agence}</span>
-          <span className="font-semibold text-[var(--ink)]">{item.priorite}</span>
-          <span>{item.tier}</span>
-          {onOpen ? (
-            <button
-              type="button"
-              onClick={onOpen}
-              className="font-semibold text-[var(--workshop)] underline underline-offset-4 hover:text-[var(--workshop-hover)]"
-            >
-              {isEn ? "Open" : "Ouvrir"}
-            </button>
-          ) : null}
+          <span className="case-priority">{item.priorite} · {item.tier}</span>
+        </summary>
+        <div className="case-source">
+          <p><code>{item.plan_id}</code> · {item.agence}</p>
+          {item.part && <p><code>{item.part}</code>
+            {item.van_tech && ` · ${isEn ? "van lead" : "piste camion"} ${item.van_tech}`}
+          </p>}
+          <p lang="fr">{item.status_reason}</p>
         </div>
-      </div>
-
-      {item.part ? (
-        <p className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[var(--ink-subtle)]">
-          {item.part}
-          {item.van_tech
-            ? ` · ${isEn ? "van lead" : "piste camion"} ${item.van_tech}`
-            : ""}
-        </p>
-      ) : null}
-
-      <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">{item.status_reason}</p>
+      </details>
     </li>
   );
 }

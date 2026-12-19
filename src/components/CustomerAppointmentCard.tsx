@@ -2,7 +2,7 @@
 
 import { DecisionPanel } from "./ui/DecisionPanel";
 import { ActionButton } from "./ui/Primitives";
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteState, OfferEligibility } from "@/lib/continuite-engine";
 
@@ -88,19 +88,6 @@ export function CustomerAppointmentCard({
 
   const acceptedHere = useRef(false);
   const confirmationRef = useRef<HTMLDivElement>(null);
-  const prevOfferStatusRef = useRef(offerStatus);
-  const [justConfirmed, setJustConfirmed] = useState(false);
-
-  useEffect(() => {
-    const prev = prevOfferStatusRef.current;
-    prevOfferStatusRef.current = offerStatus;
-    if (prev === "offered" && offerStatus === "confirmed") {
-      setJustConfirmed(true);
-    } else if (offerStatus !== "confirmed") {
-      setJustConfirmed(false);
-    }
-  }, [offerStatus]);
-
   useEffect(() => {
     if (isConfirmed && acceptedHere.current) {
       acceptedHere.current = false;
@@ -125,8 +112,7 @@ export function CustomerAppointmentCard({
       <div>
         <h2 id={headingId}>{isEn ? "Your appointment" : "Votre rendez-vous"}</h2>
         <div ref={confirmationRef} tabIndex={-1} aria-live="polite"
-          data-booking-confirmed={justConfirmed ? "true" : undefined}
-          className={justConfirmed ? "booking-confirmed-cue" : ""}>
+          data-booking-confirmed={isConfirmed ? "true" : undefined}>
           <div className="task">
             <h3>{saturdayHeld ? (isEn ? "Booked" : "Maintenu") : isIncident
               ? (isEn ? "Booked · under review" : "Réservé · en cours de vérification")
@@ -140,7 +126,7 @@ export function CustomerAppointmentCard({
           </div>}
         </div>
         <div className="task">
-          <h3>{target.clientNom}</h3>
+          <h3>{isEn ? "Visit details" : "Détails de l’intervention"}</h3>
           <p>{target.adresse}</p>
           <p>{isEn ? "Dishwasher" : target.equipementType} · {target.equipementMarque}</p>
           {(isOffered || isConfirmed) && <p>{freeingReturn.techNom} {isEn

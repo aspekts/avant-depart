@@ -67,8 +67,10 @@ export function TerrainTaskView({ evidence, state, locale, busy, onAction, onBoa
         </div>
       </section>
       <DecisionPanel pose={incident ? "incident" : booked ? "confirmed" : paused ? "withdrawn" : handoff ? "awaiting-release" : review ? "review" : "inventory"}
-        title={handoff ? (en ? "Next step" : "Suite du dossier") : (en ? "Your check" : "Votre contrôle")}
-        owner={incident || (handoff && !paused) ? (en ? "Planning" : "Planification") : "Émilie Breton"}
+        title={handoff ? (en ? "Next step" : "Suite du dossier")
+          : review ? (en ? "Check the repair" : "Vérifier la réparation") : (en ? "Check the part" : "Vérifier la pièce")}
+        owner={incident || (handoff && !paused) ? (en ? "Planning" : "Planification")
+          : review ? (en ? "Step 1 of 2" : "Étape 1 sur 2") : (en ? "Step 2 of 2" : "Étape 2 sur 2")}
         question={incident ? (en ? "Incident after booking. Planning must take over." : "Incident après réservation. Le planning doit intervenir.")
           : paused ? (en ? "Tuesday is blocked. Saturday stays booked." : "Mardi est bloqué. Le rendez-vous de samedi reste prévu.")
           : booked ? (en ? "The customer accepted Tuesday." : "Le client a accepté mardi.")
