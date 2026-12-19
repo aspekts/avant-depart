@@ -491,7 +491,7 @@ export default function ContinuiteWorkspace() {
         ) : null}
         {view === "promesses" ? (
           <div className="pt-6">
-            <ScreenDPromesses onOpenSushiKumo={() => setView("tableau")} />
+            <ScreenDPromesses onOpenSushiKumo={() => setView("tableau")} locale={locale} />
           </div>
         ) : !data ? (
           <p className="py-10 text-sm text-[var(--ink-muted)]">

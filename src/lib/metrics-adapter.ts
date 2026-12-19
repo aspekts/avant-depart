@@ -14,6 +14,27 @@ export const METRICS_URL = "/metrics.json";
 export const SUSHI_KUMO_PLAN_ID = "PLAN-2026-0094";
 
 /**
+ * The 9 Paris candidate cases documented in `docs/metrics.md` (6 P1 incl. Sushi Kumo,
+ * 2 P2, 1 P3): still need a visit and each has a distinct same-branch van stock lead.
+ * Still require physical part confirmation, slot release, travel and access checks.
+ */
+export const DELIVERABLE_PROMISE_IDS = new Set<string>([
+  "PLAN-2026-0094",
+  "PLAN-2026-0002",
+  "PLAN-2026-0018",
+  "PLAN-2026-0047",
+  "PLAN-2026-0065",
+  "PLAN-2026-0067",
+  "PLAN-2026-0037",
+  "PLAN-2026-0077",
+  "PLAN-2026-0050",
+]);
+
+export function isDeliverablePromise(c: Pick<PromesseCase, "plan_id">): boolean {
+  return DELIVERABLE_PROMISE_IDS.has(c.plan_id);
+}
+
+/**
  * Basis of `premium_p1_4h_rate`.
  * - `"calendar"`: wall-clock hours (nights and weekends count). This is the
  *   default and the ONLY assumption when the file says nothing.
@@ -58,6 +79,14 @@ export interface MetricsPayload {
    * confirmed the part is physically there or that the visit can be moved.
    */
   waiting_parts_in_other_van: number;
+  /**
+   * Subset of `waiting_parts_in_other_van` that still need a visit and have a
+   * distinct same-branch van part lead (9 in the 1 Dec snapshot; still requires
+   * physical confirmation, travel and access). Null when omitted by older exports.
+   */
+  deliverable_promises: number | null;
+  /** All planned return visits across Paris and Lyon (95 in the 1 Dec snapshot). */
+  planned_returns_total: number | null;
   ghost_returns_total: number;
   ghost_returns_strict: number;
   ghost_returns_free: number;
@@ -165,6 +194,18 @@ export function parseMetricsPayload(raw: unknown): MetricsLoadResult {
     cases.push(parsed);
   }
 
+  const optionalCount = (key: "deliverable_promises" | "planned_returns_total"): number | null | string => {
+    const v = raw[key];
+    if (v === undefined || v === null) return null;
+    if (!isCount(v)) return `Compteur « ${key} » non entier : aucun chiffre affiché.`;
+    return v;
+  };
+
+  const deliverablePromises = optionalCount("deliverable_promises");
+  if (typeof deliverablePromises === "string") return invalid(deliverablePromises);
+  const plannedReturnsTotal = optionalCount("planned_returns_total");
+  if (typeof plannedReturnsTotal === "string") return invalid(plannedReturnsTotal);
+
   const counts = Object.fromEntries(COUNT_FIELDS.map((k) => [k, raw[k] as number])) as Record<
     (typeof COUNT_FIELDS)[number],
     number
@@ -176,6 +217,8 @@ export function parseMetricsPayload(raw: unknown): MetricsLoadResult {
       generated_at: raw.generated_at,
       premium_p1_4h_rate: rate as number | null,
       premium_p1_4h_rate_basis: basis,
+      deliverable_promises: deliverablePromises,
+      planned_returns_total: plannedReturnsTotal,
       ...counts,
       cases,
     },
@@ -246,6 +289,8 @@ const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export function sortPromessesCases(cases: readonly PromesseCase[]): PromesseCase[] {
   return [...cases].sort(
     (a, b) =>
+      Number(b.plan_id === SUSHI_KUMO_PLAN_ID) - Number(a.plan_id === SUSHI_KUMO_PLAN_ID) ||
+      Number(isDeliverablePromise(b)) - Number(isDeliverablePromise(a)) ||
       promiseRank(a) - promiseRank(b) ||
       agenceRank(a.agence) - agenceRank(b.agence) ||
       priorityNumber(a.priorite) - priorityNumber(b.priorite) ||
@@ -276,7 +321,7 @@ export async function loadMetrics(
   if (response.status === 404) {
     return {
       status: "missing",
-      reasonFr: "Le fichier public/metrics.json n’a pas encore été déposé par l’export de Pedro.",
+      reasonFr: "Le fichier public/metrics.json n’est pas disponible.",
     };
   }
   if (!response.ok) {

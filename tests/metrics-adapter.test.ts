@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
+  DELIVERABLE_PROMISE_IDS,
+  SUSHI_KUMO_PLAN_ID,
+  isDeliverablePromise,
   isParisOrLyon,
   parseMetricsPayload,
   sortPromessesCases,
@@ -78,5 +83,31 @@ test("parseMetricsPayload parses Pedro schema and sorts Premium/P1 Paris+Lyon fi
       sorted.map((c) => c.plan_id),
       ["PLAN-2026-0094", "PLAN-2026-0088", "PLAN-2026-0054"],
     );
+  }
+});
+
+test("public/metrics.json parses cleanly with 9 Paris candidates first and Sushi Kumo pinned #1", () => {
+  const raw = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), "public", "metrics.json"), "utf-8"),
+  );
+  const res = parseMetricsPayload(raw);
+  assert.equal(res.status, "ok");
+  if (res.status === "ok") {
+    assert.equal(res.payload.planned_returns_total, 95);
+    assert.equal(res.payload.deliverable_promises, 9);
+    assert.equal(res.payload.ghost_returns_strict, 22);
+    assert.equal(res.payload.ghost_returns_free, 18);
+    assert.equal(res.payload.waiting_parts_in_other_van, 18);
+    assert.equal(res.payload.premium_p1_4h_rate, 0.375);
+    assert.equal(res.payload.premium_p1_4h_rate_basis, "calendar");
+
+    const sorted = sortPromessesCases(res.payload.cases.filter(isParisOrLyon));
+    assert.equal(sorted.length, 18);
+    assert.equal(sorted[0]?.plan_id, SUSHI_KUMO_PLAN_ID);
+    const firstNine = sorted.slice(0, 9);
+    assert.ok(firstNine.every(isDeliverablePromise));
+    assert.equal(DELIVERABLE_PROMISE_IDS.size, 9);
+    const remaining = sorted.slice(9);
+    assert.ok(remaining.every((c) => !isDeliverablePromise(c)));
   }
 });

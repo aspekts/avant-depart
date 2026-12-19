@@ -21,7 +21,7 @@ Reproduced offline from the public organizer repository (`https://github.com/abh
   - Active slot overlap: `E085` is simultaneously `en_cours` on `PLAN-2026-0147` (*Snack Burger Station*, P1, `08:00-10:00`).
 - **Additional verified cases (`verified_brevane`):** `PLAN-2026-0008` (IDF, `EQ-110282`, `COMP-KAL-114`, `INT-IDF-2026-18134` → `INT-IDF-2026-18135`) and `PLAN-2026-0087` (Lyon, `EQ-261728`, `COMP-INO-100`, `LY26-5535` → `LY26-5536`).
 - **Explicit synthetic fixture (`synthetic_fixture`):** `FIXTURE-NO-PROOF-01` (labeled clearly in UI & JSON) to demonstrate deterministic server refusal when strict proof is absent.
-- **Bounded metric:** **21 / 95** scheduled revisits are **strict review candidates** (Astra)—explicitly **not** claimed as "wasted journeys."
+- **Bounded metric:** **22 / 95** scheduled revisits are **strict review candidates** (per documented filter in `docs/metrics.md`; 18 releasable slots) — explicitly **not** claimed as "wasted journeys."
 
 ---
 
@@ -101,6 +101,6 @@ Never commit raw `.csv`, `.jsonl`, `.duckdb`, transcripts, or `.env*` files.
 | Area | Owner | Next Action |
 | :--- | :--- | :--- |
 | Neon Postgres provisioning & `db/schema.sql` migration | Marcus | Provision Neon DB, run `db/schema.sql`, set `DATABASE_URL` locally & on Vercel |
-| Expand `src/data/evidence.json` to full 21/95 verified candidate set | Marcus | Run `scripts/generate_evidence.py` offline against organizer checkout, verify counts & Lyon cases |
+| Expand `src/data/evidence.json` to full 22/95 verified candidate set | Marcus | Run `scripts/generate_evidence.py` offline against organizer checkout, verify counts & Lyon cases |
 | Polish French mobile & dispatcher UX + judge demo flow | Pedro | Tune `src/components/AvantDepartApp.tsx` (1-tap phone ergonomics, QR/link handoff, visual polish) |
 | Finalize CEO Safeguard Offer & 2-min demo walkthrough | Marcus + Pedro | Lock pricing defense (`< €10k` Phase 1 capex), record 2-min demo link, run `check_submission.py` by 17:00 |
