@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T13:18:37+00:00",
+  "generated_at": "2026-12-19T13:30:14+00:00",
   "premium_p1_4h_rate": 0.375,
   "premium_p1_4h_rate_basis": "calendar",
   "premium_p1_count": 504,
@@ -13,6 +13,7 @@
   "lyon_planned_returns_total": 20,
   "lyon_ghost_candidates": 10,
   "lyon_ghost_no_parts_log": 5,
+  "lyon_ghost_exact_equipment": 7,
   "lyon_rekey_median_days": 8,
   "lyon_rekey_p90_days": 17,
   "lyon_unkeyed_2026": 135,

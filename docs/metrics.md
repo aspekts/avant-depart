@@ -53,13 +53,21 @@ All 9 are in Paris: one of the two Lyon jobs is already recorded as fixed, and t
 | `lyon_planned_returns_total` | Planned return visits at Vénissieux, part of the 95 | 20 |
 | `lyon_ghost_candidates` | Of those, returns that may no longer be needed (rule below) | 10 |
 | `lyon_ghost_no_parts_log` | Of those 10, the return sheet has no entry in `pieces_utilisees.csv` | 5 |
+| `lyon_ghost_exact_equipment` | Of those 10, the return sheet's `Matériel` is exactly the planned machine ID | 7 |
 | `lyon_rekey_median_days` | Median days from the visit (`Date interv`) to its entry in Excel (`Saisi le`), over the 12,807 sheets already keyed | 8 |
 | `lyon_rekey_p90_days` | 90% of those sheets were keyed within this many days | 17 |
 | `lyon_unkeyed_2026` | Sheets for 2026 visits with no `Saisi le` date | 135 |
 | `lyon_sheets_without_invoice` | Sheets that no Lyon invoice cites in `Réf. bon` | 6,040 |
 | `lyon_sheets_total` | All Lyon job sheets | 12,942 |
 
-**Candidate rule.** The planned return's original sheet exists in `interventions_lyon.csv`, and a later sheet for the same customer is marked `resolu` and mentions the expected part in `Observations`. The machine is not compared, because `Matériel` is often free text. If several sheets match, the earliest is kept.
+**Candidate rule.** A planned Vénissieux return (`type = revisite`) is a candidate when its original sheet exists in `interventions_lyon.csv` and another sheet for the same customer meets every condition below:
+
+1. `Type` is `RETOUR` and `Etat` is `TERMINEE` (trimmed, any case).
+2. Its visit date is after the original sheet's and **before the planned date** (`date_prevue`).
+3. `Résultat` starts with `resolu`.
+4. `Observations` mentions the expected part.
+
+These conditions are applied before the shortlist; if several sheets still match, the earliest is kept. The machine is not required to match, because `Matériel` is often free text: 7 of the 10 name the planned machine ID exactly, the other 3 need a person to read the free text. All 10 already met conditions 1 and 2 before they were written into the SQL, so adding them did not change the list.
 
 ### The 10 candidates
 
@@ -80,7 +88,9 @@ In `lyon-candidates.json`, `targetEquipmentId` is always the machine in the plan
 
 ### Lyon caveats
 
-- **Candidates are not confirmed.** A person must review each one. They are not part of the 22 ghost returns.
+- **Candidates are not confirmed.** A person must review each one. **Zero Lyon returns are confirmed unnecessary, and none has been cancelled.** They are never added to the 22 of 95 ghost returns or to the 9 Paris stock cases.
+- **Lyon return sheets do not cite their original sheet.** The planning file links each return to its original sheet; the Lyon sheet export has no link back, so the match goes through customer, date and part text.
+- **5 of the 10 have no parts-log entry.** The part appears only in the typed-up `Observations`.
 - **135, not 86.** An earlier count of unkeyed sheets gave 86 because it only saw dates written `23/11/2026`. Another 49 are written `23/11/26`.
 - **"Without invoice" does not mean "never billed".** 1,721 Lyon visit invoices cite no sheet at all. The 6,040 also include 291 cancelled visits and 131 where the customer was absent.
 

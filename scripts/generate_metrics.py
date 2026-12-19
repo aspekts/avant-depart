@@ -101,9 +101,11 @@ SELECT "N° bon" AS bon, "Matériel" AS materiel, "Etat" AS etat, "Résultat" AS
 FROM int_lyon
 """
 
-# Planned Lyon returns with a later resolved sheet for the same customer that mentions the
-# expected part. The machine is not compared: "Matériel" is often free text, so these are
-# candidates for review, not confirmed ghosts.
+# Planned Lyon returns with a later sheet for the same customer that is a finished RETOUR,
+# dated after the original sheet and before the planned visit, marked resolved, and that
+# mentions the expected part. All guards apply before the earliest match is kept. The machine
+# is not required to match: "Matériel" is often free text, so these are candidates for human
+# review, never confirmed ghosts or cancellations.
 LYON_CANDIDATES_SQL = """
 SELECT r.*, e.contrat_id,
        o.bon AS o_bon, o.date_interv AS o_date, o.type AS o_type, o.materiel AS o_materiel,
@@ -114,6 +116,9 @@ SELECT r.*, e.contrat_id,
 FROM planif r
 JOIN lyon o ON o.bon = r.intervention_origine
 JOIN lyon s ON s.client = r.client_ref AND s.d > o.d
+  AND s.d < TRY_CAST(r.date_prevue AS DATE)
+  AND upper(trim(s.type)) = 'RETOUR'
+  AND upper(trim(s.etat)) = 'TERMINEE'
   AND starts_with(lower(s.resultat), 'resolu')
   AND contains(upper(s.observations), upper(r.piece_attendue))
 LEFT JOIN parc e ON e.equipement_id = r.equipement_id
@@ -309,10 +314,17 @@ def lyon_case(row: dict, machines: list) -> dict:
     }
 
 
+def exact_equipment(case: dict) -> bool:
+    """The return sheet's free-text "Matériel" is exactly the planned machine ID."""
+    materiel = (case["candidateReturnSlip"]["materiel"] or "").strip().upper()
+    return materiel == case["targetEquipmentId"].upper()
+
+
 def validate_lyon(metrics: dict, cases: list) -> None:
     if not (
         len(cases) == metrics["lyon_ghost_candidates"] <= metrics["lyon_planned_returns_total"]
         and metrics["lyon_ghost_no_parts_log"] <= metrics["lyon_ghost_candidates"]
+        and metrics["lyon_ghost_exact_equipment"] <= metrics["lyon_ghost_candidates"]
         and metrics["lyon_sheets_without_invoice"] <= metrics["lyon_sheets_total"]
     ):
         raise SystemExit("Lyon counts contradict each other")
@@ -420,6 +432,7 @@ def generate(data_dir: Path, out_path: Path, lyon_out: Path) -> None:
         "lyon_planned_returns_total": lyon_returns,
         "lyon_ghost_candidates": len(lyon_cases),
         "lyon_ghost_no_parts_log": sum(not c["piecesLogPresent"] for c in lyon_cases),
+        "lyon_ghost_exact_equipment": sum(exact_equipment(c) for c in lyon_cases),
         "lyon_rekey_median_days": sheets["rekey_median"],
         "lyon_rekey_p90_days": sheets["rekey_p90"],
         "lyon_unkeyed_2026": sheets["unkeyed_2026"],

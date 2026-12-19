@@ -1,6 +1,6 @@
 {
   "verifiedFrom": "https://github.com/abhinxx/kaoly-hackathon-2026",
-  "verifiedAt": "2026-12-19T13:18:37Z",
+  "verifiedAt": "2026-12-19T13:30:14Z",
   "agencyNoteFr": "Aucun créneau validé à Lyon sur cet export : les bons EBP Lyon n'ont pas de lien intervention_origine. Le champ piecesLogPresent indique, dossier par dossier, si le bon retour figure dans pieces_utilisees.csv.",
   "cases": [
     {
