@@ -1,37 +1,95 @@
-/* Landing polish for phone demos. Loaded after clasp.css. */
-
-/* Keep side margins clear of notches and rounded corners in landscape. */
+/* Keep the demo and the standalone reader inside the safe area. */
 .landing .frame {
   width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
 }
 
-@media (max-width: 760px) {
-  /* Headline, steps and the case CTA come first; the artwork follows,
-     whatever the source order, and never grows past 390px. */
-  .introduction > .intro-copy { order: 1; }
-  .introduction > .clasp-hero {
-    order: 2;
-    width: min(68%, 300px);
-    max-height: 390px;
-  }
-  .introduction { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+.landing .introduction {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas: "copy example" "art example" "footer footer";
+  row-gap: 16px;
+  padding-block: clamp(24px, 5vh, 60px) calc(24px + env(safe-area-inset-bottom, 0px));
 }
+.landing .intro-copy { grid-area: copy; }
+.landing .intro-copy h1 { font-size: clamp(44px, 5.85vw, 84px); margin-bottom: 18px; }
+.landing .demo-link { display: flex; width: fit-content; margin: 22px 0 4px; }
+.landing .clasp-hero { grid-area: art; justify-self: start; width: clamp(140px, 14vw, 210px); }
+.landing footer { grid-area: footer; border-top: 1px solid var(--hairline); padding-top: 8px; }
+.landing-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--workshop);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.landing-link:hover { color: var(--workshop-hover); }
 
-/* Brand sign-off under the landing: the pixel clasp mark (app icon) and the
-   1-bit dispatcher already used in the workspace. Decorative only, no copy. */
-.landing::after {
-  content: "";
+.landing-example {
+  grid-area: example;
+  border: 1px solid var(--ink);
+  --inset-example: clamp(16px, 2vw, 30px);
+}
+.landing-example figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px var(--inset-example);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.landing-example figcaption span:last-child, .landing-example code {
+  font: 500 14px/1.6 var(--font-mono);
+}
+.landing-example ol { counter-reset: step; }
+.landing-example li {
+  counter-increment: step;
+  position: relative;
+  padding: var(--inset-example) var(--inset-example) var(--inset-example) calc(var(--inset-example) + 38px);
+  line-height: 1.45;
+}
+.landing-example li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: var(--inset-example);
+  color: var(--workshop);
+  font: 600 15px/1.7 var(--font-mono);
+}
+.landing-example li + li { border-top: 1px solid var(--hairline-strong); }
+.landing-example h2 { font-size: 18px; font-weight: 650; margin-bottom: 5px; }
+.landing-example li:first-child blockquote { font: 400 clamp(24px, 2.2vw, 32px)/1.16 var(--font-case), serif; }
+.landing-example strong {
   display: block;
-  width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
-  height: 128px;
-  margin: 0 auto env(safe-area-inset-bottom, 0px);
-  border-top: 1px solid var(--hairline);
-  background:
-    url("/icon.svg") left center / 24px 24px no-repeat,
-    url("/dispatcher/confirmed.png") right bottom / 112px 112px no-repeat;
-  pointer-events: none;
+  width: fit-content;
+  margin-top: 12px;
+  padding: 6px 10px;
+  background: var(--refusal-bg);
+  color: var(--refusal-ink);
+  border-left: 3px solid;
+  font-size: 14px;
 }
+.landing-example li:last-child {
+  min-height: 124px;
+  padding-right: 112px;
+  background: var(--workshop-wash) url("/dispatcher/review.png") right bottom / 110px auto no-repeat;
+}
+.landing-reader { max-width: 860px; padding-block: 16px 48px; }
+.landing-reader nav { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.landing-reader h1 { margin-top: 16px; font: 400 var(--title)/1.1 var(--font-case), serif; }
 
+@media (max-width: 960px) {
+  .landing-example li:last-child { padding-right: 78px; background-size: 76px auto; }
+}
 @media (max-width: 760px) {
-  .landing::after { height: 104px; background-size: 20px 20px, 96px 96px; }
+  .landing .introduction {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "example" "art" "footer";
+  }
+  .landing .intro-copy h1 { font-size: clamp(36px, 11.5vw, 64px); margin-bottom: 12px; }
+  .landing .demo-link { width: 100%; gap: 12px; padding-inline: 10px; margin-top: 16px; }
+  .landing .clasp-hero { justify-self: center; width: min(60%, 240px); }
+  .landing-example li { padding-left: 46px; }
+  .landing-example h2 { font-size: 16px; }
 }
