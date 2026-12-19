@@ -28,3 +28,9 @@
     scroll-padding-bottom: calc(77px + 12px + env(safe-area-inset-bottom));
   }
 }
+
+/* Terrain: the "Points à contrôler" heading is screen-reader only (the page h1 already
+   says it), so start the first task flush with the decision panel heading on wide screens. */
+@media (min-width: 761px) {
+  .field-view > section > .sr-only:first-child + .task { margin-top: 0; }
+}
