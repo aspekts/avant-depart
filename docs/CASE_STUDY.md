@@ -19,6 +19,7 @@
 - **Target Human Users:** the **dispatcher** at Gennevilliers deciding who goes where today, and the **van technician** (*Émilie Breton, professional-kitchen technician since 2002*) who has to confirm on her phone, in French, in seconds. The buyer is the **CEO under court safeguard**, who asked: *"Tell me where we're losing money, with a number, and what to do on Monday."*
 - **What We Discovered in Brévane's Data** (all computed in `scripts/generate_metrics.py`, definitions in `docs/metrics.md`):
   - **Premium contracts promise a technician within 4 hours for urgent breakdowns. Brévane keeps it 48% of the time even counting only working hours** (37.5% in calendar hours; customers with no contract get 33.7%). This measures the first response to a breakdown call; Continuité works on a different clock, the return visit after a part is ordered, and does not change this figure.
+  - **Customers left waiting for a part wait a median of 4 days for the return visit** (90th percentile: 11 days), about 4,200 times a year across both sites. **Premium customers wait just as long as customers with no contract** (4.2 vs 4.0 days). This is the clock Continuité works on.
   - **22 of 95 booked return visits go to faults already recorded as fixed**, with the expected part installed before the planned date. **18** of them would free a usable slot.
   - **9 customers waiting for a part are candidates to be seen sooner**: van stock records show the part in a van at their own branch (6 urgent P1). Van stock is a record, not a check: each one needs the technician to confirm the part is physically there, plus a free slot. Example: **Sushi Kumo Nanterre** (Premium), dishwasher down since 26 Nov, booked for **Saturday 5 Dec**. Van stock records the board it needs (REGUL-VUL-107, warehouse stock 0) in **Émilie's van**, and her Tuesday afternoon is booked to revisit a fridge that was fixed on 25 Nov.
   - **Lyon can't be checked from its exports alone:** for 10 of Lyon's 20 booked return visits, a later finished return sheet for the same customer says *résolu* and names the expected part (7 of them on the exact planned machine). For 5 of the 10, the part appears only in the typed-up notes, not in the parts log, and Lyon sheets are typed up a median of 8 days after the visit. None is confirmed yet: a Lyon planner must check each one, and they are not counted in the 22 or the 9 above.
@@ -30,9 +31,10 @@
 ## 2. What We Built — Brévane 2.0 in Action
 
 1. **Tableau (dispatch):** an urgent Premium case shows the earliest promise Brévane could back (*aujourd'hui 13h30–15h30 au lieu de samedi*), and the **three checks** that must pass first, each linked to its source record: the old return visit can be released · Émilie confirms the part is physically in her van (stock records alone are not enough) · the technician can be there in time (evidence: free calendar + 15 past trips, median 36 min).
-2. **Terrain (technician phone, French):** Émilie answers each check in taps. *(Reading free French notes is not in the live app yet: an AI reader for one Lyon case was verified read-only in a separate preview and still has to be integrated.)*
+2. **Terrain (technician phone, French):** Émilie answers each check in taps.
 3. **Client:** the customer card only shows the earlier slot once everything is verified, and **Saturday stays booked** until then. If anything fails, the offer is withdrawn and the reason is shown.
-4. **Liste (promesses à rattraper):** the computed list of every case where Brévane could keep a promise sooner (9 Paris candidates first, then 9 other leads to review, 22/95 ghost returns). The only Lyon rows in it are 2 other leads whose part is recorded in a Paris van (PLAN-2026-0001, PLAN-2026-0054). The 10 Lyon return-visit findings are in the data section above and in `docs/metrics.md`, not in the app.
+4. **Liste (promesses à rattraper):** the computed list of every case where Brévane could keep a promise sooner (9 Paris candidates first, then 9 other leads to review, 22/95 ghost returns). The Lyon rows include 2 other leads whose part is recorded in a Paris van (PLAN-2026-0001, PLAN-2026-0054).
+5. **Lyon sheet reader (in Liste):** for a Lyon return visit, it shows the original and later job sheets with the exact quoted note (e.g. PLAN-2026-0006: *« Changé (FLUID-UNI-149). RAS. »*). Code first checks the same customer, a later finished return, and the expected part named in the note. An AI model (Claude Haiku 4.5, server-side, read-only) then reads the free-text note and suggests whether it refers to one of that customer's machines and confirms the fix. The server checks the suggestion, and a Lyon planner decides. It never changes the schedule. [IF MARCUS LOOPS ALL 10: "It covers all 10 Lyon candidates from `public/lyon-candidates.json`." OTHERWISE: "Live for PLAN-2026-0006; the other 9 candidates are in `public/lyon-candidates.json` and `docs/metrics.md`."]
 
 ---
 
@@ -46,8 +48,9 @@
 
 ## 4. Business Value & Bigger Vision
 
-- **Immediate Impact for Brévane 2.0:** customers already waiting for a part can be offered an earlier return visit, once the technician confirms. It can free technician slots now wasted on ghost returns (22 in one week of schedule), and it puts to use parts that van stock records already show on the road, all with **the same 150 people, vans and stock**. Proposed pilot (draft, not signed): 8 weeks, Paris + Lyon, under the €10k court-approval limit.
-- **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Continuité is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
+- **Immediate Impact for Brévane 2.0:** customers already waiting for a part can be offered an earlier return visit, once the technician confirms. It can free technician slots now wasted on ghost returns (22 in one week of schedule, plus 10 Lyon candidates), and it puts to use parts that van stock records already show on the road, all with **the same 150 people, vans and stock**.
+- **Business model (proposed, not signed):** *free to start*. An **8-week pilot (Paris + Lyon) where Brévane pays 25% of the value Continuité verifiably frees up**, capped at **€9,500**, under the €10k court-approval limit, so no cash is needed upfront. Verified value is counted from the app's own decision log at agreed rates: **€150 per freed slot that gets reused** (below the rate card's €79 call-out + €92/h) and **€100 per customer seen earlier**. After the pilot: **€25 per technician per month** (62 technicians = €1,550/month), **never more than 25% of verified value in a quarter**. That's cheaper than the €39 per-technician field app Lyon couldn't fund, and it breaks even at about 10 reused slots a month. Details in `docs/OFFER.md`.
+- **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Continuité is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. The same per-technician, value-capped pricing works for any field-service SMB with 50–500 staff. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
 
 ---
 
@@ -82,7 +85,7 @@ flowchart TD
     G & A & O & P --> T --> DEP
 ```
 
-- **Models & Roles:** [CONFIRM WITH MARCUS: models per lane]. In the live app, no model makes decisions: the rules engine and people do. An AI reader for Lyon job-sheet text was verified read-only in a single-case preview; it suggests, a person confirms, and it is not integrated yet.
+- **Models & Roles:** [CONFIRM WITH MARCUS: models per lane]. In the live app, no model makes decisions: the rules engine and people do. The Lyon sheet reader uses Claude Haiku 4.5 (server-side, read-only) to read free French job-sheet notes. It suggests, the server checks, and a person confirms. If no API key is set, it shows the evidence only.
 - **Orchestration / Parallelism:** one owner per agent lane with no overlapping files; separate branches; one integrator merges reviewed changes.
 - **Verification Loop:** every on-screen number is generated by code from the raw files and checked against an independent recomputation. Example: we caught **77 Premium records whose visit starts before the request**, and we quote the most generous figure rather than the most dramatic.
 
@@ -91,7 +94,7 @@ flowchart TD
 ## 6. Architecture, External APIs & Credits
 
 - **Hosted Infrastructure:** Next.js (App Router) on Vercel · Neon Postgres (version-checked, per-session sandbox) · offline DuckDB/Python generators → static JSON (raw organiser data is never committed)
-- **External APIs / Web Data Used:** none in the live app today. The Lyon single-case preview calls the Anthropic API server-side, read-only; not merged yet.
+- **External APIs / Web Data Used:** Anthropic API (Claude Haiku 4.5) for the Lyon sheet reader, server-side, read-only. [CONFIRM: whether `/api/intent` (OpenAI gpt-5.4-mini) is used anywhere in the live flow]
 - **Sponsor Tools Used:** [None / list if used]
 - **Open-Source Credits:** Next.js, React, Tailwind, DuckDB, pandas, @neondatabase/serverless
 
