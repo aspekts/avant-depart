@@ -1,5 +1,5 @@
-import AvantDepartApp from "@/components/AvantDepartApp";
+import ContinuiteWorkspace from "@/components/ContinuiteWorkspace";
 
 export default function HomePage() {
-  return <AvantDepartApp />;
+  return <ContinuiteWorkspace />;
 }

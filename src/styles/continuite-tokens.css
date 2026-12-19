@@ -1,0 +1,61 @@
+/* Brévane Continuité — Shared Design System Tokens
+ * Warm paper, workshop green, crisp type.
+ * No gradients, no glass, no glow, no texture under interactive controls.
+ */
+
+:root {
+  --paper: #f6f2e9;
+  --sheet: #fdfbf6;
+  --inset: #efe9dc;
+  --hairline: #d8cebc;
+  --hairline-strong: #bfb39c;
+
+  --ink: #1c1e1b;
+  --ink-muted: #4c5148;
+  --ink-subtle: #6e7368;
+
+  --workshop: #1f4d3a;
+  --workshop-hover: #16382a;
+  --workshop-wash: #e7f0eb;
+  --workshop-border: #adc9bc;
+
+  --caution-ink: #7a470d;
+  --caution-bg: #faf2e1;
+  --caution-border: #dec291;
+
+  --refusal-ink: #882a22;
+  --refusal-bg: #faece9;
+  --refusal-border: #e1b2aa;
+
+  --radius-sheet: 12px;
+  --radius-control: 8px;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "tnum" 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--workshop);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

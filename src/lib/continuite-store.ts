@@ -1,0 +1,358 @@
+import crypto from "node:crypto";
+import { neon } from "@neondatabase/serverless";
+import continuiteEvidence from "@/data/continuite-evidence.json";
+import {
+  applyContinuiteAction,
+  createInitialContinuiteState,
+  evaluateEligibility,
+  type ContinuiteAction,
+  type ContinuiteState,
+  type OfferEligibility,
+} from "./continuite-engine";
+import type { StorageMode } from "./store";
+
+const CONTINUITE_CASE_ID = "CONTINUITE-0094";
+
+export interface ContinuiteEventRecord {
+  eventId: string;
+  action: string;
+  actor: string;
+  version: number;
+  noteFr: string;
+  createdAt: string;
+}
+
+interface MemoryContinuiteSession {
+  state: ContinuiteState;
+  events: ContinuiteEventRecord[];
+}
+
+const memoryContinuite = new Map<string, MemoryContinuiteSession>();
+
+function getSql() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  return neon(url);
+}
+
+function mapStatusForDb(
+  status: ContinuiteState["tuesdayOfferStatus"],
+): "keep" | "review_and_keep" | "release_proposed" | "released" {
+  if (status === "confirmed") return "released";
+  if (status === "offered") return "release_proposed";
+  if (status === "invalidated") return "keep";
+  return "review_and_keep";
+}
+
+function serializeState(state: ContinuiteState): string {
+  return JSON.stringify({
+    source0045Status: state.source0045Status,
+    partStatus: state.partStatus,
+    arrivalFeasible: state.arrivalFeasible,
+    tuesdayOfferStatus: state.tuesdayOfferStatus,
+    saturdayStatus: state.saturdayStatus,
+    lastActor: state.lastActor,
+    lastNoteFr: state.lastNoteFr,
+  });
+}
+
+function deserializeState(
+  sessionId: string,
+  version: number,
+  updatedAt: string,
+  rawNote: string,
+): ContinuiteState {
+  try {
+    const parsed = JSON.parse(rawNote) as Partial<ContinuiteState>;
+    const base = createInitialContinuiteState(sessionId);
+    return {
+      ...base,
+      version,
+      updatedAt,
+      source0045Status: parsed.source0045Status ?? base.source0045Status,
+      partStatus: parsed.partStatus ?? base.partStatus,
+      arrivalFeasible:
+        typeof parsed.arrivalFeasible === "boolean"
+          ? parsed.arrivalFeasible
+          : base.arrivalFeasible,
+      tuesdayOfferStatus: parsed.tuesdayOfferStatus ?? base.tuesdayOfferStatus,
+      saturdayStatus: parsed.saturdayStatus ?? base.saturdayStatus,
+      lastActor: parsed.lastActor ?? base.lastActor,
+      lastNoteFr: parsed.lastNoteFr ?? base.lastNoteFr,
+    };
+  } catch {
+    return {
+      ...createInitialContinuiteState(sessionId),
+      version,
+      updatedAt,
+    };
+  }
+}
+
+export async function getContinuiteSession(sessionId: string): Promise<{
+  storageMode: StorageMode;
+  evidence: typeof continuiteEvidence;
+  state: ContinuiteState;
+  eligibility: OfferEligibility;
+  events: ContinuiteEventRecord[];
+}> {
+  const sql = getSql();
+  if (!sql) {
+    let sess = memoryContinuite.get(sessionId);
+    if (!sess) {
+      const initial = createInitialContinuiteState(sessionId);
+      sess = {
+        state: initial,
+        events: [
+          {
+            eventId: crypto.randomUUID(),
+            action: "init",
+            actor: "systeme",
+            version: 1,
+            noteFr: initial.lastNoteFr,
+            createdAt: initial.updatedAt,
+          },
+        ],
+      };
+      memoryContinuite.set(sessionId, sess);
+    }
+    return {
+      storageMode: "memory_sandbox",
+      evidence: continuiteEvidence,
+      state: sess.state,
+      eligibility: evaluateEligibility(sess.state),
+      events: [...sess.events].reverse().slice(0, 25),
+    };
+  }
+
+  const initial = createInitialContinuiteState(sessionId);
+  await sql`
+    INSERT INTO demo_cases (
+      session_id, case_id, status, version, has_strict_proof, last_actor, last_note
+    )
+    VALUES (
+      ${sessionId},
+      ${CONTINUITE_CASE_ID},
+      'review_and_keep',
+      1,
+      true,
+      'systeme',
+      ${serializeState(initial)}
+    )
+    ON CONFLICT (session_id, case_id) DO NOTHING
+  `;
+
+  const rows = (await sql`
+    SELECT version, last_note, updated_at
+    FROM demo_cases
+    WHERE session_id = ${sessionId} AND case_id = ${CONTINUITE_CASE_ID}
+    LIMIT 1
+  `) as Array<{ version: number; last_note: string; updated_at: string }>;
+
+  const row = rows[0];
+  const state = row
+    ? deserializeState(
+        sessionId,
+        Number(row.version),
+        new Date(row.updated_at).toISOString(),
+        row.last_note,
+      )
+    : initial;
+
+  const evRows = (await sql`
+    SELECT event_id, action, actor, new_version, note, created_at
+    FROM decision_events
+    WHERE session_id = ${sessionId} AND case_id = ${CONTINUITE_CASE_ID}
+    ORDER BY created_at DESC
+    LIMIT 25
+  `) as Array<{
+    event_id: string;
+    action: string;
+    actor: string;
+    new_version: number;
+    note: string;
+    created_at: string;
+  }>;
+
+  return {
+    storageMode: "neon_postgres",
+    evidence: continuiteEvidence,
+    state,
+    eligibility: evaluateEligibility(state),
+    events: evRows.map((e) => ({
+      eventId: e.event_id,
+      action: e.action,
+      actor: e.actor,
+      version: Number(e.new_version),
+      noteFr: e.note,
+      createdAt: new Date(e.created_at).toISOString(),
+    })),
+  };
+}
+
+export async function resetContinuiteSession(sessionId: string): Promise<void> {
+  const sql = getSql();
+  if (!sql) {
+    memoryContinuite.delete(sessionId);
+    return;
+  }
+  await sql`
+    DELETE FROM demo_cases
+    WHERE session_id = ${sessionId} AND case_id = ${CONTINUITE_CASE_ID}
+  `;
+}
+
+export async function mutateContinuiteSession(params: {
+  sessionId: string;
+  action: ContinuiteAction;
+  expectedVersion: number;
+  note?: string;
+}): Promise<{
+  ok: boolean;
+  httpStatus: number;
+  code: string;
+  reasonFr: string;
+  state?: ContinuiteState;
+  eligibility?: OfferEligibility;
+}> {
+  const { sessionId, action, expectedVersion, note } = params;
+  const loaded = await getContinuiteSession(sessionId);
+  const current = loaded.state;
+
+  if (current.version !== expectedVersion) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: "VERSION_CONFLICT",
+      reasonFr: `Conflit de version (attendue v${expectedVersion}, actuelle v${current.version}). L'état a changé entre-temps.`,
+      state: current,
+      eligibility: loaded.eligibility,
+    };
+  }
+
+  const transition = applyContinuiteAction(current, action, note);
+  if (!transition.allowed) {
+    return {
+      ok: false,
+      httpStatus: transition.httpStatus,
+      code: transition.code,
+      reasonFr: transition.reasonFr,
+      state: current,
+      eligibility: transition.eligibility,
+    };
+  }
+
+  const sql = getSql();
+  if (!sql) {
+    const sess = memoryContinuite.get(sessionId);
+    if (sess) {
+      sess.state = transition.nextState;
+      sess.events.push({
+        eventId: crypto.randomUUID(),
+        action,
+        actor: transition.nextState.lastActor,
+        version: transition.nextState.version,
+        noteFr: transition.reasonFr,
+        createdAt: transition.nextState.updatedAt,
+      });
+    }
+    return {
+      ok: true,
+      httpStatus: 200,
+      code: "OK",
+      reasonFr: transition.reasonFr,
+      state: transition.nextState,
+      eligibility: transition.eligibility,
+    };
+  }
+
+  // Map actor/action cleanly to existing decision_events CHECK constraints
+  const dbActor =
+    transition.nextState.lastActor === "technicien"
+      ? "technicien"
+      : transition.nextState.lastActor === "systeme"
+        ? "systeme"
+        : "dispatch";
+  const dbAction =
+    action === "recurrence_0045" || action === "remove_part_from_van"
+      ? "signal_recurrence"
+      : action === "accept_tuesday_offer"
+        ? "dispatcher_approve_release"
+        : action === "release_0045" || action === "confirm_part_in_van"
+          ? "propose_release"
+          : "signal_uncertainty";
+
+  const dbStatus = mapStatusForDb(transition.nextState.tuesdayOfferStatus);
+  const serialized = serializeState(transition.nextState);
+  const eventId = crypto.randomUUID();
+  const auditNote = `[${action}] ${transition.reasonFr}`;
+
+  const updated = (await sql`
+    WITH prev AS (
+      SELECT status, version
+      FROM demo_cases
+      WHERE session_id = ${sessionId}
+        AND case_id = ${CONTINUITE_CASE_ID}
+        AND version = ${expectedVersion}
+    ),
+    upd AS (
+      UPDATE demo_cases
+      SET status = ${dbStatus},
+          version = version + 1,
+          last_actor = ${dbActor},
+          last_note = ${serialized},
+          updated_at = NOW()
+      WHERE session_id = ${sessionId}
+        AND case_id = ${CONTINUITE_CASE_ID}
+        AND version = ${expectedVersion}
+      RETURNING version, last_note, updated_at
+    ),
+    ins AS (
+      INSERT INTO decision_events (
+        event_id, session_id, case_id, actor, action,
+        from_status, to_status, expected_version, new_version, note
+      )
+      SELECT
+        ${eventId},
+        ${sessionId},
+        ${CONTINUITE_CASE_ID},
+        ${dbActor},
+        ${dbAction},
+        prev.status,
+        ${dbStatus},
+        prev.version,
+        upd.version,
+        ${auditNote}
+      FROM upd, prev
+      RETURNING event_id
+    )
+    SELECT upd.version, upd.last_note, upd.updated_at
+    FROM upd, ins
+  `) as Array<{ version: number; last_note: string; updated_at: string }>;
+
+  if (updated.length === 0) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      code: "VERSION_CONFLICT",
+      reasonFr:
+        "Modification concurrente détectée : la version du dossier a changé. Rechargez avant de confirmer.",
+    };
+  }
+
+  const persisted = deserializeState(
+    sessionId,
+    Number(updated[0].version),
+    new Date(updated[0].updated_at).toISOString(),
+    updated[0].last_note,
+  );
+
+  return {
+    ok: true,
+    httpStatus: 200,
+    code: "OK",
+    reasonFr: transition.reasonFr,
+    state: persisted,
+    eligibility: evaluateEligibility(persisted),
+  };
+}
