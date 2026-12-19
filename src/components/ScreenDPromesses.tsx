@@ -12,6 +12,8 @@ import {
   type MetricsPayload,
   type PromesseCase,
 } from "@/lib/metrics-adapter";
+import type { Decision } from "@/lib/decision-view";
+import { Dispatcher } from "./ui/DecisionPanel";
 import { LyonEvidenceCard } from "./LyonEvidenceCard";
 import { ActionButton, StatusCallout } from "./ui/Primitives";
 
@@ -47,9 +49,15 @@ const pctFmtEn = new Intl.NumberFormat("en-GB", {
 
 export function ScreenDPromesses({
   onOpenSushiKumo,
+  exportPlan,
+  decision,
+  offline,
   locale = "fr",
 }: {
   onOpenSushiKumo: () => void;
+  exportPlan?: string;
+  decision: Decision | null;
+  offline: boolean;
   locale?: "fr" | "en";
 }) {
   const [state, setState] = useState<ViewState>({ status: "loading" });
@@ -73,42 +81,76 @@ export function ScreenDPromesses({
 
   return (
     <section aria-labelledby="ecran-d-heading" className="w-full pb-6">
-      <header className="flex flex-col gap-3 border-b border-[var(--hairline)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
-            {isEn ? "Paris & Lyon" : "Paris et Lyon"}
-          </p>
-          <h1
-            id="ecran-d-heading"
-            className="mt-1 font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl"
-          >
-            {isEn ? "Appointments to review" : "Rendez-vous à vérifier"}
-          </h1>
-          <p className="mt-1 text-sm leading-snug text-[var(--ink-muted)]">
-            {isEn
-              ? "Original export. Open the case for live checks."
-              : "Export initial. Ouvrez le dossier pour voir les contrôles en cours."}
-          </p>
-        </div>
-        <ActionButton
-          tone="primary"
-          size="large"
-          onClick={onOpenSushiKumo}
-          className="w-full shrink-0 sm:w-auto"
-        >
-          {isEn
-            ? "Open Sushi Kumo"
-            : "Ouvrir Sushi Kumo"}
-        </ActionButton>
+      <header className="queue-heading">
+        <h1 id="ecran-d-heading">{isEn ? "Cases" : "Dossiers"}</h1>
+        <p>{isEn ? "Sandbox · No customer contacted or live schedule changed."
+          : "Simulation · Aucun client contacté, aucun planning réel modifié."}</p>
       </header>
+
+      <section className="active-case">
+        <Dispatcher pose={decision?.pose ?? "review"} />
+        <div>
+          <p><code>{SUSHI_KUMO_PLAN_ID}</code> · Sushi Kumo · Paris · P1</p>
+          <h2>{isEn ? "Earlier appointment" : "Avancer un rendez-vous"}</h2>
+          <p
+            role="status"
+            className={
+              offline || !decision
+                ? "!text-[var(--ink-subtle)]"
+                : decision.pose === "confirmed"
+                  ? "!text-[var(--workshop)]"
+                  : decision.pose === "incident"
+                    ? "!text-[var(--refusal-ink)]"
+                    : decision.pose === "withdrawn"
+                      ? "!text-[var(--caution-ink)]"
+                      : "!text-[var(--ink)]"
+            }
+          >
+            {offline ? (isEn ? "– Status unavailable" : "– État indisponible")
+              : !decision ? (isEn ? "Loading…" : "Chargement…")
+              : decision.pose === "confirmed" ? (isEn ? "✓ Tuesday confirmed" : "✓ Mardi confirmé")
+              : decision.pose === "incident" ? (isEn ? "! Incident · Planning needed" : "! Incident · Intervention du planning")
+              : decision.pose === "offered" ? (isEn ? "→ Awaiting customer approval" : "→ En attente de l’accord client")
+              : decision.pose === "withdrawn" ? (isEn ? "! Blocked · Check again" : "! Bloqué · Nouveau contrôle requis")
+              : decision.pose === "awaiting-release" ? (isEn ? "→ Awaiting release by planning" : "→ En attente de libération par le planning")
+              : `– ${decision.label}`}
+          </p>
+          {decision && !offline ? (
+            <p className="mt-1 text-sm text-[var(--ink-muted)] [text-wrap:pretty]">
+              {decision.pose === "confirmed"
+                ? (isEn ? "Tue 1 Dec booked" : "Mar. 1er déc. réservé")
+                : decision.pose === "incident"
+                  ? (isEn ? "Tue 1 Dec under review" : "Mar. 1er déc. en vérification")
+                  : (isEn ? "Sat 5 Dec kept" : "Sam. 5 déc. maintenu")}
+              {" · "}
+              {decision.owner}
+            </p>
+          ) : null}
+        </div>
+        <ActionButton tone="primary" size="large" onClick={onOpenSushiKumo} className="open-case">
+          {exportPlan ? (isEn ? "Open case 0094" : "Ouvrir le dossier 0094")
+            : (isEn ? "Open case" : "Ouvrir le dossier")}
+        </ActionButton>
+      </section>
+
+      <details className="lyon-review" onToggle={event => {
+        if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
+      }}>
+        <summary>
+          <span>{isEn ? "Lyon · AI review of an archived slip" : "Lyon · Lecture IA du bon archivé"}</span>
+          <span>{isEn ? "You check the link · Local notes · Read-only schedule"
+            : "Vous vérifiez le lien · Notes locales · Planning en lecture seule"}</span>
+        </summary>
+        <LyonEvidenceCard locale={locale} />
+      </details>
 
       <div className="mt-5" aria-live="polite" aria-busy={state.status === "loading"}>
         {state.status === "loading" ? (
           <p className="text-sm text-[var(--ink-muted)]">
-            {isEn ? "Loading metrics.json…" : "Lecture de metrics.json…"}
+            {isEn ? "Loading the export…" : "Lecture de l’export…"}
           </p>
         ) : state.status === "ok" ? (
-          <Queue payload={state.payload} isEn={isEn} />
+          <Queue payload={state.payload} isEn={isEn} exportPlan={exportPlan} />
         ) : (
           <div className="flex flex-col gap-3">
             <StatusCallout
@@ -131,22 +173,22 @@ export function ScreenDPromesses({
             </StatusCallout>
             <div>
               <ActionButton tone="secondary" onClick={retry}>
-                {isEn ? "Retry metrics.json" : "Relire metrics.json"}
+                {isEn ? "Retry" : "Réessayer"}
               </ActionButton>
             </div>
           </div>
         )}
       </div>
-
-      <LyonEvidenceCard locale={locale} />
     </section>
   );
 }
 
 function Queue({
+  exportPlan,
   payload,
   isEn,
 }: {
+  exportPlan?: string;
   payload: MetricsPayload;
   isEn: boolean;
 }) {
@@ -155,7 +197,9 @@ function Queue({
   const otherLeads = allCases.filter((c) => !isDeliverablePromise(c));
   const candidateP1Count = candidates.filter(isP1).length;
   const heroCase = candidates.find((c) => c.plan_id === SUSHI_KUMO_PLAN_ID) ?? null;
-  const remainingCandidates = candidates.filter((c) => c.plan_id !== SUSHI_KUMO_PLAN_ID);
+  // Pin the two Paris examples together for source comparison, preserving all export values.
+  const remainingCandidates = candidates.filter((c) => c.plan_id !== SUSHI_KUMO_PLAN_ID)
+    .sort((a, b) => Number(b.plan_id === "PLAN-2026-0047") - Number(a.plan_id === "PLAN-2026-0047"));
 
   const generated = new Date(payload.generated_at);
   const formattedDate = (isEn ? dateFmtEn : dateFmtFr).format(generated);
@@ -176,6 +220,59 @@ function Queue({
 
   return (
     <div className="space-y-6">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline-strong)] pb-2">
+          <h2 className="text-base font-semibold text-[var(--ink)]">
+            {isEn
+              ? `Paris candidates (${candidates.length})`
+              : `Pistes à Paris (${candidates.length})`}
+          </h2>
+          <p className="text-sm text-[var(--ink-subtle)]">
+            {isEn ? "Original export · Read-only" : "Export initial · Lecture seule"}
+            {heroCase ? (isEn ? " · 0094 featured above" : " · 0094 affiché ci-dessus") : ""}
+          </p>
+        </div>
+
+        <ol className="divide-y divide-[var(--hairline)]">
+          {remainingCandidates.map((c) => (
+            <CaseRow
+              key={c.plan_id}
+              initiallyOpen={exportPlan === c.plan_id}
+              item={c}
+              isEn={isEn}
+            />
+          ))}
+        </ol>
+      </div>
+
+      {/* SECTION 2: REMAINING LEADS (« PISTES À VÉRIFIER ») */}
+      {otherLeads.length > 0 ? (
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] pb-2">
+            <h2 className="text-base font-semibold text-[var(--ink)]">
+              {isEn
+                ? `Other leads to review (${otherLeads.length})`
+                : `Autres pistes à vérifier (${otherLeads.length})`}
+            </h2>
+            <span className="text-xs text-[var(--ink-subtle)]">
+              {isEn
+                ? "already fixed, other branch van, or shared part"
+                : "déjà résolues, autre agence ou pièce partagée"}
+            </span>
+          </div>
+
+          <ol className="divide-y divide-[var(--hairline)]">
+            {otherLeads.map((c) => (
+              <CaseRow
+                key={c.plan_id}
+                item={c}
+                isEn={isEn}
+                muted
+              />
+            ))}
+          </ol>
+        </div>
+      ) : null}
       {/* HEADLINE METRICS SUMMARY (9 HEADLINE / 18 INITIAL POOL / 22 OF 95 / 37.5% CALENDAR) */}
       <details className="border-b border-[var(--hairline)] pb-3 text-sm leading-relaxed text-[var(--ink-muted)]">
         <summary>{isEn ? "Export figures and methodology" : "Chiffres et méthode de l’export"}</summary>
@@ -192,7 +289,7 @@ function Queue({
             {headlineCount} {isEn ? "Paris candidates" : "candidats Paris"}
           </strong>{" "}
           ({candidateP1Count} P1,{" "}
-          {isEn ? "incl. Sushi Kumo" : "dont Sushi Kumo"} —{" "}
+          {" "}
           {isEn ? "not yet confirmed visits" : "pas des visites garanties"})
           {" · "}
           {isEn ? "from an initial pool of" : "sur un vivier initial de"}{" "}
@@ -234,96 +331,44 @@ function Queue({
         </p>
       </details>
 
-      {/* SECTION 1: THE 9 PARIS CANDIDATES FIRST */}
-      <div>
-        <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline-strong)] pb-2">
-          <h2 className="text-base font-semibold text-[var(--ink)]">
-            {isEn
-              ? `Priority Paris candidates (${candidates.length})`
-              : `Priorités à Paris (${candidates.length})`}
-          </h2>
-        </div>
-
-        <ol className="divide-y divide-[var(--hairline)]">
-          {heroCase ? (
-            <CaseRow
-              item={heroCase}
-              position={1}
-              isEn={isEn}
-              badgeLabel={isEn ? "Demo" : "Pilote"}
-            />
-          ) : null}
-          {remainingCandidates.map((c, idx) => (
-            <CaseRow
-              key={c.plan_id}
-              item={c}
-              position={heroCase ? idx + 2 : idx + 1}
-              isEn={isEn}
-            />
-          ))}
-        </ol>
-      </div>
-
-      {/* SECTION 2: REMAINING LEADS (« PISTES À VÉRIFIER ») */}
-      {otherLeads.length > 0 ? (
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] pb-2">
-            <h2 className="text-base font-semibold text-[var(--ink)]">
-              {isEn
-                ? `Other leads to review (${otherLeads.length})`
-                : `Autres pistes à vérifier (${otherLeads.length})`}
-            </h2>
-            <span className="text-[11px] text-[var(--ink-subtle)]">
-              {isEn
-                ? "already fixed, other branch van, or shared part"
-                : "déjà résolues, autre agence ou pièce partagée"}
-            </span>
-          </div>
-
-          <ol className="divide-y divide-[var(--hairline)]">
-            {otherLeads.map((c, idx) => (
-              <CaseRow
-                key={c.plan_id}
-                item={c}
-                position={candidates.length + idx + 1}
-                isEn={isEn}
-                muted
-              />
-            ))}
-          </ol>
-        </div>
-      ) : null}
     </div>
   );
 }
 
 function CaseRow({
   item,
-  position,
   isEn,
-  badgeLabel,
+  initiallyOpen,
   muted = false,
 }: {
   item: PromesseCase;
-  position: number;
   isEn: boolean;
-  badgeLabel?: string;
+  initiallyOpen?: boolean;
   muted?: boolean;
 }) {
   const headingId = `promesse-${item.plan_id}`;
+  const reason = item.status_reason;
+  const status = reason.includes("déjà notée résolue") ? (isEn ? "Repair reported" : "Résolution signalée")
+    : reason.includes("transfert entre agences") ? (isEn ? "Transfer required" : "Transfert à prévoir")
+    : reason.includes("arbitrage nécessaire") ? (isEn ? "Shared part" : "Pièce partagée")
+    : item.van_tech ? (isEn ? "Part to verify" : "Pièce à vérifier")
+    : (isEn ? "Needs review" : "À vérifier");
   return (
     <li aria-labelledby={headingId}>
-      <details className="case-row">
+      <details className="case-row" data-plan-id={item.plan_id} open={initiallyOpen}>
         <summary>
-          <span className="case-index" aria-hidden="true">{String(position).padStart(2, "0")}</span>
-          <span id={headingId} className={muted ? "text-[var(--ink-muted)]" : "font-semibold"}>
-            {item.client}
-            {badgeLabel && <small> · {badgeLabel}</small>}
+          <code id={headingId} className={muted ? "text-[var(--ink-muted)]" : undefined}>{item.plan_id}</code>
+          <span>
+            <strong className={muted ? "font-medium text-[var(--ink-muted)]" : "font-medium text-[var(--ink)]"}>
+              {item.client}
+            </strong>
+            {" · "}
+            {status}
           </span>
-          <span className="case-priority">{item.priorite} · {item.tier}</span>
+          <span className="case-priority">{item.priorite} · {isEn && item.tier === "hors contrat" ? "No contract" : item.tier}</span>
         </summary>
         <div className="case-source">
-          <p><code>{item.plan_id}</code> · {item.agence}</p>
+          <p><strong>{item.client}</strong> · {item.agence}</p>
           {item.part && <p><code>{item.part}</code>
             {item.van_tech && ` · ${isEn ? "van lead" : "piste camion"} ${item.van_tech}`}
           </p>}

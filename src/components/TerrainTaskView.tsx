@@ -38,7 +38,8 @@ export function TerrainTaskView({ evidence, state, locale, busy, onAction, onBoa
   return (
     <div className="decision-grid field-view">
       <section>
-        <h2>{en ? "What to check" : "Points à contrôler"}</h2>
+        {/* The page h1 already says "Contrôles terrain"; keep this heading for assistive tech only. */}
+        <h2 className="sr-only">{en ? "What to check" : "Points à contrôler"}</h2>
         <div className="task" data-active={review && !handoff}>
           <h3>01 · Collectivia Paris-15e</h3>
           <code>{en ? "Tue 1 Dec" : "Mar. 1er déc."} · {visit.slotFr}</code>

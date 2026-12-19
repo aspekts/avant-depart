@@ -1,0 +1,26 @@
+/* Loading placeholder for the case views: quiet blocks instead of bare text. */
+.loading-skeleton {
+  display: grid;
+  gap: 12px;
+  padding-block: 24px;
+  min-height: 320px;
+  align-content: start;
+}
+.skeleton-block {
+  display: block;
+  height: 16px;
+  width: 100%;
+  border-radius: 5px;
+  background: var(--inset, rgba(0, 0, 0, 0.06));
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+.skeleton-block--title { height: 24px; width: 55%; }
+.skeleton-block--short { width: 70%; }
+.skeleton-block--panel { height: 180px; margin-top: 8px; }
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
+}
