@@ -2,6 +2,8 @@
 
 [Clasp](https://avant-depart.vercel.app/) helps a dispatcher decide whether an earlier appointment is possible. [Open the French demo](https://avant-depart.vercel.app/tableau) or [open it in English](https://avant-depart.vercel.app/tableau?lang=en).
 
+[Download the editable pitch deck](docs/pitch/Clasp.pptx) or [read the PDF](docs/pitch/Clasp.pdf).
+
 ## Try the Sushi Kumo case
 
 1. **Tableau** shows Saturday’s booking and the Tuesday slot currently held for Collectivia.
