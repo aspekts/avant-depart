@@ -16,3 +16,22 @@
   }
   .introduction { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Brand sign-off under the landing: the pixel clasp mark (app icon) and the
+   1-bit dispatcher already used in the workspace. Decorative only, no copy. */
+.landing::after {
+  content: "";
+  display: block;
+  width: min(1200px, 100% - 2 * max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  height: 128px;
+  margin: 0 auto env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--hairline);
+  background:
+    url("/icon.svg") left center / 24px 24px no-repeat,
+    url("/dispatcher/confirmed.png") right bottom / 112px 112px no-repeat;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .landing::after { height: 104px; background-size: 20px 20px, 96px 96px; }
+}
