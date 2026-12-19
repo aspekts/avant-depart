@@ -72,6 +72,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   currentIdRef.current = planifId;
   const readerAbortRef = useRef<AbortController | null>(null);
   const [anthropicConfigured, setAnthropicConfigured] = useState<boolean | null>(null);
+  const [readerFailed, setReaderFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [assessment, setAssessment] = useState<ValidatedLyonAssessment | null>(null);
   const [decision, setDecision] = useState<ReviewerDecision>("pending");
@@ -174,6 +175,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     const controller = new AbortController();
     setLoadState("loading");
     setAssessment(null);
+    setReaderFailed(false);
     setLoading(false);
     readerAbortRef.current?.abort();
     readerAbortRef.current = null;
@@ -229,6 +231,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     const controller = new AbortController();
     readerAbortRef.current = controller;
     setLoading(true);
+    setReaderFailed(false);
     try {
       const res = await fetch("/api/lyon-evidence", {
         method: "POST",
@@ -236,21 +239,23 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         body: JSON.stringify({ planifId: requestedId }),
         signal: controller.signal,
       });
-      if (res.ok && currentIdRef.current === requestedId) {
+      if (!res.ok) throw new Error("Reader unavailable");
+      if (currentIdRef.current === requestedId) {
         const json = (await res.json()) as {
           planifId: string;
           assessment: ValidatedLyonAssessment;
           review: LyonReview;
           anthropicConfigured: boolean;
         };
-        if (json.planifId === requestedId && currentIdRef.current === requestedId) {
+        if (json.planifId !== requestedId || !json.assessment) throw new Error("Invalid reading");
+        if (!controller.signal.aborted && currentIdRef.current === requestedId) {
           setAssessment(json.assessment);
           setReview(json.review);
           setAnthropicConfigured(json.anthropicConfigured);
         }
       }
     } catch {
-      // Aborted on case change or network error: keep the source evidence as is.
+      if (!controller.signal.aborted && currentIdRef.current === requestedId) setReaderFailed(true);
     } finally {
       if (readerAbortRef.current === controller) {
         readerAbortRef.current = null;
@@ -287,7 +292,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
 
   if (!c) {
     return (
-      <section className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6">
+      <section className="mt-2">
         <p className="text-sm text-[var(--ink-muted)]">
           {loadState === "error"
             ? isEn
@@ -308,25 +313,12 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
 
   return (
     <section
-      aria-labelledby="lyon-evidence-heading"
-      className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6"
+      aria-label={isEn ? "Lyon review" : "Revue Lyon"}
+      className="mt-2"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-xs font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
-          {isEn
-            ? "Lyon (Vénissieux) · Read-only evidence reader"
-            : "Lyon (Vénissieux) · Lecteur de preuves en lecture seule"}
-        </p>
-        <span className="text-xs text-[var(--ink-muted)]">
-          {isEn
-            ? "No validated Lyon slot on this export"
-            : "Aucun créneau validé à Lyon sur cet export"}
-        </span>
-      </div>
-
       {cases.length > 1 ? (
         <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--ink-muted)]">
-          <span className="font-semibold text-[var(--ink)]">
+          <span className="sr-only sm:not-sr-only">
             {isEn ? `Lyon case (${cases.length} to review)` : `Dossier Lyon (${cases.length} à vérifier)`}
           </span>
           <select
@@ -336,7 +328,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           >
             {cases.map((s) => (
               <option key={s.planifId} value={s.planifId}>
-                {s.planifId} · {s.clientNom}
+                {s.planifId.slice(-4)} · {s.clientNom}
               </option>
             ))}
           </select>
@@ -366,60 +358,194 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </div>
       ) : (
       <article className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--hairline-strong)] bg-[var(--sheet)]">
-        {/* 1. VISITE ENCORE PRÉVUE */}
-        <header className="px-4 py-3.5 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={`${TAG} border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]`}>
-              {isEn ? "Visit still scheduled" : "Visite encore prévue"}
-            </span>
-            <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-muted)]">
-              {c.planifId} · {c.priorite} · {c.agence}
-            </span>
-          </div>
-
-          <h3
-            id="lyon-evidence-heading"
-            className="mt-2 font-display text-lg font-bold text-[var(--ink)]"
-          >
-            {c.clientNom}
+        <div className="px-4 py-3 sm:px-5">
+          <h3 className="text-sm font-semibold">
+            {isEn ? "Archived slip · Does it match this machine?" : "Bon archivé · Est-ce la même machine ?"}
           </h3>
-          <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-            {formatVisit(c.datePrevue, c.creneauPrevu, isEn)} ·{" "}
-            <span className="font-[family-name:var(--font-mono)]">{c.targetEquipmentId}</span>
-            {c.targetEquipmentLabel ? ` (${c.targetEquipmentLabel})` : ""} ·{" "}
-            <span className="font-[family-name:var(--font-mono)]">{c.expectedPartSku}</span>
+          <p className="text-sm text-[var(--ink-muted)]">
+            {c.targetEquipmentLabel ?? (isEn ? "Scheduled visit" : "Visite prévue")}
           </p>
-          <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-            {c.contratId
-              ? isEn
-                ? `Contract ${c.contratId}`
-                : `Contrat ${c.contratId}`
-              : isEn
-                ? "No maintenance contract covers this machine"
-                : "Aucun contrat de maintenance sur cette machine"}
+          <blockquote lang="fr" className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-sm leading-relaxed text-[var(--ink)]">
+            Matériel : {c.candidateReturnSlip.materiel ?? "—"}
+            <br />« {c.candidateReturnSlip.observations} »
+          </blockquote>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            {c.piecesLogPresent
+              ? isEn ? "Slip found in the parts log" : "Bon présent dans le journal des pièces"
+              : isEn ? "Part mentioned only in the slip notes" : "Pièce citée uniquement dans les observations"}
           </p>
-        </header>
+          <div className="mt-2 flex flex-wrap items-center gap-2" aria-live="polite">
+            {anthropicConfigured ? (
+              <ActionButton
+                title={isEn ? "Anthropic checks the archived slip only" : "Anthropic vérifie uniquement le bon archivé"}
+                tone="primary"
+                disabled={loading}
+                onClick={() => void runReader()}
+              >
+                {loading
+                  ? isEn ? "Reading…" : "Lecture en cours…"
+                  : isEn ? "Check slip with AI" : "Vérifier le bon avec l’IA"}
+              </ActionButton>
+            ) : (
+              <span className="text-sm">{isEn ? "AI unavailable · Review manually" : "IA indisponible · Vérification manuelle"}</span>
+            )}
+          </div>
+          {readerFailed && (
+            <p role="alert" className="mt-2 text-sm text-[var(--refusal-ink)]">
+              {isEn ? "No new result. Any previous reading is unchanged. Retry or check manually." : "Aucun nouveau résultat. La lecture précédente reste inchangée. Réessayez ou vérifiez le bon."}
+            </p>
+          )}
+          {assessment && !loading ? (
+            <div
+              role="status"
+              className="mt-3 border-t border-[var(--hairline)] pt-3 text-sm leading-relaxed"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-[var(--ink)]">
+                  {assessment.mode === "anthropic_verified"
+                    ? isEn
+                      ? `AI reading checked by server (${assessment.modelUsed})`
+                      : `Lecture IA vérifiée par le serveur (${assessment.modelUsed})`
+                    : isEn
+                      ? "No validated AI result · Review manually"
+                      : "Aucun résultat IA validé · Vérification manuelle"}
+                </span>
+                {assessment.verdict ? (
+                  <span className={`${TAG} ${VERDICT_LABELS[assessment.verdict].tone}`}>
+                    {isEn ? VERDICT_LABELS[assessment.verdict].en : VERDICT_LABELS[assessment.verdict].fr}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-[var(--ink-muted)]" lang="fr">{isEn && "FR · "}{assessment.reasonFr}</p>
+              {assessment.exactQuote ? (
+                <p lang="fr" className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[var(--workshop)]">
+                  « {assessment.exactQuote} »
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
-        {/* 1b. REVIEW STATUS + FIELD UPDATE ACTIONS (VISIBLE, NO ACCORDION) */}
-        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+        <div className="border-t border-[var(--hairline)] px-4 py-2 sm:px-5">
           {shownReview ? (
             <div className="border-l-2 border-[var(--hairline-strong)] pl-3 text-sm leading-relaxed">
               <p className="font-semibold text-[var(--ink)]">
                 {shownReview.lane === "planner_confirmation"
                   ? isEn
-                    ? "Evidence consistent · Vénissieux planning to confirm"
-                    : "Preuves concordantes · à confirmer par la planification Vénissieux"
+                    ? "Checks consistent · Planner to confirm"
+                    : "Preuves concordantes · À confirmer"
                   : isEn
                     ? "Manual review required"
                     : "Revue manuelle requise"}
               </p>
-              <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
-                {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
             </div>
           ) : null}
+        </div>
+        {/* Sandbox decision only. No schedule write. */}
+        <div className="flex flex-col justify-between gap-2 px-4 pb-2 sm:flex-row sm:items-center sm:px-5">
+          <div>
+            <p role="status" className="text-sm font-semibold text-[var(--ink)]">
+              {decision === "confirmed_link"
+                ? isEn
+                  ? "Link noted in sandbox · Visit stays scheduled"
+                  : "Lien confirmé en bac à sable · Visite toujours maintenue"
+                : decision === "rejected_link"
+                  ? isEn
+                    ? "Link rejected in sandbox · Visit stays scheduled"
+                    : "Lien rejeté en bac à sable · Visite toujours maintenue"
+                  : isEn
+                    ? "Vénissieux · Your decision (simulation)"
+                    : "Vénissieux · Votre avis (simulation)"}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ActionButton
+              tone={decision === "confirmed_link" ? "primary" : "secondary"}
+              aria-pressed={decision === "confirmed_link"}
+              onClick={() => setDecision("confirmed_link")}
+            >
+              {isEn ? "Confirm link" : "Confirmer le lien"}
+            </ActionButton>
+            <ActionButton
+              tone={decision === "rejected_link" ? "danger" : "secondary"}
+              aria-pressed={decision === "rejected_link"}
+              onClick={() => setDecision("rejected_link")}
+            >
+              {isEn ? "Reject" : "Rejeter"}
+            </ActionButton>
+          </div>
+        </div>
+        <div className="px-4 text-sm sm:px-5">
+          {shownReview ? (
+            <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
+              {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : null}
+          <details>
+            <summary className="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-[var(--ink)]">
+              {isEn ? "View source and visit details" : "Voir le bon source et la visite"}
+            </summary>
+            <div className="mt-2">
+              <header className="mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={`${TAG} border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]`}>
+                    {isEn ? "Visit still scheduled" : "Visite encore prévue"}
+                  </span>
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-muted)]">
+                    {c.planifId} · {c.priorite} · {c.agence}
+                  </span>
+                </div>
+
+                <h3
+                  id="lyon-evidence-heading"
+                  className="mt-2 font-display text-lg font-bold text-[var(--ink)]"
+                >
+                  {c.clientNom}
+                </h3>
+                <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                  {formatVisit(c.datePrevue, c.creneauPrevu, isEn)} ·{" "}
+                  <span className="font-[family-name:var(--font-mono)]">{c.targetEquipmentId}</span>
+                  {c.targetEquipmentLabel ? ` (${c.targetEquipmentLabel})` : ""} ·{" "}
+                  <span className="font-[family-name:var(--font-mono)]">{c.expectedPartSku}</span>
+                </p>
+                <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                  {c.contratId
+                    ? isEn
+                      ? `Contract ${c.contratId}`
+                      : `Contrat ${c.contratId}`
+                    : isEn
+                      ? "No maintenance contract covers this machine"
+                      : "Aucun contrat de maintenance sur cette machine"}
+                </p>
+              </header>
+              <p className="text-sm font-semibold text-[var(--ink)]">
+                {isEn
+                  ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`
+                  : `Bon retour source (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-subtle)]">
+                {isEn
+                  ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"). Lyon EBP has no origin-link column.`
+                  : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel ?? "—"} »). Pas de colonne intervention_origine dans EBP Lyon.`}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--ink-subtle)]">
+                {c.piecesLogPresent
+                  ? isEn
+                    ? `Return slip found in the parts log (pieces_utilisees.csv).`
+                    : `Bon retour présent dans le journal des pièces (pieces_utilisees.csv).`
+                  : isEn
+                    ? `Return slip missing from the parts log (pieces_utilisees.csv): the part appears only in the Observations.`
+                    : `Bon retour absent du journal des pièces (pieces_utilisees.csv) : la pièce n’apparaît que dans les Observations.`}
+              </p>
+            </div>
+          </details>
+        </div>
+        <div className="border-t border-[var(--hairline)] px-4 py-3 sm:px-5">
+          <h3 className="text-sm font-semibold">
+            {isEn ? "Field note · Local only, never sent to AI" : "Note terrain · Locale, jamais envoyée à l’IA"}
+          </h3>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {dictation === "listening" ? (
               <>
@@ -451,8 +577,8 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-subtle)]">
             {isEn
-              ? "Dictation runs on this device when the browser supports French on-device recognition; otherwise use your keyboard’s dictation. Either way the text lands in the note box below for you to check."
-              : "La dictée fonctionne sur l’appareil si le navigateur prend en charge la reconnaissance française locale ; sinon, utilisez la dictée du clavier. Dans les deux cas, le texte arrive dans la note ci-dessous pour relecture."}
+              ? "French dictation requires on-device support. If unavailable, type your note."
+              : "La dictée en français nécessite une reconnaissance locale. Si elle est indisponible, saisissez la note."}
           </p>
           <p className="mt-1">
             <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-xs text-[var(--ink-muted)]">
@@ -467,101 +593,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                   : dictationNote ?? ""}
             </span>
           </p>
-        </div>
-
-        {/* 2. SOURCE EVIDENCE EXCERPT (VERBATIM FRENCH) */}
-        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
-          <details>
-            <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[var(--ink)]">
-              {isEn ? "Source slip and evidence" : "Bon source et preuves"}
-            </summary>
-            <div className="mt-2">
-          <p className="text-sm font-semibold text-[var(--ink)]">
-            {isEn
-              ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`
-              : `Bon retour source (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`}
-          </p>
-          <blockquote className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-sm leading-relaxed text-[var(--ink)]">
-            Matériel : {c.candidateReturnSlip.materiel ?? "—"}
-            <br />« {c.candidateReturnSlip.observations} »
-          </blockquote>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-subtle)]">
-            {isEn
-              ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"). Lyon EBP has no origin-link column.`
-              : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel ?? "—"} »). Pas de colonne intervention_origine dans EBP Lyon.`}
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-subtle)]">
-            {c.piecesLogPresent
-              ? isEn
-                ? `Return slip found in the parts log (pieces_utilisees.csv).`
-                : `Bon retour présent dans le journal des pièces (pieces_utilisees.csv).`
-              : isEn
-                ? `Return slip missing from the parts log (pieces_utilisees.csv): the part appears only in the Observations.`
-                : `Bon retour absent du journal des pièces (pieces_utilisees.csv) : la pièce n’apparaît que dans les Observations.`}
-          </p>
-
-          {/* ANTHROPIC BOUNDED READER OR HONEST MANUAL FALLBACK */}
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <ActionButton
-              disabled={loading}
-              onClick={() => void runReader()}
-              className="border-[var(--workshop)]! text-[var(--workshop)]! hover:bg-[var(--workshop-wash)]!"
-            >
-              {loading
-                ? isEn
-                  ? "Checking excerpt…"
-                  : "Lecture en cours…"
-                : isEn
-                  ? "Check link against allowed equipment"
-                  : "Vérifier le lien sur l’extrait source"}
-            </ActionButton>
-            <span className="text-xs text-[var(--ink-subtle)]">
-              {anthropicConfigured === true
-                ? isEn
-                  ? "Anthropic server check ready · read-only, server-validated IDs & quotes"
-                  : "Lecteur Anthropic prêt côté serveur · IDs et citations vérifiés par le serveur"
-                : isEn
-                  ? "Manual evidence mode · no model call on this environment"
-                  : "Mode preuve manuelle · aucun appel modèle sur cet environnement"}
-            </span>
-          </div>
-
-          {assessment ? (
-            <div
-              role="status"
-              className="mt-3 border-t border-[var(--hairline)] pt-3 text-sm leading-relaxed"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--ink)]">
-                  {assessment.mode === "anthropic_verified"
-                    ? isEn
-                      ? `Server-validated reading (${assessment.modelUsed})`
-                      : `Lecture vérifiée par le serveur (${assessment.modelUsed})`
-                    : isEn
-                      ? "Manual evidence only (no model claim)"
-                      : "Preuve manuelle uniquement (aucune analyse modèle)"}
-                </span>
-                {assessment.verdict ? (
-                  <span className={`${TAG} ${VERDICT_LABELS[assessment.verdict].tone}`}>
-                    {isEn ? VERDICT_LABELS[assessment.verdict].en : VERDICT_LABELS[assessment.verdict].fr}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1 text-[var(--ink-muted)]">{assessment.reasonFr}</p>
-              {assessment.exactQuote ? (
-                <p className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[var(--workshop)]">
-                  {assessment.matchedEquipmentId} · « {assessment.exactQuote} »
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-            </div>
-          </details>
-        </div>
-
-        {/* 2b. NEW FIELD UPDATE · SESSION-ONLY PREVIEW, UNVERIFIED */}
-        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
-          <label htmlFor="lyon-field-update" className="text-sm font-semibold text-[var(--ink)]">
+          <label htmlFor="lyon-field-update" className="block text-sm font-semibold text-[var(--ink)]">
             {isEn ? "New technician update (French text)" : "Nouvelle mise à jour technicien (texte)"}
           </label>
           <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-subtle)]">
@@ -624,45 +656,6 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           ) : null}
         </div>
 
-        {/* 3. LIEN À CONFIRMER · PLANIFICATION VÉNISSIEUX (ISOLATED SANDBOX ONLY, NO SLOT WRITE) */}
-        <footer className="flex flex-col justify-between gap-3 border-t border-[var(--hairline)] px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
-          <div>
-            <p className="text-sm font-semibold text-[var(--ink)]">
-              {decision === "confirmed_link"
-                ? isEn
-                  ? "Link noted in sandbox · Visit stays scheduled"
-                  : "Lien confirmé en bac à sable · Visite toujours maintenue"
-                : decision === "rejected_link"
-                  ? isEn
-                    ? "Link rejected in sandbox · Visit stays scheduled"
-                    : "Lien rejeté en bac à sable · Visite toujours maintenue"
-                  : isEn
-                    ? "Link to confirm · Vénissieux planning"
-                    : "Lien à confirmer · Planification Vénissieux"}
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--ink-subtle)]">
-              {isEn
-                ? `Read-only review: confirming never cancels ${c.planifId} or frees a slot.`
-                : "Revue isolée : aucune annulation ni libération automatique de créneau."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ActionButton
-              tone={decision === "confirmed_link" ? "primary" : "secondary"}
-              aria-pressed={decision === "confirmed_link"}
-              onClick={() => setDecision("confirmed_link")}
-            >
-              {isEn ? "Confirm link" : "Confirmer le lien"}
-            </ActionButton>
-            <ActionButton
-              tone={decision === "rejected_link" ? "danger" : "secondary"}
-              aria-pressed={decision === "rejected_link"}
-              onClick={() => setDecision("rejected_link")}
-            >
-              {isEn ? "Reject" : "Rejeter"}
-            </ActionButton>
-          </div>
-        </footer>
       </article>
       )}
     </section>

@@ -137,9 +137,9 @@ export function ScreenDPromesses({
         if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
       }}>
         <summary>
-          <span>{isEn ? "Lyon · Review a field note" : "Lyon · Vérifier une note de terrain"}</span>
-          <span>{isEn ? "Type or dictate in French · Read-only schedule"
-            : "Saisie ou dictée en français · Planning en lecture seule"}</span>
+          <span>{isEn ? "Lyon · AI review of an archived slip" : "Lyon · Lecture IA du bon archivé"}</span>
+          <span>{isEn ? "You check the link · Local notes · Read-only schedule"
+            : "Vous vérifiez le lien · Notes locales · Planning en lecture seule"}</span>
         </summary>
         <LyonEvidenceCard locale={locale} />
       </details>
