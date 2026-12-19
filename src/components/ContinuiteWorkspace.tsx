@@ -72,11 +72,18 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
       setSessionId(existing);
       return;
     }
-    const fresh = makeClientSessionId();
-    url.searchParams.set("s", fresh);
-    window.history.replaceState(null, "", url);
-    setSessionId(fresh);
+    setSessionId(makeClientSessionId());
   }, []);
+
+  // On a direct visit, Next installs its history adapter after child mount effects.
+  // Wait for the session render so replaceState keeps the router's Back/Forward metadata.
+  useEffect(() => {
+    if (!sessionId) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("s") === sessionId) return;
+    url.searchParams.set("s", sessionId);
+    window.history.replaceState(null, "", url);
+  }, [sessionId]);
 
   useEffect(() => {
     if (sessionId) setPosition({ s: sessionId, view, case: currentCase });
