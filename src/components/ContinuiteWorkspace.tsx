@@ -317,7 +317,15 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
               decision={combinedNetworkError ? null : decision} offline={combinedNetworkError} />
           </div>
         ) : !data || !decision ? (
-          !combinedNetworkError && <p role="status" className="py-8">{en ? "Loading…" : "Chargement…"}</p>
+          !combinedNetworkError && (
+            <div role="status" className="loading-skeleton">
+              <span className="sr-only">{en ? "Loading…" : "Chargement…"}</span>
+              <span aria-hidden="true" className="skeleton-block skeleton-block--title" />
+              <span aria-hidden="true" className="skeleton-block" />
+              <span aria-hidden="true" className="skeleton-block skeleton-block--short" />
+              <span aria-hidden="true" className="skeleton-block skeleton-block--panel" />
+            </div>
+          )
         ) : view === "terrain" ? (
           <TerrainTaskView evidence={data.evidence} state={data.state} locale={locale}
             busy={blocked} onAction={dispatchAction} onBoard={() => navigate("tableau")} />
