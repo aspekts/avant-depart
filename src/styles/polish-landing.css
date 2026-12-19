@@ -15,7 +15,7 @@
 .landing-link:hover { color: var(--workshop-hover); }
 
 .landing-reader { max-width: 860px; padding-block: 16px 48px; }
-.landing-reader nav { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.landing-reader > nav { display: flex; justify-content: space-between; flex-wrap: wrap; }
 .landing-reader h1 { margin-top: 16px; font: 400 var(--title)/1.1 var(--font-case), serif; }
 
 .landing-showcase {
@@ -142,3 +142,5 @@
 .landing-reader h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.15; }
 .landing-reader select { width: auto; max-width: 100%; min-height: 44px; font-size: 14px; padding-block: 6px; }
 .landing-reader article { margin-top: 16px; }
+/* Direct Lyon route: queue · review · source rail on wide screens. */
+@media (min-width: 1024px) { .landing-reader { max-width: 1240px; } }
