@@ -48,15 +48,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
+    const body = (await req.json().catch(() => null)) as {
       sessionId?: string;
       reset?: boolean;
       action?: ContinuiteAction;
       expectedVersion?: number;
       note?: string;
+      sourcePlanifId?: string;
     };
 
-    if (!isValidSessionId(body.sessionId)) {
+    if (!isValidSessionId(body?.sessionId)) {
       return NextResponse.json(
         {
           ok: false,
@@ -67,17 +68,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (body.reset) {
+    if (body.reset === true && Object.keys(body).length === 2) {
       await resetContinuiteSession(body.sessionId);
       const fresh = await getContinuiteSession(body.sessionId);
       return NextResponse.json({ ok: true, ...fresh }, { status: 200 });
     }
 
     if (
+      Object.keys(body).some((key) =>
+        !["sessionId", "action", "expectedVersion", "note", "sourcePlanifId"].includes(key)
+      ) ||
+      (body.sourcePlanifId !== undefined && typeof body.sourcePlanifId !== "string") ||
+      (body.note !== undefined && typeof body.note !== "string") ||
       !body.action ||
       !ALLOWED_ACTIONS.has(body.action) ||
       typeof body.expectedVersion !== "number" ||
-      !Number.isInteger(body.expectedVersion) ||
+      !Number.isSafeInteger(body.expectedVersion) ||
       body.expectedVersion < 1
     ) {
       return NextResponse.json(
@@ -95,6 +101,7 @@ export async function POST(req: NextRequest) {
       action: body.action,
       expectedVersion: body.expectedVersion,
       note: body.note,
+      sourcePlanifId: body.sourcePlanifId,
     });
 
     return NextResponse.json(result, { status: result.httpStatus });
@@ -104,7 +111,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         code: "SERVER_ERROR",
-        reasonFr: "Erreur réseau ou serveur : votre rendez-vous de samedi reste inchangé.",
+        reasonFr: "Impossible de vérifier le rendez-vous. Rechargez le dossier avant de réessayer.",
       },
       { status: 500 },
     );

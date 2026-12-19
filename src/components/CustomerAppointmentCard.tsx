@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useId, useRef } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteState, OfferEligibility } from "@/lib/continuite-engine";
-import { ActionButton, KeyValueRow, PaperSheet, StatusCallout } from "./ui/Primitives";
+import { ActionButton, PaperSheet, StatusCallout } from "./ui/Primitives";
 
 interface CustomerAppointmentCardProps {
   evidence: typeof continuiteEvidence;
@@ -14,11 +14,38 @@ interface CustomerAppointmentCardProps {
   onAcceptTuesday: () => void;
 }
 
+/** "Mardi 1er décembre 2026" → "Mardi 1er décembre" (the year is noise on a card). */
+function withoutYear(label: string): string {
+  return label.replace(/\s\d{4}$/, "");
+}
+
+function lowerFirst(label: string): string {
+  return label.charAt(0).toLowerCase() + label.slice(1);
+}
+
 /**
- * Customer-facing appointment card (390px mobile-first).
- * - One proposed time, one clear action, Saturday always visible.
- * - Uses shared warm-paper & workshop-green primitives only.
- * - Never promises a guaranteed fix or claims the historical visit moved.
+ * Customer-language reasons. The engine's refusalReasonsFr are written for
+ * dispatch (plan IDs, tech IDs, stock counts); the customer gets the same facts
+ * without internal codes. Returns [] while checks are simply still pending.
+ */
+function customerBlockers(state: ContinuiteState): string[] {
+  const reasons: string[] = [];
+  if (state.source0045Status === "recurrence_keep") {
+    reasons.push("La technicienne prévue mardi doit rester sur une autre intervention.");
+  }
+  if (state.partStatus === "missing_removed") {
+    reasons.push("La pièce nécessaire n'est plus dans son véhicule.");
+  }
+  if (!state.arrivalFeasible) {
+    reasons.push("Elle ne pourrait pas arriver chez vous à temps mardi.");
+  }
+  return reasons;
+}
+
+/**
+ * Customer-facing appointment card (390px first).
+ * One proposed time, one action, Saturday always on screen.
+ * Never promises a repair, never claims the real schedule moved.
  */
 export function CustomerAppointmentCard({
   evidence,
@@ -29,139 +56,171 @@ export function CustomerAppointmentCard({
   onAcceptTuesday,
 }: CustomerAppointmentCardProps) {
   const { target, freeingReturn } = evidence;
-  const isOffered =
-    eligibility.canOfferTuesday && state.tuesdayOfferStatus === "offered";
+  const headingId = useId();
+
+  const isOffered = eligibility.canOfferTuesday && state.tuesdayOfferStatus === "offered";
   const isConfirmed = state.tuesdayOfferStatus === "confirmed";
   const isInvalidated = state.tuesdayOfferStatus === "invalidated";
+  const saturdayKept = state.saturdayStatus === "preserved";
+
+  const saturdayDay = withoutYear(target.saturdayDateLabelFr);
+  const tuesdayDay = withoutYear(freeingReturn.dateLabelFr);
+  const blockers = customerBlockers(state);
+
+  // Move focus to the confirmation only when the user accepted from this card,
+  // so a keyboard user is not stranded on <body> when the button disappears.
+  // A confirmation arriving through polling must not steal focus.
+  const acceptedHere = useRef(false);
+  const confirmationRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isConfirmed && acceptedHere.current) {
+      acceptedHere.current = false;
+      confirmationRef.current?.focus();
+    }
+  }, [isConfirmed]);
+
+  const handleAccept = () => {
+    if (busy) return;
+    acceptedHere.current = true;
+    onAcceptTuesday();
+  };
 
   return (
     <PaperSheet className="w-full max-w-[420px]">
-      <div className="border-b border-[var(--hairline)] pb-4">
-        <p className="text-xs font-medium text-[var(--ink-subtle)]">
-          Carte rendez-vous client · {target.contratId} ({target.contratFormule})
-        </p>
-        <h2 className="mt-1 text-xl font-bold tracking-tight text-[var(--ink)]">
-          {target.clientNom}
-        </h2>
-        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-          {target.equipementType} {target.equipementMarque} ({target.equipementId}) ·{" "}
-          {target.adresse}
-        </p>
-      </div>
+      <div role="region" aria-labelledby={headingId}>
+        <header>
+          <h2 id={headingId} className="text-xl font-bold tracking-tight text-[var(--ink)]">
+            Votre rendez-vous
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
+            {target.equipementType} {target.equipementMarque}
+            <br />
+            {target.adresse}
+          </p>
+        </header>
 
-      {/* Preserved Saturday Appointment — ALWAYS VISIBLE */}
-      <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--hairline)] bg-[var(--inset)] p-3.5">
-        <p className="text-xs font-semibold text-[var(--ink-muted)]">
-          {state.saturdayStatus === "preserved"
-            ? "Rendez-vous initial maintenu"
-            : "Rendez-vous initial remplacé en bac à sable"}
-        </p>
-        <p className="mt-1 text-base font-bold text-[var(--ink)] tabular-nums">
-          {target.saturdayDateLabelFr} · {target.saturdaySlotFr}
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-          {state.saturdayStatus === "preserved"
-            ? "Ce créneau de samedi reste garanti tant qu'un créneau plus tôt n'est pas confirmé."
-            : "Le créneau de mardi remplace samedi uniquement dans cette session bac à sable ; le dossier historique reste intact."}
-        </p>
-      </div>
+        {networkError ? (
+          <div className="mt-4">
+            <StatusCallout tone="refusal" title="Connexion interrompue" role="alert">
+              {saturdayKept
+                ? "Votre dernière action n'a peut-être pas été enregistrée. Réessayez dans un instant. Votre rendez-vous de samedi reste fixé."
+                : "Les informations ci-dessous datent de la dernière connexion réussie."}
+            </StatusCallout>
+          </div>
+        ) : null}
 
-      {/* Network Error Banner */}
-      {networkError ? (
-        <div className="mt-4">
-          <StatusCallout tone="refusal" title="Connexion interrompue" role="alert">
-            {networkError} Votre rendez-vous de samedi reste maintenu.
-          </StatusCallout>
-        </div>
-      ) : null}
-
-      {/* Conditional Tuesday Offer OR Honest Refusal */}
-      <div className="mt-4">
-        {isConfirmed ? (
-          <StatusCallout
-            tone="verified"
-            title="Créneau anticipé confirmé (bac à sable)"
-            role="status"
+        {/* Saturday: always on screen, whatever the state. */}
+        <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--hairline)] bg-[var(--inset)] p-4">
+          <p className="text-sm text-[var(--ink-muted)]">
+            {saturdayKept ? "Prévu" : "Ancien rendez-vous"}
+          </p>
+          <p
+            className={`mt-0.5 text-lg font-bold leading-snug ${
+              saturdayKept ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"
+            }`}
           >
-            <p className="font-semibold text-[var(--ink)] tabular-nums">
-              {freeingReturn.dateLabelFr} · {freeingReturn.slotFr}
-            </p>
-            <p className="mt-1">
-              Technicienne prévue : {freeingReturn.techNom} ({freeingReturn.techId}) avec la
-              pièce {target.partRef} confirmée en camion.
-            </p>
-            <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
-              Intervention sous réserve de diagnostic sur place : aucune garantie de réparation
-              immédiate. Aucune écriture sur le planning historique Brévane.
-            </p>
-          </StatusCallout>
-        ) : isOffered ? (
-          <div className="rounded-[var(--radius-control)] border border-[var(--workshop-border)] bg-[var(--workshop-wash)] p-4">
-            <p className="text-xs font-semibold text-[var(--workshop)]">
-              Créneau anticipé disponible sous conditions
-            </p>
-            <p className="mt-1 text-lg font-bold text-[var(--ink)] tabular-nums">
-              {freeingReturn.dateLabelFr} · {freeingReturn.slotFr}
-            </p>
-            <p className="mt-1 text-sm text-[var(--ink-muted)]">
-              {freeingReturn.techNom} ({freeingReturn.techId}) dispose de la pièce{" "}
-              <span className="font-[family-name:var(--font-mono)] font-medium text-[var(--ink)]">
-                {target.partRef}
-              </span>{" "}
-              confirmée dans son véhicule.
-            </p>
+            {saturdayDay}
+          </p>
+          <p
+            className={`text-base font-semibold tabular-nums ${
+              saturdayKept ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"
+            }`}
+          >
+            {target.saturdaySlotFr}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+            {!saturdayKept
+              ? "Remplacé par mardi, à votre demande."
+              : isOffered
+                ? "Ce rendez-vous reste fixé. Il ne change que si vous acceptez mardi."
+                : "Ce rendez-vous reste fixé."}
+          </p>
+        </div>
 
-            <div className="mt-4">
+        {/* One live region for the earlier-slot state, so changes pushed by
+            dispatch (offer, withdrawal, confirmation) are announced. */}
+        <div aria-live="polite" className="mt-4">
+          {isConfirmed ? (
+            <div
+              ref={confirmationRef}
+              tabIndex={-1}
+              className="rounded-[var(--radius-control)] border border-[var(--workshop-border)] bg-[var(--workshop-wash)] p-4"
+            >
+              <p className="text-sm font-semibold text-[var(--workshop)]">Nouveau rendez-vous confirmé</p>
+              <p className="mt-0.5 text-lg font-bold leading-snug text-[var(--ink)]">
+                {tuesdayDay}
+              </p>
+              <p className="text-base font-semibold tabular-nums text-[var(--ink)]">
+                {freeingReturn.slotFr}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                {freeingReturn.techNom} viendra avec la pièce nécessaire. Elle fera un diagnostic
+                sur place&nbsp;: la réparation le jour même n&apos;est pas garantie.
+              </p>
+            </div>
+          ) : isOffered ? (
+            <div className="rounded-[var(--radius-control)] border border-[var(--workshop-border)] bg-[var(--workshop-wash)] p-4">
+              <p className="text-sm font-semibold text-[var(--workshop)]">
+                Un passage plus tôt est possible
+              </p>
+              <p className="mt-0.5 text-lg font-bold leading-snug text-[var(--ink)]">
+                {tuesdayDay}
+              </p>
+              <p className="text-base font-semibold tabular-nums text-[var(--ink)]">
+                {freeingReturn.slotFr}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                {freeingReturn.techNom} viendra avec la pièce nécessaire, vérifiée dans son
+                véhicule. Elle fera un diagnostic sur place&nbsp;: la réparation le jour même
+                n&apos;est pas garantie.
+              </p>
+
               <ActionButton
                 tone="primary"
-                className="w-full"
-                disabled={busy}
-                onClick={onAcceptTuesday}
+                className={`mt-4 w-full text-base ${busy ? "cursor-progress opacity-60" : ""}`}
+                aria-disabled={busy}
+                aria-busy={busy}
+                onClick={handleAccept}
               >
-                {busy ? "Enregistrement..." : "Accepter mardi 1er déc. (13h30 – 15h30)"}
+                {busy ? "Enregistrement…" : `Accepter ${lowerFirst(tuesdayDay)}`}
               </ActionButton>
+
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+                Sans réponse de votre part, rien ne change&nbsp;: nous venons{" "}
+                {lowerFirst(saturdayDay)},{" "}
+                <span className="whitespace-nowrap">{target.saturdaySlotFr}</span>.
+              </p>
             </div>
+          ) : isInvalidated ? (
+            <StatusCallout tone="caution" title="Le passage de mardi n'est plus possible">
+              {blockers.length > 0 ? <p>{blockers.join(" ")}</p> : null}
+              <p className={blockers.length > 0 ? "mt-1.5" : ""}>
+                Nous venons comme prévu {lowerFirst(saturdayDay)},{" "}
+                <span className="whitespace-nowrap">{target.saturdaySlotFr}</span>.
+              </p>
+            </StatusCallout>
+          ) : blockers.length > 0 ? (
+            <StatusCallout tone="caution" title="Pas de passage plus tôt possible">
+              <p>{blockers.join(" ")}</p>
+              <p className="mt-1.5">Votre rendez-vous de samedi reste fixé.</p>
+            </StatusCallout>
+          ) : (
+            <StatusCallout tone="neutral" title="Pas de passage plus tôt pour l'instant">
+              Nous vérifions si une technicienne peut venir avant samedi. Nous ne vous
+              proposerons une autre date qu&apos;une fois la pièce vérifiée dans son véhicule.
+            </StatusCallout>
+          )}
+        </div>
 
-            <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-muted)]">
-              Si vous n&apos;acceptez pas, votre passage de samedi 5 décembre (15h30–17h30) reste
-              inchangé. Passage sous réserve de diagnostic sur site (sans garantie de réparation
-              immédiate).
-            </p>
-          </div>
-        ) : (
-          <StatusCallout
-            tone={
-              isInvalidated ||
-              state.partStatus === "missing_removed" ||
-              state.source0045Status === "recurrence_keep"
-                ? "refusal"
-                : "caution"
-            }
-            title={
-              isInvalidated
-                ? "Proposition mardi annulée — samedi maintenu"
-                : "Aucun créneau plus tôt proposable pour l'instant"
-            }
-            role="status"
-          >
-            <ul className="mt-1 list-disc space-y-1 pl-4 text-sm">
-              {eligibility.refusalReasonsFr.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs font-medium">
-              Votre rendez-vous de {target.saturdayDateLabelFr} ({target.saturdaySlotFr}) reste
-              pleinement maintenu.
-            </p>
-          </StatusCallout>
-        )}
-      </div>
-
-      {/* Transparent Traceability Footer */}
-      <div className="mt-4 border-t border-[var(--hairline)] pt-3">
-        <KeyValueRow label="Dossier cible" value={target.planifId} mono />
-        <KeyValueRow label="Pièce attendue" value={target.partRef} mono />
-        <KeyValueRow label="Version dossier" value={`v${state.version}`} mono />
+        <footer className="mt-5 border-t border-[var(--hairline)] pt-3 text-xs leading-relaxed text-[var(--ink-subtle)]">
+          <p>
+            Session d&apos;essai&nbsp;: aucun client n&apos;est prévenu et le planning réel de
+            Brévane n&apos;est pas modifié.
+          </p>
+          <p className="mt-1 font-[family-name:var(--font-mono)] tabular-nums">
+            {target.planifId} · version {state.version}
+          </p>
+        </footer>
       </div>
     </PaperSheet>
   );

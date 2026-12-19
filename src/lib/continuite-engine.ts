@@ -1,3 +1,5 @@
+import evidence from "../data/continuite-evidence.json";
+
 export type Source0045Status = "review_and_keep" | "recurrence_keep" | "released";
 export type PartStockStatus = "unconfirmed" | "confirmed_in_van" | "missing_removed";
 export type TuesdayOfferStatus =
@@ -42,6 +44,8 @@ export interface ContinuiteTransitionResult {
     | "RECURRENCE_BLOCKS_RELEASE"
     | "OFFER_UNAVAILABLE"
     | "DUPLICATE_RESERVATION"
+    | "SLOT_COLLISION"
+    | "INVALID_SOURCE"
     | "INVALID_ACTION";
   reasonFr: string;
   nextState: ContinuiteState;
@@ -54,12 +58,12 @@ export function createInitialContinuiteState(sessionId: string): ContinuiteState
     version: 1,
     source0045Status: "review_and_keep",
     partStatus: "unconfirmed",
-    arrivalFeasible: true,
+    arrivalFeasible: false,
     tuesdayOfferStatus: "unavailable",
     saturdayStatus: "preserved",
     lastActor: "systeme",
     lastNoteFr:
-      "Samedi 5 déc. (15h30–17h30) est maintenu. Libération de PLAN-2026-0045 et confirmation physique de REGUL-VUL-107 requises avant toute proposition mardi.",
+      "Samedi 5 décembre (15h30–17h30) est maintenu. Pour proposer mardi, le dispatch doit libérer PLAN-2026-0045 et valider le trajet. Émilie Breton doit confirmer la présence de REGUL-VUL-107 dans son camion.",
     updatedAt: new Date().toISOString(),
   };
 }
@@ -87,9 +91,9 @@ export function evaluateEligibility(state: ContinuiteState): OfferEligibility {
     );
   }
 
-  if (!state.arrivalFeasible) {
+  if (state.arrivalFeasible !== true) {
     reasons.push(
-      "Arrivée mardi 13h30–15h30 à Nanterre (92000) jugée non faisable : proposition mardi bloquée.",
+      "Arrivée à Nanterre mardi entre 13h30 et 15h30 non validée.",
     );
   }
 
@@ -99,216 +103,115 @@ export function evaluateEligibility(state: ContinuiteState): OfferEligibility {
   };
 }
 
-/**
- * Pure deterministic transition engine for Sushi Kumo Continuité.
- * - Preserves Saturday until a confirmed Tuesday replacement exists.
- * - Removing the part or reporting recurrence immediately invalidates Tuesday and restores Saturday.
- * - Rejects duplicate reservations cleanly.
- * - Never claims a guaranteed fix or that the historical visit moved.
- */
+// Free text must never replace the decision or its safety conditions.
 export function applyContinuiteAction(
   current: ContinuiteState,
   action: ContinuiteAction,
-  note?: string,
+  _note?: string,
+  sourcePlanifId = evidence.freeingReturn.planifId,
 ): ContinuiteTransitionResult {
-  const now = new Date().toISOString();
-  const cleanNote = (note ?? "").trim().slice(0, 240);
+  function refuse(
+    code: Exclude<ContinuiteTransitionResult["code"], "OK">,
+    reasonFr: string,
+  ): ContinuiteTransitionResult {
+    return {
+      allowed: false,
+      httpStatus: code === "INVALID_ACTION" ? 400 : 422,
+      code,
+      reasonFr,
+      nextState: current,
+      eligibility: evaluateEligibility(current),
+    };
+  }
 
-  const next: ContinuiteState = {
+  const guard = evidence.collisionGuard;
+  if (sourcePlanifId === guard.planifId || sourcePlanifId === guard.overlapPlanifId) {
+    return refuse("SLOT_COLLISION", guard.reasonFr);
+  }
+  if (sourcePlanifId !== evidence.freeingReturn.planifId) {
+    return refuse("INVALID_SOURCE", "Seul le retour PLAN-2026-0045 peut libérer Émilie Breton.");
+  }
+
+  const next = {
     ...current,
     version: current.version + 1,
-    updatedAt: now,
+    updatedAt: new Date().toISOString(),
   };
-
-  if (action === "release_0045") {
-    if (current.source0045Status === "recurrence_keep") {
-      return {
-        allowed: false,
-        httpStatus: 422,
-        code: "RECURRENCE_BLOCKS_RELEASE",
-        reasonFr:
-          "Refus : une récidive a été signalée sur PLAN-2026-0045. Le déplacement de E064 doit rester maintenu.",
-        nextState: current,
-        eligibility: evaluateEligibility(current),
-      };
+  let update: string;
+  switch (action) {
+    case "release_0045":
+      if (current.source0045Status === "recurrence_keep") {
+        return refuse("RECURRENCE_BLOCKS_RELEASE",
+          "Récidive sur PLAN-2026-0045. Émilie Breton reste engagée et le rendez-vous de samedi est maintenu.");
+      }
+      next.source0045Status = "released";
+      next.lastActor = "dispatch";
+      update = "Le dispatch a libéré PLAN-2026-0045.";
+      break;
+    case "recurrence_0045":
+      next.source0045Status = "recurrence_keep";
+      next.lastActor = "technicien";
+      update = "Récidive sur PLAN-2026-0045. Émilie Breton reste engagée.";
+      break;
+    case "confirm_part_in_van":
+      next.partStatus = "confirmed_in_van";
+      next.lastActor = "technicien";
+      update = "Émilie Breton confirme la présence de REGUL-VUL-107 dans son camion (E064).";
+      break;
+    case "remove_part_from_van":
+      next.partStatus = "missing_removed";
+      next.lastActor = "technicien";
+      update = "La pièce REGUL-VUL-107 est absente du camion E064.";
+      break;
+    case "set_arrival_feasible":
+      next.arrivalFeasible = true;
+      next.lastActor = "dispatch";
+      update = "Arrivée à Nanterre possible mardi entre 13h30 et 15h30.";
+      break;
+    case "set_arrival_infeasible":
+      next.arrivalFeasible = false;
+      next.lastActor = "dispatch";
+      update = "Émilie Breton ne peut pas arriver à Nanterre mardi entre 13h30 et 15h30.";
+      break;
+    case "accept_tuesday_offer": {
+      if (current.tuesdayOfferStatus === "confirmed") {
+        return refuse("DUPLICATE_RESERVATION", "Le créneau de mardi est déjà confirmé dans cette simulation.");
+      }
+      const eligibility = evaluateEligibility(current);
+      if (!eligibility.canOfferTuesday || current.tuesdayOfferStatus !== "offered") {
+        return refuse("OFFER_UNAVAILABLE",
+          ["Réservation du mardi refusée.", ...eligibility.refusalReasonsFr, "Le rendez-vous de samedi est maintenu."].join(" "));
+      }
+      next.lastActor = "client";
+      update = "Le client accepte la proposition.";
+      break;
     }
-    next.source0045Status = "released";
-    next.lastActor = "dispatch";
-    const elig = evaluateEligibility(next);
-    next.tuesdayOfferStatus = elig.canOfferTuesday ? "offered" : "unavailable";
+    default:
+      return refuse("INVALID_ACTION", "Action Continuité non reconnue.");
+  }
+
+  const eligibility = evaluateEligibility(next);
+  const saturday = "Le rendez-vous du samedi 5 décembre (15h30–17h30) est maintenu.";
+  if (!eligibility.canOfferTuesday) {
+    next.tuesdayOfferStatus = current.tuesdayOfferStatus === "unavailable" ? "unavailable" : "invalidated";
     next.saturdayStatus = "preserved";
-    next.lastNoteFr =
-      cleanNote ||
-      (elig.canOfferTuesday
-        ? "PLAN-2026-0045 libéré : toutes les conditions sont réunies, proposition conditionnelle mardi 13h30–15h30 prête (samedi toujours maintenu)."
-        : "PLAN-2026-0045 libéré explicitement : en attente des autres conditions avant de proposer mardi.");
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: elig,
-    };
-  }
-
-  if (action === "recurrence_0045") {
-    const wasActive =
-      current.tuesdayOfferStatus === "offered" ||
-      current.tuesdayOfferStatus === "confirmed";
-    next.source0045Status = "recurrence_keep";
-    next.tuesdayOfferStatus = wasActive ? "invalidated" : "unavailable";
-    next.saturdayStatus = "preserved";
-    next.lastActor = "technicien";
-    next.lastNoteFr =
-      cleanNote ||
-      "Récidive signalée sur PLAN-2026-0045 : E064 reste engagée. Toute offre mardi est invalidée et samedi 5 déc. reste maintenu.";
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: evaluateEligibility(next),
-    };
-  }
-
-  if (action === "confirm_part_in_van") {
-    next.partStatus = "confirmed_in_van";
-    next.lastActor = "technicien";
-    const elig = evaluateEligibility(next);
-    next.tuesdayOfferStatus =
-      current.tuesdayOfferStatus === "confirmed" && elig.canOfferTuesday
-        ? "confirmed"
-        : elig.canOfferTuesday
-          ? "offered"
-          : "unavailable";
-    next.saturdayStatus =
-      next.tuesdayOfferStatus === "confirmed"
-        ? "replaced_by_confirmed_tuesday"
-        : "preserved";
-    next.lastNoteFr =
-      cleanNote ||
-      (elig.canOfferTuesday
-        ? "Pièce REGUL-VUL-107 confirmée physiquement dans le camion E064 : offre conditionnelle mardi 13h30–15h30 disponible (samedi maintenu tant que non accepté)."
-        : "Pièce REGUL-VUL-107 confirmée en main par E064.");
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: elig,
-    };
-  }
-
-  if (action === "remove_part_from_van") {
-    const wasActive =
-      current.tuesdayOfferStatus === "offered" ||
-      current.tuesdayOfferStatus === "confirmed";
-    next.partStatus = "missing_removed";
-    next.tuesdayOfferStatus = wasActive ? "invalidated" : "unavailable";
-    next.saturdayStatus = "preserved";
-    next.lastActor = "technicien";
-    next.lastNoteFr =
-      cleanNote ||
-      "Pièce REGUL-VUL-107 retirée / absente du camion E064 : proposition mardi immédiatement invalidée. Le rendez-vous de samedi 5 déc. (15h30–17h30) reste garanti.";
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: evaluateEligibility(next),
-    };
-  }
-
-  if (action === "set_arrival_feasible") {
-    next.arrivalFeasible = true;
-    next.lastActor = "dispatch";
-    const elig = evaluateEligibility(next);
-    next.tuesdayOfferStatus = elig.canOfferTuesday ? "offered" : "unavailable";
-    next.saturdayStatus = "preserved";
-    next.lastNoteFr =
-      cleanNote || "Faisabilité d'arrivée mardi 13h30–15h30 à Nanterre confirmée.";
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: elig,
-    };
-  }
-
-  if (action === "set_arrival_infeasible") {
-    const wasActive =
-      current.tuesdayOfferStatus === "offered" ||
-      current.tuesdayOfferStatus === "confirmed";
-    next.arrivalFeasible = false;
-    next.tuesdayOfferStatus = wasActive ? "invalidated" : "unavailable";
-    next.saturdayStatus = "preserved";
-    next.lastActor = "dispatch";
-    next.lastNoteFr =
-      cleanNote ||
-      "Arrivée mardi 13h30–15h30 à Nanterre non faisable : offre mardi bloquée, samedi 5 déc. maintenu.";
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: evaluateEligibility(next),
-    };
-  }
-
-  if (action === "accept_tuesday_offer") {
-    if (current.tuesdayOfferStatus === "confirmed") {
-      return {
-        allowed: false,
-        httpStatus: 422,
-        code: "DUPLICATE_RESERVATION",
-        reasonFr:
-          "Refus : le créneau de mardi 1er déc. (13h30–15h30) est déjà confirmé pour cette session (réservation en double bloquée).",
-        nextState: current,
-        eligibility: evaluateEligibility(current),
-      };
-    }
-
-    const elig = evaluateEligibility(current);
-    if (!elig.canOfferTuesday || current.tuesdayOfferStatus !== "offered") {
-      return {
-        allowed: false,
-        httpStatus: 422,
-        code: "OFFER_UNAVAILABLE",
-        reasonFr: `Refus honnête : le créneau de mardi ne peut pas être réservé. ${elig.refusalReasonsFr[0] ?? "Conditions incomplètes."} Votre créneau de samedi 5 déc. (15h30–17h30) reste maintenu.`,
-        nextState: current,
-        eligibility: elig,
-      };
-    }
-
+    next.lastNoteFr = [update, "Mardi indisponible.", saturday].join(" ");
+  } else if (action === "accept_tuesday_offer" || current.tuesdayOfferStatus === "confirmed") {
     next.tuesdayOfferStatus = "confirmed";
     next.saturdayStatus = "replaced_by_confirmed_tuesday";
-    next.lastActor = "client";
-    next.lastNoteFr =
-      cleanNote ||
-      "Créneau conditionnel de mardi 1er déc. (13h30–15h30) accepté en bac à sable (sans garantie de réparation immédiate, aucune modification du dossier historique).";
-    return {
-      allowed: true,
-      httpStatus: 200,
-      code: "OK",
-      reasonFr: next.lastNoteFr,
-      nextState: next,
-      eligibility: elig,
-    };
+    next.lastNoteFr = update + " Mardi 1er décembre (13h30–15h30) est confirmé dans la simulation. La réparation n’est pas garantie et le dossier historique reste inchangé.";
+  } else {
+    next.tuesdayOfferStatus = "offered";
+    next.saturdayStatus = "preserved";
+    next.lastNoteFr = [update, "Mardi 1er décembre (13h30–15h30) peut être proposé.", saturday].join(" ");
   }
 
   return {
-    allowed: false,
-    httpStatus: 400,
-    code: "INVALID_ACTION",
-    reasonFr: "Action Continuité non reconnue.",
-    nextState: current,
-    eligibility: evaluateEligibility(current),
+    allowed: true,
+    httpStatus: 200,
+    code: "OK",
+    reasonFr: next.lastNoteFr,
+    nextState: next,
+    eligibility,
   };
 }

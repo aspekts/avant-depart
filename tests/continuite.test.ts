@@ -1,134 +1,164 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import continuiteEvidence from "../src/data/continuite-evidence.json";
+import { NextRequest } from "next/server";
+import { POST } from "../src/app/api/continuite/route";
+import evidence from "../src/data/continuite-evidence.json";
 import {
   applyContinuiteAction,
   createInitialContinuiteState,
   evaluateEligibility,
+  type ContinuiteAction,
 } from "../src/lib/continuite-engine";
 import { getContinuiteSession, mutateContinuiteSession } from "../src/lib/continuite-store";
 import { generateSessionId } from "../src/lib/session";
 
-test("Sushi Kumo full path: Saturday preserved -> release 0045 -> confirm REGUL-VUL-107 -> conditional Tuesday -> invalidate by removing part", () => {
-  const s0 = createInitialContinuiteState("test-session-001");
-  assert.equal(s0.saturdayStatus, "preserved");
-  assert.equal(s0.tuesdayOfferStatus, "unavailable");
-  assert.equal(evaluateEligibility(s0).canOfferTuesday, false);
+// This test file runs in its own Node test worker. Never touch a live case.
+delete process.env.DATABASE_URL;
 
-  // Cannot accept Tuesday before releasing 0045 and confirming part
-  const earlyAccept = applyContinuiteAction(s0, "accept_tuesday_offer");
-  assert.equal(earlyAccept.allowed, false);
-  assert.equal(earlyAccept.code, "OFFER_UNAVAILABLE");
+const checks = ["release_0045", "confirm_part_in_van", "set_arrival_feasible"] as const;
+function run(...actions: ContinuiteAction[]) {
+  return actions.reduce((state, action) => {
+    const result = applyContinuiteAction(state, action);
+    assert.ok(result.allowed, result.reasonFr);
+    return result.nextState;
+  }, createInitialContinuiteState(generateSessionId()));
+}
 
-  // Step 1: Explicit release of PLAN-2026-0045 frees E064, still blocked on physical part check
-  const r1 = applyContinuiteAction(s0, "release_0045");
-  assert.equal(r1.allowed, true);
-  assert.equal(r1.nextState.source0045Status, "released");
-  assert.equal(r1.eligibility.canOfferTuesday, false);
-  assert.equal(r1.nextState.saturdayStatus, "preserved");
-
-  // Step 2: Physical confirmation of REGUL-VUL-107 enables conditional Tuesday offer while preserving Saturday
-  const r2 = applyContinuiteAction(r1.nextState, "confirm_part_in_van");
-  assert.equal(r2.allowed, true);
-  assert.equal(r2.eligibility.canOfferTuesday, true);
-  assert.equal(r2.nextState.tuesdayOfferStatus, "offered");
-  assert.equal(r2.nextState.saturdayStatus, "preserved");
-
-  // Step 3: Invalidate by removing the part -> honest refusal & Saturday remains preserved
-  const r3 = applyContinuiteAction(r2.nextState, "remove_part_from_van");
-  assert.equal(r3.allowed, true);
-  assert.equal(r3.nextState.tuesdayOfferStatus, "invalidated");
-  assert.equal(r3.nextState.saturdayStatus, "preserved");
-  assert.equal(r3.eligibility.canOfferTuesday, false);
-  assert.match(r3.eligibility.refusalReasonsFr[0] ?? "", /REGUL-VUL-107/);
-
-  // Attempting to accept after part removal fails with honest refusal
-  const acceptAfterRemoval = applyContinuiteAction(r3.nextState, "accept_tuesday_offer");
-  assert.equal(acceptAfterRemoval.allowed, false);
-  assert.equal(acceptAfterRemoval.code, "OFFER_UNAVAILABLE");
+test("Sushi Kumo target and the separate return have distinct equipment and appointments", () => {
+  const { target, freeingReturn: source } = evidence;
+  assert.deepEqual(
+    [target.contratId, target.equipementId, target.planifId, target.date, target.saturdaySlotFr, target.partRef],
+    ["CT-IDF-0188", "EQ-111478", "PLAN-2026-0094", "2026-12-05", "15h30 – 17h30", "REGUL-VUL-107"],
+  );
+  assert.deepEqual(
+    [source.planifId, source.techId, source.techNom, source.date, source.slotFr],
+    ["PLAN-2026-0045", "E064", "Émilie Breton", "2026-12-01", "13h30 – 15h30"],
+  );
+  assert.notEqual(source.equipementId, target.equipementId);
+  assert.notEqual(source.clientRef, target.clientRef);
 });
 
-test("recurrence on PLAN-2026-0045 blocks release and preserves Saturday", () => {
-  const s0 = createInitialContinuiteState("test-session-002");
-  const rec = applyContinuiteAction(s0, "recurrence_0045");
-  assert.equal(rec.allowed, true);
-  assert.equal(rec.nextState.source0045Status, "recurrence_keep");
-  assert.equal(rec.nextState.saturdayStatus, "preserved");
-
-  const blockedRelease = applyContinuiteAction(rec.nextState, "release_0045");
-  assert.equal(blockedRelease.allowed, false);
-  assert.equal(blockedRelease.code, "RECURRENCE_BLOCKS_RELEASE");
+test("all three checks are required in every order, and only acceptance replaces Saturday", () => {
+  for (const first of checks) {
+    for (const second of checks) {
+      if (second === first) continue;
+      const last = checks.find((a) => a !== first && a !== second)!;
+      for (const state of [run(), run(first), run(first, second)]) {
+        assert.equal(evaluateEligibility(state).canOfferTuesday, false);
+        assert.equal(state.tuesdayOfferStatus, "unavailable");
+        assert.equal(state.saturdayStatus, "preserved");
+        const refused = applyContinuiteAction(state, "accept_tuesday_offer");
+        assert.equal(refused.code, "OFFER_UNAVAILABLE");
+        assert.equal(refused.nextState, state);
+      }
+      const offer = run(first, second, last);
+      assert.equal(offer.tuesdayOfferStatus, "offered");
+      assert.equal(offer.saturdayStatus, "preserved");
+      const accepted = applyContinuiteAction(offer, "accept_tuesday_offer", "Réparation garantie");
+      assert.equal(accepted.nextState.saturdayStatus, "replaced_by_confirmed_tuesday");
+      assert.match(accepted.reasonFr, /simulation.*pas garantie.*historique reste inchangé/);
+      for (const check of checks) {
+        const repeated = applyContinuiteAction(accepted.nextState, check);
+        assert.equal(repeated.nextState.tuesdayOfferStatus, "confirmed");
+        assert.equal(repeated.nextState.saturdayStatus, "replaced_by_confirmed_tuesday");
+        assert.equal(applyContinuiteAction(repeated.nextState, "accept_tuesday_offer").code, "DUPLICATE_RESERVATION");
+      }
+    }
+  }
 });
 
-test("infeasible arrival blocks Tuesday offer and preserves Saturday", () => {
-  const s0 = createInitialContinuiteState("test-session-003");
-  const r1 = applyContinuiteAction(s0, "release_0045");
-  const r2 = applyContinuiteAction(r1.nextState, "confirm_part_in_van");
-  assert.equal(r2.nextState.tuesdayOfferStatus, "offered");
+for (const [action, reason] of [
+  ["recurrence_0045", /Récidive.*PLAN-2026-0045/],
+  ["remove_part_from_van", /REGUL-VUL-107.*absente/],
+  ["set_arrival_infeasible", /ne peut pas arriver/],
+] as const) {
+  test(action + " blocks initial offers and invalidates offered and confirmed Tuesday", () => {
+    const blocked = run(action);
+    assert.equal(blocked.tuesdayOfferStatus, "unavailable");
+    assert.equal(blocked.saturdayStatus, "preserved");
+    for (const state of [run(...checks), run(...checks, "accept_tuesday_offer")]) {
+      const result = applyContinuiteAction(state, action, "Réparation garantie");
+      assert.equal(result.nextState.tuesdayOfferStatus, "invalidated");
+      assert.equal(result.nextState.saturdayStatus, "preserved");
+      assert.equal(result.eligibility.canOfferTuesday, false);
+      assert.match(result.reasonFr, reason);
+      assert.match(result.reasonFr, /samedi.*maintenu/);
+      assert.equal(applyContinuiteAction(result.nextState, action).nextState.tuesdayOfferStatus, "invalidated");
+      const denied = applyContinuiteAction(result.nextState, "accept_tuesday_offer");
+      assert.equal(denied.code, "OFFER_UNAVAILABLE");
+      assert.match(denied.reasonFr, /refusée.*samedi/);
+      if (action === "recurrence_0045") {
+        assert.equal(applyContinuiteAction(result.nextState, "release_0045").code, "RECURRENCE_BLOCKS_RELEASE");
+      } else {
+        const restored = applyContinuiteAction(result.nextState,
+          action === "remove_part_from_van" ? "confirm_part_in_van" : "set_arrival_feasible");
+        assert.equal(restored.nextState.tuesdayOfferStatus, "offered");
+        assert.equal(restored.nextState.saturdayStatus, "preserved");
+      }
+    }
+  });
+}
 
-  const r3 = applyContinuiteAction(r2.nextState, "set_arrival_infeasible");
-  assert.equal(r3.nextState.tuesdayOfferStatus, "invalidated");
-  assert.equal(r3.nextState.saturdayStatus, "preserved");
-  assert.equal(r3.eligibility.canOfferTuesday, false);
+test("declared stock cannot substitute for physical confirmation, including after removal", () => {
+  assert.equal(evidence.freeingReturn.vanStockDeclaredQty, 1);
+  for (const state of [
+    run("release_0045", "set_arrival_feasible"),
+    run("remove_part_from_van", "release_0045", "set_arrival_feasible"),
+  ]) {
+    assert.match(evaluateEligibility(state).refusalReasonsFr[0], /REGUL-VUL-107.*E064/);
+    assert.equal(state.tuesdayOfferStatus, "unavailable");
+  }
 });
 
-test("stale version (409) and duplicate reservation (422) are rejected in store", async () => {
-  delete process.env.DATABASE_URL;
+function post(sessionId: string, action: ContinuiteAction, expectedVersion: number, extra = {}) {
+  return POST(new NextRequest("http://localhost/api/continuite", {
+    method: "POST",
+    body: JSON.stringify({ sessionId, action, expectedVersion, ...extra }),
+  }));
+}
+
+test("API refuses E085's 08:00–10:00 overlap without releasing 0045", async () => {
   const sid = generateSessionId();
-  const init = await getContinuiteSession(sid);
-  assert.equal(init.state.version, 1);
-
-  const step1 = await mutateContinuiteSession({
-    sessionId: sid,
-    action: "release_0045",
-    expectedVersion: 1,
-  });
-  assert.equal(step1.ok, true);
-  assert.equal(step1.state?.version, 2);
-
-  // Stale update using version 1 must return 409
-  const stale = await mutateContinuiteSession({
-    sessionId: sid,
-    action: "confirm_part_in_van",
-    expectedVersion: 1,
-  });
-  assert.equal(stale.ok, false);
-  assert.equal(stale.httpStatus, 409);
-  assert.equal(stale.code, "VERSION_CONFLICT");
-
-  // Confirm part (v2 -> v3) and accept Tuesday (v3 -> v4)
-  const step2 = await mutateContinuiteSession({
-    sessionId: sid,
-    action: "confirm_part_in_van",
-    expectedVersion: 2,
-  });
-  assert.equal(step2.ok, true);
-
-  const accept = await mutateContinuiteSession({
-    sessionId: sid,
-    action: "accept_tuesday_offer",
-    expectedVersion: 3,
-  });
-  assert.equal(accept.ok, true);
-  assert.equal(accept.state?.tuesdayOfferStatus, "confirmed");
-  assert.equal(accept.state?.version, 4);
-
-  // Duplicate reservation must return 422 DUPLICATE_RESERVATION
-  const dup = await mutateContinuiteSession({
-    sessionId: sid,
-    action: "accept_tuesday_offer",
-    expectedVersion: 4,
-  });
-  assert.equal(dup.ok, false);
-  assert.equal(dup.httpStatus, 422);
-  assert.equal(dup.code, "DUPLICATE_RESERVATION");
+  const guard = evidence.collisionGuard;
+  assert.deepEqual([guard.planifId, guard.overlapPlanifId, guard.techId, guard.slotFr],
+    ["PLAN-2026-0064", "PLAN-2026-0147", "E085", "Mardi 1er déc. · 08h00 – 10h00"]);
+  for (const sourcePlanifId of [guard.planifId, guard.overlapPlanifId]) {
+    const response = await post(sid, "release_0045", 1, { sourcePlanifId });
+    assert.equal(response.status, 422);
+    const result = await response.json();
+    assert.equal(result.code, "SLOT_COLLISION");
+    assert.match(result.reasonFr, /0064.*E085.*0147/);
+  }
+  assert.equal((await post(sid, "release_0045", 1, { techId: "E085" })).status, 400);
+  const { state } = await getContinuiteSession(sid);
+  assert.equal(state.version, 1);
+  assert.equal(state.source0045Status, "review_and_keep");
 });
 
-test("0064 / 0147 collision guard evidence is present and verified", () => {
-  assert.equal(continuiteEvidence.collisionGuard.planifId, "PLAN-2026-0064");
-  assert.equal(continuiteEvidence.collisionGuard.overlapPlanifId, "PLAN-2026-0147");
-  assert.equal(continuiteEvidence.collisionGuard.techId, "E085");
-  assert.equal(continuiteEvidence.target.contratId, "CT-IDF-0188");
-  assert.equal(continuiteEvidence.target.equipementId, "EQ-111478");
-  assert.equal(continuiteEvidence.target.planifId, "PLAN-2026-0094");
+test("API rejects stale updates (409) and duplicate reservations (422) without extra events", async () => {
+  const sid = generateSessionId();
+  for (const [i, action] of checks.entries()) {
+    assert.equal((await post(sid, action, i + 1)).status, 200);
+  }
+  assert.equal((await post(sid, "accept_tuesday_offer", 4)).status, 200);
+  const stale = await post(sid, "remove_part_from_van", 4);
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, "VERSION_CONFLICT");
+  const duplicate = await post(sid, "accept_tuesday_offer", 5);
+  assert.equal(duplicate.status, 422);
+  assert.equal((await duplicate.json()).code, "DUPLICATE_RESERVATION");
+  const { state, events } = await getContinuiteSession(sid);
+  assert.equal(state.version, 5);
+  assert.equal(state.tuesdayOfferStatus, "confirmed");
+  assert.equal(events.length, 5);
+});
+
+test("competing memory writes at the same version only commit once", async () => {
+  const sessionId = generateSessionId();
+  const results = await Promise.all(checks.map(action =>
+    mutateContinuiteSession({ sessionId, action, expectedVersion: 1 })));
+  assert.deepEqual(results.map(r => r.httpStatus).sort(), [200, 409, 409]);
+  const { state, events } = await getContinuiteSession(sessionId);
+  assert.equal(state.version, 2);
+  assert.equal(events.length, 2);
 });

@@ -13,6 +13,7 @@
   --ink: #1c1e1b;
   --ink-muted: #4c5148;
   --ink-subtle: #6e7368;
+  --ink-on-workshop: #fdfbf6;
 
   --workshop: #1f4d3a;
   --workshop-hover: #16382a;
@@ -25,6 +26,7 @@
 
   --refusal-ink: #882a22;
   --refusal-bg: #faece9;
+  --refusal-hover: #f5ded9;
   --refusal-border: #e1b2aa;
 
   --radius-sheet: 12px;
@@ -44,7 +46,10 @@ body {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--workshop);
   outline-offset: 2px;
 }

@@ -3,12 +3,11 @@ import React from "react";
 export function PaperSheet({
   children,
   className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+  ...rest
+}: React.HTMLAttributes<HTMLElement>) {
   return (
     <section
+      {...rest}
       className={`rounded-[var(--radius-sheet)] border border-[var(--hairline)] bg-[var(--sheet)] p-5 ${className}`}
     >
       {children}
@@ -28,11 +27,11 @@ export function ActionButton({
 }) {
   const styles: Record<ButtonTone, string> = {
     primary:
-      "border border-[var(--workshop)] bg-[var(--workshop)] text-[#FDFBF6] hover:bg-[var(--workshop-hover)]",
+      "border border-[var(--workshop)] bg-[var(--workshop)] text-[var(--ink-on-workshop)] hover:bg-[var(--workshop-hover)]",
     secondary:
       "border border-[var(--hairline-strong)] bg-[var(--sheet)] text-[var(--ink)] hover:bg-[var(--inset)]",
     danger:
-      "border border-[var(--refusal-border)] bg-[var(--refusal-bg)] text-[var(--refusal-ink)] hover:bg-[#f5ded9]",
+      "border border-[var(--refusal-border)] bg-[var(--refusal-bg)] text-[var(--refusal-ink)] hover:bg-[var(--refusal-hover)]",
     quiet:
       "border border-transparent bg-transparent text-[var(--ink-muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)]",
   };
@@ -41,7 +40,7 @@ export function ActionButton({
     <button
       type={props.type ?? "button"}
       {...props}
-      className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${styles[tone]} ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-60 ${styles[tone]} ${className}`}
     >
       {children}
     </button>

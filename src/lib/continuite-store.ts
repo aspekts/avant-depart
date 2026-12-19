@@ -207,6 +207,7 @@ export async function mutateContinuiteSession(params: {
   action: ContinuiteAction;
   expectedVersion: number;
   note?: string;
+  sourcePlanifId?: string;
 }): Promise<{
   ok: boolean;
   httpStatus: number;
@@ -230,7 +231,7 @@ export async function mutateContinuiteSession(params: {
     };
   }
 
-  const transition = applyContinuiteAction(current, action, note);
+  const transition = applyContinuiteAction(current, action, note, params.sourcePlanifId);
   if (!transition.allowed) {
     return {
       ok: false,
@@ -245,17 +246,26 @@ export async function mutateContinuiteSession(params: {
   const sql = getSql();
   if (!sql) {
     const sess = memoryContinuite.get(sessionId);
-    if (sess) {
-      sess.state = transition.nextState;
-      sess.events.push({
-        eventId: crypto.randomUUID(),
-        action,
-        actor: transition.nextState.lastActor,
-        version: transition.nextState.version,
-        noteFr: transition.reasonFr,
-        createdAt: transition.nextState.updatedAt,
-      });
+    // Another request may have committed while getContinuiteSession was awaited.
+    if (!sess || sess.state !== current) {
+      return {
+        ok: false,
+        httpStatus: 409,
+        code: "VERSION_CONFLICT",
+        reasonFr: "Le dossier a changé. Rechargez avant de confirmer.",
+        state: sess?.state,
+        eligibility: sess && evaluateEligibility(sess.state),
+      };
     }
+    sess.state = transition.nextState;
+    sess.events.push({
+      eventId: crypto.randomUUID(),
+      action,
+      actor: transition.nextState.lastActor,
+      version: transition.nextState.version,
+      noteFr: transition.reasonFr,
+      createdAt: transition.nextState.updatedAt,
+    });
     return {
       ok: true,
       httpStatus: 200,

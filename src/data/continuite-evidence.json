@@ -16,6 +16,7 @@
     "origineId": "INT-IDF-2026-18222",
     "origineDate": "2026-11-27 10:50",
     "origineSymptome": "Le lave-vaisselle ne démarre plus",
+    "date": "2026-12-05",
     "saturdayDateLabelFr": "Samedi 5 décembre 2026",
     "saturdaySlotFr": "15h30 – 17h30",
     "currentTechId": "E051",
@@ -29,6 +30,7 @@
     "clientRef": "CLI-10820",
     "clientNom": "Collectivia Paris-15e 12",
     "equipementId": "EQ-112655",
+    "date": "2026-12-01",
     "dateLabelFr": "Mardi 1er décembre 2026",
     "slotFr": "13h30 – 15h30",
     "techId": "E064",
@@ -48,6 +50,6 @@
     "techId": "E085",
     "techNom": "Mathieu Chevalier",
     "slotFr": "Mardi 1er déc. · 08h00 – 10h00",
-    "reasonFr": "E085 est déjà en cours (en_cours) sur PLAN-2026-0147 (Snack Burger Station, P1) sur le même créneau 08h00–10h00 : ce créneau ne peut pas être réalloué."
+    "reasonFr": "Réallocation de PLAN-2026-0064 refusée. E085 intervient déjà sur PLAN-2026-0147 (Snack Burger Station, P1) mardi de 08h00 à 10h00."
   }
 }
