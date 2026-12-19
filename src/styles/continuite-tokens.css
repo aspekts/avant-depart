@@ -105,6 +105,25 @@
   );
 }
 
+/* Shared sparse ordered-dot riso/workshop pattern in one-color evergreen ink */
+.workshop-dots {
+  background-image: radial-gradient(rgba(24, 84, 68, 0.22) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+/* Restrained rubber workshop ink stamp (confirmed-only) */
+.ink-stamp {
+  border: 2px solid var(--workshop);
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3px var(--workshop);
+  transform: rotate(-2deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-stamp {
+    transform: none;
+  }
+}
+
 .numeral-outlined {
   color: transparent;
   -webkit-text-stroke: 1.7px var(--ink);
