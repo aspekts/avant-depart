@@ -38,7 +38,7 @@ function getSql() {
 function mapStatusForDb(
   status: ContinuiteState["tuesdayOfferStatus"],
 ): "keep" | "review_and_keep" | "release_proposed" | "released" {
-  if (status === "confirmed") return "released";
+  if (status === "confirmed" || status === "incident_dispatch_required") return "released";
   if (status === "offered") return "release_proposed";
   if (status === "invalidated") return "keep";
   return "review_and_keep";
@@ -49,6 +49,7 @@ function serializeState(state: ContinuiteState): string {
     source0045Status: state.source0045Status,
     partStatus: state.partStatus,
     arrivalFeasible: state.arrivalFeasible,
+    accessConfirmed: state.accessConfirmed,
     tuesdayOfferStatus: state.tuesdayOfferStatus,
     saturdayStatus: state.saturdayStatus,
     lastActor: state.lastActor,
@@ -56,7 +57,7 @@ function serializeState(state: ContinuiteState): string {
   });
 }
 
-function deserializeState(
+export function deserializeState(
   sessionId: string,
   version: number,
   updatedAt: string,
@@ -65,12 +66,13 @@ function deserializeState(
   try {
     const parsed = JSON.parse(rawNote) as Partial<ContinuiteState>;
     const base = createInitialContinuiteState(sessionId);
-    return {
+    const state: ContinuiteState = {
       ...base,
       version,
       updatedAt,
       source0045Status: parsed.source0045Status ?? base.source0045Status,
       partStatus: parsed.partStatus ?? base.partStatus,
+      accessConfirmed: parsed.accessConfirmed === true,
       arrivalFeasible:
         typeof parsed.arrivalFeasible === "boolean"
           ? parsed.arrivalFeasible
@@ -80,6 +82,19 @@ function deserializeState(
       lastActor: parsed.lastActor ?? base.lastActor,
       lastNoteFr: parsed.lastNoteFr ?? base.lastNoteFr,
     };
+    // Pre-v3 releases carry no evidence of technician confirmation or access.
+    if (typeof parsed.accessConfirmed !== "boolean") {
+      if (state.source0045Status === "released") state.source0045Status = "review_and_keep";
+      if (state.tuesdayOfferStatus === "confirmed" || state.tuesdayOfferStatus === "incident_dispatch_required") {
+        state.tuesdayOfferStatus = "incident_dispatch_required";
+        state.saturdayStatus = "replaced_by_confirmed_tuesday";
+        state.lastNoteFr = "Incident · dispatch requis. Le rendez-vous de mardi reste réservé.";
+      } else {
+        if (state.tuesdayOfferStatus === "offered") state.tuesdayOfferStatus = "invalidated";
+        state.lastNoteFr = "Contrôles à renouveler avant de proposer mardi. Le rendez-vous de samedi est maintenu.";
+      }
+    }
+    return state;
   } catch {
     return {
       ...createInitialContinuiteState(sessionId),
@@ -190,24 +205,37 @@ export async function getContinuiteSession(sessionId: string): Promise<{
   };
 }
 
-export async function resetContinuiteSession(sessionId: string): Promise<void> {
-  const sql = getSql();
-  if (!sql) {
-    memoryContinuite.delete(sessionId);
-    return;
-  }
-  await sql`
-    DELETE FROM demo_cases
-    WHERE session_id = ${sessionId} AND case_id = ${CONTINUITE_CASE_ID}
-  `;
+function resetTransition(current: ContinuiteState) {
+  const nextState = createInitialContinuiteState(current.sessionId);
+  nextState.version = current.version + 1;
+  return {
+    allowed: true as const,
+    nextState,
+    reasonFr: nextState.lastNoteFr,
+    eligibility: evaluateEligibility(nextState),
+  };
 }
 
-export async function mutateContinuiteSession(params: {
+interface MutationParams {
   sessionId: string;
   action: ContinuiteAction;
   expectedVersion: number;
   note?: string;
   sourcePlanifId?: string;
+}
+
+export function resetContinuiteSession(sessionId: string, expectedVersion?: number) {
+  return commitContinuiteSession({ sessionId, action: "reset", expectedVersion });
+}
+
+export function mutateContinuiteSession(params: MutationParams) {
+  return commitContinuiteSession(params);
+}
+
+async function commitContinuiteSession(params: MutationParams | {
+  sessionId: string;
+  action: "reset";
+  expectedVersion?: number;
 }): Promise<{
   ok: boolean;
   httpStatus: number;
@@ -216,9 +244,10 @@ export async function mutateContinuiteSession(params: {
   state?: ContinuiteState;
   eligibility?: OfferEligibility;
 }> {
-  const { sessionId, action, expectedVersion, note } = params;
+  const { sessionId, action } = params;
   const loaded = await getContinuiteSession(sessionId);
   const current = loaded.state;
+  const expectedVersion = params.expectedVersion ?? current.version;
 
   if (current.version !== expectedVersion) {
     return {
@@ -231,7 +260,9 @@ export async function mutateContinuiteSession(params: {
     };
   }
 
-  const transition = applyContinuiteAction(current, action, note, params.sourcePlanifId);
+  const transition = action === "reset"
+    ? resetTransition(current)
+    : applyContinuiteAction(current, action, params.note, params.sourcePlanifId);
   if (!transition.allowed) {
     return {
       ok: false,
@@ -283,12 +314,13 @@ export async function mutateContinuiteSession(params: {
       : transition.nextState.lastActor === "systeme"
         ? "systeme"
         : "dispatch";
-  const dbAction =
+  const dbAction = action === "reset" ? "seed" :
     action === "recurrence_0045" || action === "remove_part_from_van"
       ? "signal_recurrence"
       : action === "accept_tuesday_offer"
         ? "dispatcher_approve_release"
-        : action === "release_0045" || action === "confirm_part_in_van"
+        : action === "release_0045" || action === "confirm_part_in_van" ||
+          action === "confirm_0045_resolved" || action === "confirm_access" || action === "set_arrival_feasible"
           ? "propose_release"
           : "signal_uncertainty";
 

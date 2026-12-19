@@ -1,15 +1,19 @@
 import evidence from "../data/continuite-evidence.json";
 
-export type Source0045Status = "review_and_keep" | "recurrence_keep" | "released";
+export type Source0045Status = "review_and_keep" | "tech_confirmed_resolved" | "recurrence_keep" | "released";
 export type PartStockStatus = "unconfirmed" | "confirmed_in_van" | "missing_removed";
 export type TuesdayOfferStatus =
   | "unavailable"
   | "offered"
   | "confirmed"
-  | "invalidated";
+  | "invalidated"
+  | "incident_dispatch_required";
 export type SaturdayStatus = "preserved" | "replaced_by_confirmed_tuesday";
 
 export type ContinuiteAction =
+  | "confirm_0045_resolved"
+  | "confirm_access"
+  | "revoke_access"
   | "release_0045"
   | "recurrence_0045"
   | "confirm_part_in_van"
@@ -24,6 +28,7 @@ export interface ContinuiteState {
   source0045Status: Source0045Status;
   partStatus: PartStockStatus;
   arrivalFeasible: boolean;
+  accessConfirmed: boolean;
   tuesdayOfferStatus: TuesdayOfferStatus;
   saturdayStatus: SaturdayStatus;
   lastActor: "technicien" | "dispatch" | "client" | "systeme";
@@ -41,7 +46,8 @@ export interface ContinuiteTransitionResult {
   httpStatus: number;
   code:
     | "OK"
-    | "RECURRENCE_BLOCKS_RELEASE"
+    | "TECH_CONFIRMATION_REQUIRED"
+    | "INCIDENT_DISPATCH_REQUIRED"
     | "OFFER_UNAVAILABLE"
     | "DUPLICATE_RESERVATION"
     | "SLOT_COLLISION"
@@ -59,19 +65,27 @@ export function createInitialContinuiteState(sessionId: string): ContinuiteState
     source0045Status: "review_and_keep",
     partStatus: "unconfirmed",
     arrivalFeasible: false,
+    accessConfirmed: false,
     tuesdayOfferStatus: "unavailable",
     saturdayStatus: "preserved",
     lastActor: "systeme",
     lastNoteFr:
-      "Samedi 5 décembre (15h30–17h30) est maintenu. Pour proposer mardi, le dispatch doit libérer PLAN-2026-0045 et valider le trajet. Émilie Breton doit confirmer la présence de REGUL-VUL-107 dans son camion.",
+      "Samedi 5 décembre (15h30–17h30) est maintenu. Émilie Breton doit confirmer la résolution de PLAN-2026-0045 avant sa libération par le dispatch. Le trajet et l’accès doivent être validés. Émilie Breton doit confirmer la présence de REGUL-VUL-107 dans son camion.",
     updatedAt: new Date().toISOString(),
   };
 }
 
+const incidentFr = "Incident · dispatch requis. Le rendez-vous de mardi reste réservé.";
+
 export function evaluateEligibility(state: ContinuiteState): OfferEligibility {
   const reasons: string[] = [];
 
-  if (state.source0045Status === "recurrence_keep") {
+  if (state.tuesdayOfferStatus === "incident_dispatch_required") {
+    reasons.push(incidentFr);
+  }
+  if (state.source0045Status === "review_and_keep") {
+    reasons.push("Émilie Breton doit confirmer la résolution de PLAN-2026-0045 avant sa libération par le dispatch.");
+  } else if (state.source0045Status === "recurrence_keep") {
     reasons.push(
       "Récidive signalée sur PLAN-2026-0045 : Émilie Breton (E064) reste maintenue mardi 13h30–15h30.",
     );
@@ -95,6 +109,10 @@ export function evaluateEligibility(state: ContinuiteState): OfferEligibility {
     reasons.push(
       "Arrivée à Nanterre mardi entre 13h30 et 15h30 non validée.",
     );
+  }
+
+  if (state.accessConfirmed !== true) {
+    reasons.push("Accès au site de Nanterre non confirmé.");
   }
 
   return {
@@ -139,10 +157,18 @@ export function applyContinuiteAction(
   };
   let update: string;
   switch (action) {
+    case "confirm_0045_resolved":
+      // A repeated confirmation must not undo an existing dispatch release.
+      if (current.source0045Status !== "released") {
+        next.source0045Status = "tech_confirmed_resolved";
+      }
+      next.lastActor = "technicien";
+      update = "Émilie Breton confirme la résolution de PLAN-2026-0045.";
+      break;
     case "release_0045":
-      if (current.source0045Status === "recurrence_keep") {
-        return refuse("RECURRENCE_BLOCKS_RELEASE",
-          "Récidive sur PLAN-2026-0045. Émilie Breton reste engagée et le rendez-vous de samedi est maintenu.");
+      if (current.source0045Status !== "tech_confirmed_resolved") {
+        return refuse("TECH_CONFIRMATION_REQUIRED",
+          "La libération exige une confirmation de résolution de PLAN-2026-0045 par Émilie Breton.");
       }
       next.source0045Status = "released";
       next.lastActor = "dispatch";
@@ -173,7 +199,16 @@ export function applyContinuiteAction(
       next.lastActor = "dispatch";
       update = "Émilie Breton ne peut pas arriver à Nanterre mardi entre 13h30 et 15h30.";
       break;
+    case "confirm_access":
+    case "revoke_access":
+      next.accessConfirmed = action === "confirm_access";
+      next.lastActor = "dispatch";
+      update = next.accessConfirmed ? "Accès au site confirmé." : "Accès au site non confirmé.";
+      break;
     case "accept_tuesday_offer": {
+      if (current.tuesdayOfferStatus === "incident_dispatch_required") {
+        return refuse("INCIDENT_DISPATCH_REQUIRED", incidentFr);
+      }
       if (current.tuesdayOfferStatus === "confirmed") {
         return refuse("DUPLICATE_RESERVATION", "Le créneau de mardi est déjà confirmé dans cette simulation.");
       }
@@ -190,9 +225,17 @@ export function applyContinuiteAction(
       return refuse("INVALID_ACTION", "Action Continuité non reconnue.");
   }
 
+  const reserved = current.tuesdayOfferStatus === "confirmed" ||
+    current.tuesdayOfferStatus === "incident_dispatch_required";
+  if (reserved && !evaluateEligibility(next).canOfferTuesday) {
+    next.tuesdayOfferStatus = "incident_dispatch_required";
+  }
   const eligibility = evaluateEligibility(next);
   const saturday = "Le rendez-vous du samedi 5 décembre (15h30–17h30) est maintenu.";
-  if (!eligibility.canOfferTuesday) {
+  if (next.tuesdayOfferStatus === "incident_dispatch_required") {
+    next.saturdayStatus = "replaced_by_confirmed_tuesday";
+    next.lastNoteFr = [incidentFr, update].join(" ");
+  } else if (!eligibility.canOfferTuesday) {
     next.tuesdayOfferStatus = current.tuesdayOfferStatus === "unavailable" ? "unavailable" : "invalidated";
     next.saturdayStatus = "preserved";
     next.lastNoteFr = [update, "Mardi indisponible.", saturday].join(" ");

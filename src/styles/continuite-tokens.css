@@ -4,21 +4,21 @@
  */
 
 :root {
-  --paper: #f6f2e9;
-  --sheet: #fdfbf6;
-  --inset: #efe9dc;
-  --hairline: #d8cebc;
-  --hairline-strong: #bfb39c;
+  --paper: #f5f4eb;
+  --sheet: #fbfaf5;
+  --inset: #eceae0;
+  --hairline: #d6d3c4;
+  --hairline-strong: #bbb7a4;
 
-  --ink: #1c1e1b;
-  --ink-muted: #4c5148;
-  --ink-subtle: #6e7368;
-  --ink-on-workshop: #fdfbf6;
+  --ink: #1a1d1a;
+  --ink-muted: #494f49;
+  --ink-subtle: #6b716a;
+  --ink-on-workshop: #fbfaf5;
 
-  --workshop: #1f4d3a;
-  --workshop-hover: #16382a;
-  --workshop-wash: #e7f0eb;
-  --workshop-border: #adc9bc;
+  --workshop: #185444;
+  --workshop-hover: #123f33;
+  --workshop-wash: #e5f0ec;
+  --workshop-border: #a7c9be;
 
   --caution-ink: #7a470d;
   --caution-bg: #faf2e1;

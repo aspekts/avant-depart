@@ -9,6 +9,7 @@ import type {
 } from "@/lib/continuite-engine";
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
+import { ScreenDPromesses } from "./ScreenDPromesses";
 import { ActionButton, KeyValueRow, PaperSheet, StatusCallout } from "./ui/Primitives";
 import { VentMasthead } from "./ui/VentMasthead";
 
@@ -41,6 +42,7 @@ function makeClientSessionId(): string {
 }
 
 export default function ContinuiteWorkspace() {
+  const [view, setView] = useState<"landing" | "dossier" | "promesses">("landing");
   const [sessionId, setSessionId] = useState<string>("");
   const [data, setData] = useState<ContinuiteApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
@@ -159,25 +161,34 @@ export default function ContinuiteWorkspace() {
           text: json?.reasonFr || "Action refusée par le moteur de décision.",
         });
       } else {
-        const invalidated = json.state?.tuesdayOfferStatus === "invalidated";
+        const nextStatus = json.state?.tuesdayOfferStatus;
+        const isIncident = nextStatus === "incident_dispatch_required";
+        const invalidated = nextStatus === "invalidated";
         const isBlocker =
           action === "remove_part_from_van" ||
           action === "recurrence_0045" ||
-          action === "set_arrival_infeasible";
+          action === "set_arrival_infeasible" ||
+          action === "revoke_access";
 
         setBanner({
-          tone: invalidated || isBlocker ? "caution" : "verified",
-          title: invalidated
-            ? "Proposition mardi annulée — samedi maintenu"
-            : isBlocker
-              ? "Condition bloquée — samedi maintenu"
-              : "Décision enregistrée",
+          tone: isIncident ? "refusal" : invalidated || isBlocker ? "caution" : "verified",
+          title: isIncident
+            ? "Incident · dispatch requis (aucune annulation silencieuse)"
+            : invalidated
+              ? "Proposition mardi annulée — samedi maintenu"
+              : isBlocker
+                ? "Condition bloquée — samedi maintenu"
+                : "Décision enregistrée",
           text: json.reasonFr || "Mise à jour enregistrée.",
         });
       }
       await loadSession(sessionId, false);
     } catch {
-      setActionError("Échec réseau lors de l'enregistrement.");
+      setActionError(
+        action === "accept_tuesday_offer"
+          ? "Confirmation à vérifier : réponse réseau perdue, rechargez avant de réessayer."
+          : "Échec réseau lors de l'enregistrement.",
+      );
     } finally {
       setBusy(false);
     }
@@ -192,7 +203,11 @@ export default function ContinuiteWorkspace() {
       const res = await fetch("/api/continuite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, reset: true }),
+        body: JSON.stringify({
+          sessionId,
+          reset: true,
+          expectedVersion: data?.state.version,
+        }),
       });
       if (!res.ok) {
         setActionError("Impossible de réinitialiser la session (erreur serveur).");
@@ -225,28 +240,123 @@ export default function ContinuiteWorkspace() {
 
   const combinedNetworkError = actionError ?? pollError;
 
+  // Enforce strictly ONE primary CTA per state inside the operational dossier
+  const nextPrimaryStep:
+    | "confirm_0045"
+    | "release_0045"
+    | "confirm_part"
+    | "arrival"
+    | "access"
+    | "client"
+    | "none" =
+    !data || data.state.tuesdayOfferStatus === "incident_dispatch_required"
+      ? "none"
+      : data.state.source0045Status === "review_and_keep" ||
+          data.state.source0045Status === "recurrence_keep"
+        ? "confirm_0045"
+        : data.state.source0045Status === "tech_confirmed_resolved"
+          ? "release_0045"
+          : data.state.partStatus !== "confirmed_in_van"
+            ? "confirm_part"
+            : !data.state.arrivalFeasible
+              ? "arrival"
+              : !data.state.accessConfirmed
+                ? "access"
+                : data.state.tuesdayOfferStatus === "offered"
+                  ? "client"
+                  : "none";
+
   return (
     <div className="min-h-screen bg-[var(--paper)] pb-12">
       <VentMasthead
-        title="Sushi Kumo Nanterre — Arbitrage avant départ"
-        subtitle="Vérifier les trois conditions avant de proposer un passage mardi, tout en gardant samedi garanti."
+        title={
+          view === "landing"
+            ? "Tenir la promesse Premium avec les équipes existantes"
+            : view === "promesses"
+              ? "Promesses à rattraper — Paris & Lyon"
+              : "Sushi Kumo Nanterre — Dossier Continuité"
+        }
+        subtitle={
+          view === "landing"
+            ? "Capture historique du 1er décembre 2026 à 09h30 (bac à sable synthétique) : vérifier les revisites avant départ pour libérer un passage mardi sans jamais perdre samedi."
+            : view === "promesses"
+              ? "File réelle alimentée par l'export hors-ligne metrics.json, triée Premium et P1 en premier, sans comptages inventés."
+              : "Vérifier les trois conditions avant de proposer mardi 13h30–15h30, tout en gardant samedi 5 décembre garanti."
+        }
         rightSlot={
-          <>
-            <ActionButton tone="secondary" onClick={copyLink}>
-              {copied ? "Lien copié" : "Partager"}
+          view === "dossier" ? (
+            <>
+              <ActionButton tone="quiet" onClick={() => setView("promesses")}>
+                Promesses à rattraper
+              </ActionButton>
+              <ActionButton tone="secondary" onClick={copyLink}>
+                {copied ? "Lien copié" : "Partager"}
+              </ActionButton>
+              <ActionButton
+                tone="quiet"
+                aria-disabled={busy}
+                onClick={() => void handleReset()}
+              >
+                Réinitialiser
+              </ActionButton>
+            </>
+          ) : view === "promesses" ? (
+            <ActionButton tone="quiet" onClick={() => setView("landing")}>
+              Accueil
             </ActionButton>
-            <ActionButton
-              tone="quiet"
-              aria-disabled={busy}
-              onClick={() => void handleReset()}
-            >
-              Réinitialiser
-            </ActionButton>
-          </>
+          ) : undefined
         }
       />
 
       <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+        {view === "landing" ? (
+          <PaperSheet aria-labelledby="landing-heading" className="max-w-2xl">
+            <h2 id="landing-heading" className="text-xl font-bold text-[var(--ink)]">
+              Avant Départ est l&apos;étape 1. La continuité de service est le résultat.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+              Sur le cas vérifié <strong>Sushi Kumo Nanterre</strong> (contrat{" "}
+              <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
+                CT-IDF-0188
+              </span>
+              , lave-vaisselle{" "}
+              <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
+                EQ-111478
+              </span>
+              ), la revisite{" "}
+              <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
+                PLAN-2026-0094
+              </span>{" "}
+              est repoussée au samedi 5 décembre faute de pièce au dépôt. La libération explicite
+              d&apos;une autre revisite déjà résolue (
+              <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
+                PLAN-2026-0045
+              </span>
+              ) et la confirmation physique de{" "}
+              <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
+                REGUL-VUL-107
+              </span>{" "}
+              chez Émilie Breton peuvent ouvrir une proposition conditionnelle dès mardi
+              après-midi — sans jamais supprimer samedi avant confirmation.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <ActionButton tone="primary" onClick={() => setView("dossier")}>
+                Lancer le cas Sushi Kumo
+              </ActionButton>
+              <ActionButton tone="secondary" onClick={() => setView("promesses")}>
+                Promesses à rattraper
+              </ActionButton>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-[var(--ink-subtle)]">
+              Démonstration sur données synthétiques (instantané du 1er décembre 2026, 09h30).
+              Aucune économie enregistrée, aucune garantie de réparation immédiate, aucun contact
+              client réel.
+            </p>
+          </PaperSheet>
+        ) : view === "promesses" ? (
+          <ScreenDPromesses onOpenSushiKumo={() => setView("dossier")} />
+        ) : (
+          <>
         {/* Persistent live region so screen readers announce updates reliably */}
         <div aria-live="polite" aria-atomic="true" className={banner ? "mb-5" : "sr-only"}>
           {banner ? (
@@ -310,7 +420,7 @@ export default function ContinuiteWorkspace() {
                 </div>
               </PaperSheet>
 
-              {/* Gate 1: Explicit Release of PLAN-2026-0045 */}
+              {/* Gate 1: Technician Confirmation -> Explicit Dispatcher Release of PLAN-2026-0045 */}
               <PaperSheet aria-labelledby="gate-0045-heading">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 id="gate-0045-heading" className="text-base font-bold text-[var(--ink)]">
@@ -320,9 +430,11 @@ export default function ContinuiteWorkspace() {
                     État :{" "}
                     {data.state.source0045Status === "released"
                       ? "Libéré par le dispatch"
-                      : data.state.source0045Status === "recurrence_keep"
-                        ? "Maintenu (récidive)"
-                        : "En attente de validation"}
+                      : data.state.source0045Status === "tech_confirmed_resolved"
+                        ? "Confirmé résolu par le technicien (attente dispatch)"
+                        : data.state.source0045Status === "recurrence_keep"
+                          ? "Maintenu (récidive)"
+                          : "Attente confirmation technicien"}
                   </p>
                 </div>
 
@@ -341,7 +453,7 @@ export default function ContinuiteWorkspace() {
                   <span className="font-[family-name:var(--font-mono)] text-[var(--ink)]">
                     {data.evidence.freeingReturn.expectedPartRef}
                   </span>
-                  .
+                  . Le technicien confirme d&apos;abord la résolution, puis le dispatch libère.
                 </p>
                 <p className="mt-1.5 text-xs text-[var(--ink-subtle)]">
                   Compte-rendu vérifié : « {data.evidence.freeingReturn.resolvedNoteFr} »
@@ -349,7 +461,25 @@ export default function ContinuiteWorkspace() {
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <ActionButton
-                    tone={data.state.source0045Status === "released" ? "secondary" : "primary"}
+                    tone={nextPrimaryStep === "confirm_0045" ? "primary" : "secondary"}
+                    aria-disabled={
+                      busy ||
+                      data.state.source0045Status === "tech_confirmed_resolved" ||
+                      data.state.source0045Status === "released"
+                    }
+                    onClick={() => {
+                      if (
+                        data.state.source0045Status !== "tech_confirmed_resolved" &&
+                        data.state.source0045Status !== "released"
+                      ) {
+                        void dispatchAction("confirm_0045_resolved");
+                      }
+                    }}
+                  >
+                    1. Technicien : confirmer résolu
+                  </ActionButton>
+                  <ActionButton
+                    tone={nextPrimaryStep === "release_0045" ? "primary" : "secondary"}
                     aria-disabled={busy || data.state.source0045Status === "released"}
                     onClick={() => {
                       if (data.state.source0045Status !== "released") {
@@ -357,7 +487,7 @@ export default function ContinuiteWorkspace() {
                       }
                     }}
                   >
-                    Libérer le créneau de mardi
+                    2. Dispatch : libérer mardi
                   </ActionButton>
                   <ActionButton
                     tone="danger"
@@ -397,7 +527,7 @@ export default function ContinuiteWorkspace() {
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <ActionButton
-                    tone={data.state.partStatus === "confirmed_in_van" ? "secondary" : "primary"}
+                    tone={nextPrimaryStep === "confirm_part" ? "primary" : "secondary"}
                     aria-disabled={busy || data.state.partStatus === "confirmed_in_van"}
                     onClick={() => {
                       if (data.state.partStatus !== "confirmed_in_van") {
@@ -417,26 +547,27 @@ export default function ContinuiteWorkspace() {
                 </div>
               </PaperSheet>
 
-              {/* Gate 3: Arrival Feasibility + 0064 Collision Guard */}
+              {/* Gate 3: Arrival & Access Feasibility + 0064 Collision Guard */}
               <PaperSheet aria-labelledby="gate-arrival-heading">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 id="gate-arrival-heading" className="text-base font-bold text-[var(--ink)]">
-                    Valider l&apos;arrivée mardi 13h30 à Nanterre
+                    Valider trajet et accès mardi 13h30 à Nanterre
                   </h2>
                   <p className="text-xs font-semibold text-[var(--ink-muted)]">
-                    État : {data.state.arrivalFeasible ? "Trajet validé" : "À valider"}
+                    Trajet : {data.state.arrivalFeasible ? "validé" : "à valider"} · Accès :{" "}
+                    {data.state.accessConfirmed ? "confirmé" : "à vérifier"}
                   </p>
                 </div>
 
                 <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
                   {data.evidence.freeingReturn.techNom} ({data.evidence.freeingReturn.techId}) est
-                  en poste le 1er décembre sans autre P1 sur 13h30–15h30. Le dispatch confirme que
-                  le trajet vers Nanterre (92000) tient dans le créneau.
+                  en poste le 1er décembre sans autre P1 sur 13h30–15h30. Le dispatch confirme le
+                  trajet vers Nanterre (92000) ainsi que l&apos;accès cuisine chez Sushi Kumo.
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <ActionButton
-                    tone={data.state.arrivalFeasible ? "secondary" : "primary"}
+                    tone={nextPrimaryStep === "arrival" ? "primary" : "secondary"}
                     aria-disabled={busy || data.state.arrivalFeasible}
                     onClick={() => {
                       if (!data.state.arrivalFeasible) {
@@ -447,11 +578,29 @@ export default function ContinuiteWorkspace() {
                     Valider l&apos;arrivée mardi 13h30
                   </ActionButton>
                   <ActionButton
+                    tone={nextPrimaryStep === "access" ? "primary" : "secondary"}
+                    aria-disabled={busy || data.state.accessConfirmed}
+                    onClick={() => {
+                      if (!data.state.accessConfirmed) {
+                        void dispatchAction("confirm_access");
+                      }
+                    }}
+                  >
+                    Confirmer l&apos;accès sur site
+                  </ActionButton>
+                  <ActionButton
                     tone="danger"
                     aria-disabled={busy}
                     onClick={() => void dispatchAction("set_arrival_infeasible")}
                   >
-                    Trajet non faisable
+                    Trajet impossible
+                  </ActionButton>
+                  <ActionButton
+                    tone="danger"
+                    aria-disabled={busy}
+                    onClick={() => void dispatchAction("revoke_access")}
+                  >
+                    Accès non confirmé
                   </ActionButton>
                 </div>
 
@@ -495,6 +644,8 @@ export default function ContinuiteWorkspace() {
               </PaperSheet>
             </div>
           </div>
+        )}
+          </>
         )}
       </main>
 

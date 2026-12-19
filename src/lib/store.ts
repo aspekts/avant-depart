@@ -223,7 +223,11 @@ export async function resetSession(sessionId: string): Promise<void> {
     await ensureSessionSeededMemory(sessionId);
     return;
   }
-  await sql`DELETE FROM demo_cases WHERE session_id = ${sessionId}`;
+  await sql`
+    DELETE FROM demo_cases
+    WHERE session_id = ${sessionId}
+      AND case_id <> 'CONTINUITE-0094'
+  `;
   await ensureSessionSeededNeon(sessionId);
 }
 

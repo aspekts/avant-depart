@@ -10,6 +10,9 @@ import { isValidSessionId } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
 const ALLOWED_ACTIONS = new Set<ContinuiteAction>([
+  "confirm_0045_resolved",
+  "confirm_access",
+  "revoke_access",
   "release_0045",
   "recurrence_0045",
   "confirm_part_in_van",
@@ -68,8 +71,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (body.reset === true && Object.keys(body).length === 2) {
-      await resetContinuiteSession(body.sessionId);
+    const validVersion = typeof body.expectedVersion === "number" &&
+      Number.isSafeInteger(body.expectedVersion) && body.expectedVersion >= 1;
+    if (body.reset === true &&
+        Object.keys(body).every(key => ["sessionId", "reset", "expectedVersion"].includes(key)) &&
+        (body.expectedVersion === undefined || validVersion)) {
+      const result = await resetContinuiteSession(body.sessionId, body.expectedVersion);
+      if (!result.ok) return NextResponse.json(result, { status: result.httpStatus });
       const fresh = await getContinuiteSession(body.sessionId);
       return NextResponse.json({ ok: true, ...fresh }, { status: 200 });
     }
@@ -83,8 +91,7 @@ export async function POST(req: NextRequest) {
       !body.action ||
       !ALLOWED_ACTIONS.has(body.action) ||
       typeof body.expectedVersion !== "number" ||
-      !Number.isSafeInteger(body.expectedVersion) ||
-      body.expectedVersion < 1
+      !validVersion
     ) {
       return NextResponse.json(
         {
