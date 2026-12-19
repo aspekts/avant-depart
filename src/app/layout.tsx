@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import {
+  Archivo_Narrow,
   IBM_Plex_Mono,
   IBM_Plex_Sans,
-  IBM_Plex_Sans_Condensed,
 } from "next/font/google";
 import "./globals.css";
 
@@ -13,7 +13,7 @@ const plexSans = IBM_Plex_Sans({
   display: "swap",
 });
 
-const plexCondensed = IBM_Plex_Sans_Condensed({
+const archivoNarrow = Archivo_Narrow({
   subsets: ["latin"],
   weight: ["600", "700"],
   variable: "--font-display",
@@ -41,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr-FR"
-      className={`${plexSans.variable} ${plexCondensed.variable} ${plexMono.variable}`}
+      className={`${plexSans.variable} ${archivoNarrow.variable} ${plexMono.variable}`}
     >
       <body className="min-h-screen bg-[var(--paper)] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased">
         {children}

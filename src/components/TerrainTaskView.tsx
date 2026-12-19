@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteAction, ContinuiteState } from "@/lib/continuite-engine";
 
@@ -147,6 +147,7 @@ function TaskBlock({
 export function TerrainTaskView({ evidence, state, busy, onAction }: TerrainTaskViewProps) {
   const { target, freeingReturn } = evidence;
   const headingId = useId();
+  const [unknownNoted, setUnknownNoted] = useState(false);
 
   const returnDone = state.source0045Status !== "review_and_keep";
   const partDone = state.partStatus !== "unconfirmed";
@@ -175,10 +176,7 @@ export function TerrainTaskView({ evidence, state, busy, onAction }: TerrainTask
       className="w-full max-w-[420px] rounded-[6px] border border-[var(--hairline)] bg-[var(--sheet)]"
     >
       <header className="border-b border-[var(--hairline)] px-5 pb-4 pt-5">
-        <p className="text-sm text-[var(--ink-muted)]">
-          {freeingReturn.techNom} ·{" "}
-          <span className="font-[family-name:var(--font-mono)] tabular-nums">{freeingReturn.techId}</span>
-        </p>
+        <p className="text-sm text-[var(--ink-muted)]">{freeingReturn.techNom}</p>
         <h2 id={headingId} className="mt-1 text-xl font-bold tracking-tight text-[var(--ink)]">
           Vérifications terrain
         </h2>
@@ -207,11 +205,11 @@ export function TerrainTaskView({ evidence, state, busy, onAction }: TerrainTask
         ) : null}
       </div>
 
-      {/* 1 · Retour PLAN-2026-0045 */}
+      {/* 1 · Retour Collectivia */}
       <TaskBlock
         index={1}
         title={`Retour ${freeingReturn.clientNom}`}
-        reference={`${freeingReturn.planifId} · ${freeingReturn.slotFr}`}
+        reference={freeingReturn.slotFr}
         phase={returnPhase}
         outcome={returnOutcome[state.source0045Status]}
         outcomeTone={state.source0045Status === "recurrence_keep" ? "caution" : "workshop"}
@@ -231,6 +229,7 @@ export function TerrainTaskView({ evidence, state, busy, onAction }: TerrainTask
                 </span>
               </summary>
               <dl className="border-t border-[var(--hairline)] px-3 py-1">
+                <Fact label="Dossier retour" value={freeingReturn.planifId} mono />
                 <Fact label="Intervention" value={freeingReturn.resolvedId} mono />
                 <Fact label="Date" value={freeingReturn.resolvedDate} mono />
                 <Fact label="Technicien" value={freeingReturn.resolvedTechId} mono />
@@ -241,13 +240,43 @@ export function TerrainTaskView({ evidence, state, busy, onAction }: TerrainTask
               </p>
             </details>
             <div className="mt-4 grid gap-2.5">
-              <FieldButton tone="primary" busy={busy} onClick={() => onAction("confirm_0045_resolved")}>
+              <FieldButton
+                tone="secondary"
+                busy={busy}
+                onClick={() => {
+                  setUnknownNoted(false);
+                  onAction("confirm_0045_resolved");
+                }}
+              >
                 {busy ? "Enregistrement…" : "Toujours résolu"}
               </FieldButton>
-              <FieldButton tone="secondary" busy={busy} onClick={() => onAction("recurrence_0045")}>
+              <FieldButton
+                tone="secondary"
+                busy={busy}
+                onClick={() => {
+                  setUnknownNoted(false);
+                  onAction("recurrence_0045");
+                }}
+              >
                 Récidive constatée
               </FieldButton>
+              <FieldButton
+                tone="secondary"
+                busy={busy}
+                onClick={() => setUnknownNoted(true)}
+              >
+                Je ne sais pas
+              </FieldButton>
             </div>
+            {unknownNoted ? (
+              <p
+                role="status"
+                className="mt-3 rounded-[4px] border border-[var(--caution-border)] bg-[var(--caution-bg)] px-3 py-2.5 text-sm leading-snug text-[var(--caution-ink)]"
+              >
+                Sans confirmation, votre retour chez Collectivia reste maintenu et la relève de
+                mardi n&apos;est pas proposée.
+              </p>
+            ) : null}
             <p className="mt-3 text-xs leading-relaxed text-[var(--ink-subtle)]">
               «&nbsp;Toujours résolu&nbsp;» ne libère pas votre créneau&nbsp;: la planification
               décide ensuite.

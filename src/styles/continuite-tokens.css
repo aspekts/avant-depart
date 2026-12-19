@@ -35,8 +35,22 @@
   --refusal-hover: #efd6d0;
   --refusal-border: #cf968d;
 
+  --safety-orange: #ff5a1f;
+
   --radius-sheet: 2px;
   --radius-control: 3px;
+}
+
+.numeral-outlined {
+  color: transparent;
+  -webkit-text-stroke: 1.7px var(--ink);
+  paint-order: stroke fill;
+}
+
+.numeral-outlined-muted {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--ink-subtle);
+  paint-order: stroke fill;
 }
 
 html,

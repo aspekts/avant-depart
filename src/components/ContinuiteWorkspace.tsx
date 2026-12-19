@@ -297,35 +297,35 @@ export default function ContinuiteWorkspace() {
               who: locale === "en" ? "Saturday kept · Part missing" : "Samedi maintenu · Pièce absente",
               prompt:
                 locale === "en"
-                  ? "REGUL-VUL-107 is not in van E064. Tuesday cannot be offered; Saturday remains anchored."
-                  : "REGUL-VUL-107 n’est pas dans le camion E064. Mardi est coupé ; samedi reste ancré.",
+                  ? "The required part is not in Émilie's van. Tuesday cannot be offered; Saturday remains anchored."
+                  : "La pièce requise n’est pas dans le camion d’Émilie. Mardi est coupé ; samedi reste ancré.",
               primaryLabel: locale === "en" ? "Field · Re-check van stock" : "Terrain · Revoir le contrôle pièce",
               primaryAction: () => setView("terrain"),
             }
         : data.state.source0045Status === "review_and_keep" ||
             data.state.source0045Status === "recurrence_keep"
           ? {
-              who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain)",
+              who: locale === "en" ? "Next actor · Émilie Breton (Field)" : "Prochain acteur · Émilie Breton (Terrain)",
               prompt:
                 locale === "en"
-                  ? "Confirm whether the prior Collectivia repair (0045) is still resolved."
-                  : "Vérifier si le retour Collectivia (0045) est encore nécessaire.",
+                  ? "Confirm whether the prior Collectivia revisit is still necessary."
+                  : "Vérifier si le retour chez Collectivia Paris-15e est encore nécessaire.",
               primaryLabel: locale === "en" ? "Émilie · Check prior return" : "Émilie · Vérifier le retour",
               primaryAction: () => setView("terrain"),
             }
           : data.state.partStatus !== "confirmed_in_van"
             ? {
-                who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain)",
+                who: locale === "en" ? "Next actor · Émilie Breton (Field)" : "Prochain acteur · Émilie Breton (Terrain)",
                 prompt:
                   locale === "en"
-                    ? "Physically verify REGUL-VUL-107 inside van E064 (depot stock is 0)."
-                    : "Vérifier physiquement REGUL-VUL-107 dans le camion (dépôt = 0).",
+                    ? "Physically verify the part inside Émilie's van (depot stock is 0)."
+                    : "Vérifier physiquement la pièce dans le camion d’Émilie (dépôt à 0).",
                 primaryLabel: locale === "en" ? "Émilie · Check part in van" : "Émilie · Vérifier la pièce",
                 primaryAction: () => setView("terrain"),
               }
             : !data.state.arrivalFeasible
               ? {
-                  who: locale === "en" ? "Next actor · Dispatch" : "Prochain acteur · Planification",
+                  who: locale === "en" ? "Next actor · Planning" : "Prochain acteur · Planification",
                   prompt:
                     locale === "en"
                       ? "Validate whether Émilie Breton can reach Nanterre on Tuesday 13:30–15:30."
@@ -335,7 +335,7 @@ export default function ContinuiteWorkspace() {
                 }
               : !data.state.accessConfirmed
                 ? {
-                    who: locale === "en" ? "Next actor · Dispatch" : "Prochain acteur · Planification",
+                    who: locale === "en" ? "Next actor · Planning" : "Prochain acteur · Planification",
                     prompt:
                       locale === "en"
                         ? "Confirm kitchen access at Sushi Kumo Nanterre for Tuesday 13:30–15:30."
@@ -345,11 +345,11 @@ export default function ContinuiteWorkspace() {
                   }
                 : data.state.source0045Status !== "released"
                   ? {
-                      who: locale === "en" ? "Next actor · Dispatch approval" : "Prochain acteur · Validation planification",
+                      who: locale === "en" ? "Next actor · Planning approval" : "Prochain acteur · Validation planification",
                       prompt:
                         locale === "en"
-                          ? "Field checks and arrival/access are confirmed. Release 0045 to unlock Tuesday."
-                          : "Terrain, pièce et trajet/accès validés. Libérer 0045 pour proposer mardi.",
+                          ? "Field checks and travel/access are confirmed. Release the prior revisit to unlock Tuesday."
+                          : "Terrain, pièce et trajet/accès validés. Libérer l’ancien retour pour proposer mardi.",
                       primaryLabel: locale === "en" ? "Release Tuesday 13:30 slot" : "Libérer le créneau mardi 13 h 30",
                       primaryAction: () => void dispatchAction("release_0045"),
                     }
@@ -374,7 +374,7 @@ export default function ContinuiteWorkspace() {
     <div className="min-h-screen bg-[var(--paper)] pb-14">
       {/* FULL-BLEED ASYMMETRIC DEEP-GREEN PRINT MASTHEAD (Compact on 390px) */}
       <header className="bg-[var(--masthead)] text-[var(--masthead-ink)]">
-        <div className="mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--masthead-rule)] pb-2">
             <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[var(--masthead-muted)] uppercase sm:text-xs">
               Brévane · Relève{" "}
@@ -412,7 +412,7 @@ export default function ContinuiteWorkspace() {
                   aria-current={view === "promesses" ? "page" : undefined}
                   className={navBtn(view === "promesses")}
                 >
-                  {locale === "en" ? "Queue" : "File"}
+                  {locale === "en" ? "List" : "Liste"}
                 </button>
               </nav>
 
@@ -459,8 +459,8 @@ export default function ContinuiteWorkspace() {
               </h1>
               <p className="mt-0.5 text-xs text-[var(--masthead-muted)] sm:text-sm">
                 {locale === "en"
-                  ? "Vulcane hood dishwasher down · CT-IDF-0188 Premium · 1 Dec 09:30"
-                  : "Lave-vaisselle à l’arrêt · CT-IDF-0188 Premium · 1er déc. 09 h 30"}
+                  ? "Vulcane hood dishwasher down · Premium client · 1 Dec 09:30"
+                  : "Lave-vaisselle à l’arrêt · client Premium · 1er déc. 09 h 30"}
               </p>
             </div>
             <p className="hidden text-xs text-[var(--masthead-muted)] md:block">
@@ -472,7 +472,7 @@ export default function ContinuiteWorkspace() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
         {view === "promesses" ? (
           <div className="pt-6">
             <ScreenDPromesses onOpenSushiKumo={() => setView("tableau")} />
@@ -521,49 +521,43 @@ export default function ContinuiteWorkspace() {
             </div>
           </div>
         ) : (
-          /* TABLEAU DE RELÈVE — DOMINANT PLATE + 3-SEGMENT RAIL + SINGLE ACTION SHELF + RULED LEDGER */
-          <div>
-            {/* 1. DOMINANT APPOINTMENT PLATE + 3-SEGMENT PROOF RAIL */}
-            <ProofRail state={data.state} locale={locale} />
-
-            {/* 2. PROMINENT SINGLE-ACTION SHELF (WHO ACTS NEXT + ONE 56px ACTION) */}
-            {nextShelf ? (
-              <section
-                aria-label={locale === "en" ? "Next action" : "Prochaine action"}
-                className="flex flex-col justify-between gap-4 border-b border-[var(--hairline-strong)] bg-[var(--sheet)] px-4 py-5 sm:px-6 md:flex-row md:items-center"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold tracking-wide text-[var(--workshop)] uppercase">
-                    {nextShelf.who}
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
-                    {nextShelf.prompt}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <ActionButton
-                    tone="primary"
-                    size="large"
-                    aria-disabled={busy}
-                    className="w-full md:w-auto"
-                    onClick={nextShelf.primaryAction}
+          /* TABLEAU DE RELÈVE — EQUAL-WEIGHT PLATES + HEAVY JOINING RAIL + SINGLE ACTION SHELF */
+          <div className="pt-4 sm:pt-6">
+            <ProofRail
+              state={data.state}
+              evidence={data.evidence}
+              locale={locale}
+              busy={busy}
+              onAction={(action) => void dispatchAction(action)}
+              actionShelf={
+                nextShelf ? (
+                  <section
+                    aria-label={locale === "en" ? "Next action" : "Prochaine action"}
+                    className="flex flex-col justify-between gap-3 border-y-2 border-[var(--ink)] bg-[var(--sheet)] px-4 py-4 sm:px-6 md:flex-row md:items-center"
                   >
-                    {busy ? "Enregistrement…" : nextShelf.primaryLabel}
-                  </ActionButton>
-                  {nextShelf.secondaryLabel && nextShelf.secondaryAction ? (
-                    <ActionButton
-                      tone="secondary"
-                      size="large"
-                      aria-disabled={busy}
-                      className="w-full md:w-auto"
-                      onClick={nextShelf.secondaryAction}
-                    >
-                      {nextShelf.secondaryLabel}
-                    </ActionButton>
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold tracking-wide text-[var(--workshop)] uppercase">
+                        {nextShelf.who}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
+                        {nextShelf.prompt}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <ActionButton
+                        tone="primary"
+                        size="large"
+                        aria-disabled={busy}
+                        className="w-full md:w-auto"
+                        onClick={nextShelf.primaryAction}
+                      >
+                        {busy ? "Enregistrement…" : nextShelf.primaryLabel}
+                      </ActionButton>
+                    </div>
+                  </section>
+                ) : null
+              }
+            />
 
             {/* Live feedback / error strip */}
             <div aria-live="polite" aria-atomic="true" className={banner ? "mt-4" : "sr-only"}>
@@ -580,157 +574,6 @@ export default function ContinuiteWorkspace() {
                 </StatusCallout>
               </div>
             ) : null}
-
-            {/* 3. COMPACT RULED PROOF LEDGER (TIED TO SEGMENTS I, II, III — ZERO CARD BOXES!) */}
-            <section
-              aria-labelledby="ledger-heading"
-              className="mt-6 border-t-2 border-[var(--ink)]"
-            >
-              <div className="flex items-baseline justify-between border-b border-[var(--hairline-strong)] py-2.5">
-                <h2 id="ledger-heading" className="text-xs font-bold tracking-wider text-[var(--ink)] uppercase">
-                  {locale === "en" ? "Proof ledger by segment" : "Preuves par segment du rail"}
-                </h2>
-                <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-subtle)]">
-                  v{data.state.version}
-                </span>
-              </div>
-
-              <div className="divide-y divide-[var(--hairline)]">
-                {/* SEGMENT I */}
-                <div className="py-4">
-                  <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="flex items-baseline gap-3">
-                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
-                        I
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-[var(--ink)]">
-                          Relève Émilie Breton · mardi 13h30
-                        </p>
-                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                          {data.state.source0045Status === "released"
-                            ? "Libérée par la planification."
-                            : data.state.source0045Status === "tech_confirmed_resolved"
-                              ? "Résolu confirmé côté terrain — attente validation planification."
-                              : data.state.source0045Status === "recurrence_keep"
-                                ? "Récidive constatée — créneau maintenu chez Collectivia."
-                                : "En attente de confirmation terrain puis validation planification."}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
-                      <ActionButton
-                        tone="secondary"
-                        aria-disabled={busy}
-                        onClick={() => void dispatchAction("recurrence_0045")}
-                      >
-                        Signaler récidive
-                      </ActionButton>
-                    </div>
-                  </div>
-                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
-                    <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      Source (PLAN-2026-0045 → INT-IDF-2026-17983)
-                    </summary>
-                    <p className="mt-1.5 leading-relaxed">
-                      Revisite Collectivia Paris-15e ({data.evidence.freeingReturn.equipementId}).
-                      Résolution {data.evidence.freeingReturn.resolvedId} ({data.evidence.freeingReturn.resolvedDate},
-                      tech {data.evidence.freeingReturn.resolvedTechId}) avec{" "}
-                      {data.evidence.freeingReturn.expectedPartRef} : «{" "}
-                      {data.evidence.freeingReturn.resolvedNoteFr} »
-                    </p>
-                  </details>
-                </div>
-
-                {/* SEGMENT II */}
-                <div className="py-4">
-                  <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="flex items-baseline gap-3">
-                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
-                        II
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-[var(--ink)]">
-                          Pièce REGUL-VUL-107 dans le camion E064
-                        </p>
-                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                          {data.state.partStatus === "confirmed_in_van"
-                            ? "Confirmée physiquement en main."
-                            : data.state.partStatus === "missing_removed"
-                              ? "Pièce retirée ou absente du camion — relève coupée."
-                              : "Stock théorique = 1 (novembre) · dépôt Gennevilliers = 0."}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
-                      <ActionButton
-                        tone="secondary"
-                        aria-disabled={busy}
-                        onClick={() => void dispatchAction("remove_part_from_van")}
-                      >
-                        Retirer la pièce
-                      </ActionButton>
-                    </div>
-                  </div>
-                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
-                    <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      Source (stock_magasins / stock_vehicules)
-                    </summary>
-                    <p className="mt-1.5 leading-relaxed">
-                      {data.evidence.target.partRef} — {data.evidence.target.partLibelle}. Dépôt
-                      Gennevilliers = {data.evidence.target.warehouseGennevilliersQty}, Vénissieux ={" "}
-                      {data.evidence.target.warehouseVenissieuxQty}. Camion E064 ={" "}
-                      {data.evidence.freeingReturn.vanStockDeclaredQty} unité déclarée en novembre.
-                    </p>
-                  </details>
-                </div>
-
-                {/* SEGMENT III */}
-                <div className="py-4">
-                  <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="flex items-baseline gap-3">
-                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
-                        III
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-[var(--ink)]">
-                          Trajet et accès établissement (Nanterre · 13h30–15h30)
-                        </p>
-                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
-                          Trajet : {data.state.arrivalFeasible ? "validé" : "à valider"} · Accès
-                          établissement : {data.state.accessConfirmed ? "confirmé" : "à vérifier"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
-                      <ActionButton
-                        tone="secondary"
-                        aria-disabled={busy}
-                        onClick={() => void dispatchAction("set_arrival_infeasible")}
-                      >
-                        Trajet impossible
-                      </ActionButton>
-                      <ActionButton
-                        tone="secondary"
-                        aria-disabled={busy}
-                        onClick={() => void dispatchAction("revoke_access")}
-                      >
-                        Accès bloqué
-                      </ActionButton>
-                    </div>
-                  </div>
-                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
-                    <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      Source &amp; garde-fou chevauchement (PLAN-2026-0064 / 0147)
-                    </summary>
-                    <p className="mt-1.5 leading-relaxed">
-                      Aucun temps de trajet dans les exports : validation explicite de la
-                      planification requise. Garde-fou : {data.evidence.collisionGuard.reasonFr}
-                    </p>
-                  </details>
-                </div>
-              </div>
-            </section>
 
             {/* 4. QUIET TUCKED DEMO TOOLS & AUDIT LOG */}
             <details className="mt-6 border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-subtle)]">
