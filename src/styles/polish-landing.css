@@ -129,3 +129,10 @@
   .landing-cases svg { width: 18px; }
   .landing-cases p { font-size: 15px; }
 }
+
+/* Lyon-first entry: sandbox line under the CTA and the step to the separate Paris case. */
+.intro-sandbox { margin-top: 14px; font-size: 14px; color: var(--ink-muted); }
+.landing-next { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--hairline-strong); }
+.landing-next h2 { font-size: 15px; font-weight: 600; color: var(--ink); }
+.landing-next p { margin-top: 6px; max-width: 62ch; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.landing-next .landing-link { display: inline-flex; margin-top: 12px; min-height: 44px; align-items: center; }

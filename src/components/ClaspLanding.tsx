@@ -14,6 +14,8 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
   const session = last ? { s: last } : {};
   const home = { pathname: "/", query: { lang: locale, resume: last } };
   const workspaceHref = { pathname: "/tableau", query: { lang: locale, view: "promesses", ...session } };
+  const lyonHref = { pathname: "/", query: { ...home.query, lyon: "0006" } };
+  const parisHref = { pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } };
   const workspace = (
     <Link className="landing-link" href={workspaceHref}>
       {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
@@ -34,6 +36,15 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
           </nav>
           <h1>{en ? "Review a field note" : "Vérifier une note de terrain"}</h1>
           <LyonReader locale={locale} />
+          <aside className="landing-next" aria-labelledby="landing-next-title">
+            <h2 id="landing-next-title">{en ? "Next · A separate Paris case" : "Étape suivante · Un autre dossier, à Paris"}</h2>
+            <p>{en
+              ? "Once the technician, the part and the access are checked, dispatch can offer an earlier slot. Saturday stays booked until the customer accepts. This Lyon review does not free any Paris capacity."
+              : "Une fois le technicien, la pièce et l’accès vérifiés, le planning peut proposer un créneau plus tôt. Le samedi reste réservé jusqu’à l’accord du client. Cette revue lyonnaise ne libère aucun créneau à Paris."}</p>
+            <Link className="landing-link" href={parisHref}>
+              {en ? "See what a verified slot can do" : "Voir ce que permet un créneau vérifié"} →
+            </Link>
+          </aside>
         </main>
       </div>
     );
@@ -46,17 +57,20 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
         <section className="landing-hero">
           <div className="intro-copy">
             <h1 id="clasp-title">
-              {en ? "Recover repair capacity." : "Libérez des créneaux."}{" "}
+              {en ? "Which revisits are still needed?" : "Quels retours sur site restent nécessaires ?"}{" "}
               <span>{en ? "Keep your word." : "Tenez parole."}</span>
             </h1>
             <p className="intro-description">{en
-              ? "Clasp helps field service teams spot avoidable return visits. Check the repair with the technician before offering that time to another customer."
-              : "Avec Clasp, repérez les retours sur site qui pourraient être évités. Vérifiez la réparation avec le technicien avant de proposer le créneau à un autre client."}</p>
-            <Link className="demo-link pressable" href={workspaceHref}>
-              {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
-                : (en ? "Explore the demo workspace" : "Explorer l’espace de démo")}
+              ? "Clasp helps dispatchers decide which revisits are still needed. It reads the archived repair slip, quotes what it found, and a person makes the call. Nothing moves on the schedule by itself."
+              : "Clasp aide le planning à décider quels retours sur site restent nécessaires. Il lit le bon de réparation archivé, cite ce qu’il y trouve, et une personne décide. Rien ne bouge seul sur le planning."}</p>
+            <Link className="demo-link pressable" href={lyonHref}>
+              {en ? "Read an archived repair slip" : "Lire un bon de réparation archivé"}
               <Arrow />
             </Link>
+            <p className="intro-sandbox">
+              {en ? "Sandbox: Brévane, a fictional company · " : "Bac à sable : Brévane, entreprise fictive · "}
+              {workspace}
+            </p>
           </div>
           <figure className="landing-flow">
             <figcaption>{en ? "Example · Return visit" : "Exemple · Retour sur site"}</figcaption>
@@ -80,12 +94,12 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
 
         <section className="landing-sandbox" aria-labelledby="sandbox-title">
           <div>
-            <h2 id="sandbox-title">Brévane Sandbox</h2>
+            <h2 id="sandbox-title">{en ? "Brévane Sandbox · fictional company" : "Bac à sable Brévane · entreprise fictive"}</h2>
             <p>{en ? "Try two cases in a demo account. No customers are contacted and the real schedule stays untouched."
               : "Testez deux dossiers dans un compte de démo. Aucun client contacté, aucun changement sur le planning réel."}</p>
           </div>
           <div className="landing-cases">
-            <Link href={{ pathname: "/", query: { ...home.query, lyon: "0006" } }}>
+            <Link href={lyonHref}>
               <Dispatcher pose="review" />
               <div>
                 <h3>{en ? "Lyon · AI evidence review" : "Lyon · Lecture du bon par l’IA"}</h3>
@@ -93,11 +107,11 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
               </div>
               <Arrow />
             </Link>
-            <Link href={{ pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } }}>
+            <Link href={parisHref}>
               <Dispatcher pose="offered" />
               <div>
-                <h3>{en ? "Sushi Kumo · Scheduling" : "Sushi Kumo · Planification"}</h3>
-                <p>{en ? "Offer Tuesday while holding Saturday until the customer accepts." : "Proposez mardi et gardez le créneau du samedi jusqu’à l’accord du client."}</p>
+                <h3>{en ? "Paris · Sushi Kumo · What a verified slot can do" : "Paris · Sushi Kumo · Ce que permet un créneau vérifié"}</h3>
+                <p>{en ? "A separate case: after technician, part and access checks, offer Tuesday; Saturday stays booked until the customer accepts." : "Un dossier distinct : après vérification du technicien, de la pièce et de l’accès, proposez mardi ; le samedi reste réservé jusqu’à l’accord du client."}</p>
               </div>
               <Arrow />
             </Link>
