@@ -10,6 +10,7 @@ import {
 } from "@/lib/lyon-field-update";
 import {
   DICTATION_LANG,
+  createDictationSession,
   detectOnDeviceDictation,
   dictationMessage,
   failureFromError,
@@ -56,6 +57,17 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const [dictationNote, setDictationNote] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const cancelledRef = useRef(false);
+  const sessionRef = useRef(createDictationSession());
+
+  // Leaving the view: no pending check may start the microphone later.
+  useEffect(() => {
+    const session = sessionRef.current;
+    return () => {
+      session.invalidate();
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
 
   const stopRecognition = (cancel: boolean) => {
     cancelledRef.current = cancel;
@@ -66,11 +78,15 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   };
 
   const startDictation = async () => {
+    const session = sessionRef.current;
+    const token = session.begin();
     setDictationNote(null);
     setDictation("checking");
     const { support, ctor } = await detectOnDeviceDictation(
       typeof window === "undefined" ? undefined : (window as unknown as { SpeechRecognition?: unknown }),
     );
+    // Case changed, view left or a newer attempt started while the pack check was pending.
+    if (!session.isCurrent(token)) return;
     if (support !== "on_device" || !ctor) {
       setDictation("idle");
       setDictationNote(dictationMessage(support, isEn));
@@ -84,7 +100,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     rec.maxAlternatives = 1;
     cancelledRef.current = false;
     rec.onresult = (event) => {
-      if (cancelledRef.current) return;
+      if (cancelledRef.current || !session.isCurrent(token)) return;
       const transcript = Array.from(event.results)
         .map((r) => r[0]?.transcript ?? "")
         .join(" ");
@@ -97,11 +113,12 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
       );
     };
     rec.onerror = (event) => {
-      if (cancelledRef.current || event.error === "aborted") return;
+      if (cancelledRef.current || !session.isCurrent(token) || event.error === "aborted") return;
       setDictationNote(dictationMessage(failureFromError(event.error), isEn));
     };
     rec.onend = () => {
-      recognitionRef.current = null;
+      if (recognitionRef.current === rec) recognitionRef.current = null;
+      if (!session.isCurrent(token)) return;
       setDictation("idle");
       if (cancelledRef.current) {
         setDictationNote(isEn ? "Dictation cancelled. Nothing was added." : "Dictée annulée. Rien n’a été ajouté.");
@@ -125,8 +142,11 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     setDraft("");
     setUpdateMessage(null);
     setDictationNote(null);
+    setDictation("idle");
+    sessionRef.current.invalidate();
     cancelledRef.current = true;
     recognitionRef.current?.abort();
+    recognitionRef.current = null;
     fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then(

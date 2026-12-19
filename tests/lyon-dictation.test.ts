@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import {
+  createDictationSession,
   detectOnDeviceDictation,
   dictationMessage,
   failureFromError,
@@ -53,4 +54,34 @@ test("transcript is appended to the editable draft within the limit, never submi
   assert.equal(mergeTranscript("Client rappelle :", "ne refroidit toujours pas", 400), "Client rappelle : ne refroidit toujours pas");
   assert.equal(mergeTranscript("abc", "", 400), "abc");
   assert.equal(mergeTranscript("x".repeat(398), "yyyy", 400).length, 400);
+});
+
+test("a pending pack check is invalidated by a case change or unmount", async () => {
+  const session = createDictationSession();
+  let resolveAvailability: (v: string) => void = () => {};
+  const ctor = function () {} as unknown as { available: () => Promise<string> };
+  ctor.available = () => new Promise<string>((r) => (resolveAvailability = r));
+
+  const token = session.begin();
+  const pending = detectOnDeviceDictation({ SpeechRecognition: ctor });
+  session.invalidate(); // user switches Lyon case (or leaves the view) during the check
+  resolveAvailability("available");
+  const result = await pending;
+  assert.equal(result.support, "on_device");
+  assert.equal(session.isCurrent(token), false, "stale attempt must not start the microphone");
+
+  const fresh = session.begin();
+  assert.equal(session.isCurrent(fresh), true);
+  assert.equal(session.isCurrent(token), false);
+});
+
+test("the card checks the session token before starting and on every recognition event", async () => {
+  const src = await readFile("src/components/LyonEvidenceCard.tsx", "utf8");
+  const start = src.slice(src.indexOf("const startDictation"), src.indexOf("rec.start()"));
+  const afterAwait = start.slice(start.indexOf("await detectOnDeviceDictation"));
+  assert.match(afterAwait, /if \(!session\.isCurrent\(token\)\) return;/);
+  assert.ok(afterAwait.indexOf("isCurrent(token)") < afterAwait.indexOf("new ctor()"));
+  assert.match(start, /rec\.onresult = \(event\) => \{\s*if \(cancelledRef\.current \|\| !session\.isCurrent\(token\)\) return;/);
+  assert.match(src, /sessionRef\.current\.invalidate\(\);/); // on case change
+  assert.match(src, /return \(\) => \{\s*session\.invalidate\(\);/); // on unmount
 });

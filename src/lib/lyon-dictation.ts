@@ -8,6 +8,7 @@
 
 export const DICTATION_LANG = "fr-FR";
 
+
 export type DictationSupport =
   | "on_device"
   | "unsupported"
@@ -32,6 +33,27 @@ export interface SpeechRecognitionLike {
 }
 
 export type SpeechRecognitionCtor = (new () => SpeechRecognitionLike) & { available?: AvailabilityFn };
+
+/**
+ * Invalidation guard for one dictation attempt. Any case change, unmount or new attempt makes
+ * older tokens stale, so a slow availability check or a late result can never start the
+ * microphone afterwards or write into another case.
+ */
+export function createDictationSession() {
+  let current = 0;
+  return {
+    begin(): number {
+      current += 1;
+      return current;
+    },
+    invalidate(): void {
+      current += 1;
+    },
+    isCurrent(token: number): boolean {
+      return token === current;
+    },
+  };
+}
 
 /** Returns the on-device recognizer constructor only when French runs locally. */
 export async function detectOnDeviceDictation(
