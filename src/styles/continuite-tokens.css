@@ -1,36 +1,36 @@
-/* Brévane Continuité — Shared Design System Tokens
- * Warm paper, workshop green, crisp type.
- * No gradients, no glass, no glow, no texture under interactive controls.
+/* Brévane Continuité — Industrial French Field-Service Dossier Tokens
+ * Warm paper #f5f4eb, evergreen #185444, strong typographic contrast, restrained 1px rules.
+ * No gradients, no glass, no glow, no excessive rounding, no texture under controls.
  */
 
 :root {
   --paper: #f5f4eb;
-  --sheet: #fbfaf5;
-  --inset: #eceae0;
-  --hairline: #d6d3c4;
-  --hairline-strong: #bbb7a4;
+  --sheet: #fbfaf4;
+  --inset: #ebe9dc;
+  --hairline: #d4d1c2;
+  --hairline-strong: #9f9c8c;
 
-  --ink: #1a1d1a;
-  --ink-muted: #494f49;
-  --ink-subtle: #6b716a;
-  --ink-on-workshop: #fbfaf5;
+  --ink: #161917;
+  --ink-muted: #454b45;
+  --ink-subtle: #666c65;
+  --ink-on-workshop: #fbfaf4;
 
   --workshop: #185444;
-  --workshop-hover: #123f33;
-  --workshop-wash: #e5f0ec;
-  --workshop-border: #a7c9be;
+  --workshop-hover: #113e32;
+  --workshop-wash: #e6f0ec;
+  --workshop-border: #9bc0b4;
 
-  --caution-ink: #7a470d;
-  --caution-bg: #faf2e1;
-  --caution-border: #dec291;
+  --caution-ink: #704109;
+  --caution-bg: #f8f0dd;
+  --caution-border: #d7ba84;
 
-  --refusal-ink: #882a22;
-  --refusal-bg: #faece9;
-  --refusal-hover: #f5ded9;
-  --refusal-border: #e1b2aa;
+  --refusal-ink: #7f251e;
+  --refusal-bg: #f8e8e5;
+  --refusal-hover: #f2dad5;
+  --refusal-border: #dba8a0;
 
-  --radius-sheet: 12px;
-  --radius-control: 8px;
+  --radius-sheet: 4px;
+  --radius-control: 4px;
 }
 
 html,
@@ -46,6 +46,7 @@ body {
 
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,

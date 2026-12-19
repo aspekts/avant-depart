@@ -16,14 +16,17 @@ export function PaperSheet({
 }
 
 type ButtonTone = "primary" | "secondary" | "danger" | "quiet";
+type ButtonSize = "default" | "large";
 
 export function ActionButton({
   children,
   tone = "secondary",
+  size = "default",
   className = "",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
   tone?: ButtonTone;
+  size?: ButtonSize;
 }) {
   const styles: Record<ButtonTone, string> = {
     primary:
@@ -36,11 +39,16 @@ export function ActionButton({
       "border border-transparent bg-transparent text-[var(--ink-muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)]",
   };
 
+  const heights: Record<ButtonSize, string> = {
+    default: "min-h-[44px] px-3.5 py-2 text-sm",
+    large: "min-h-[56px] px-5 py-3 text-base",
+  };
+
   return (
     <button
       type={props.type ?? "button"}
       {...props}
-      className={`inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-control)] px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-60 ${styles[tone]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-wait aria-disabled:opacity-60 ${heights[size]} ${styles[tone]} ${className}`}
     >
       {children}
     </button>
@@ -70,9 +78,14 @@ export function StatusCallout({
   }[tone];
 
   return (
-    <div role={role} className={`rounded-[var(--radius-control)] border p-3.5 text-sm ${styles}`}>
+    <div
+      role={role}
+      className={`rounded-[var(--radius-control)] border p-4 text-sm ${styles}`}
+    >
       <p className="font-semibold">{title}</p>
-      {children ? <div className="mt-1 text-sm leading-relaxed opacity-95">{children}</div> : null}
+      {children ? (
+        <div className="mt-1 text-sm leading-relaxed opacity-95">{children}</div>
+      ) : null}
     </div>
   );
 }

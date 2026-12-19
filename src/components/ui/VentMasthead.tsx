@@ -2,63 +2,61 @@ import React from "react";
 
 interface VentMastheadProps {
   title: string;
-  subtitle: string;
-  rightSlot?: React.ReactNode;
+  subtitle?: string;
+  navSlot?: React.ReactNode;
 }
 
 /**
- * Single static dithered refrigeration vent motif strictly confined to the masthead.
- * Never placed under interactive controls. Uses currentColor from workshop green token.
+ * Industrial masthead with ONE static two-tone dithered refrigeration vent strip.
+ * Motif is strictly confined to the top decorative band, never under controls.
  */
-export function VentMasthead({ title, subtitle, rightSlot }: VentMastheadProps) {
+export function VentMasthead({ title, subtitle, navSlot }: VentMastheadProps) {
   return (
-    <header className="border-b border-[var(--hairline)] bg-[var(--sheet)]">
+    <header className="border-b border-[var(--hairline-strong)] bg-[var(--sheet)]">
+      {/* Static two-tone dithered vent motif (paper #f5f4eb + evergreen #185444) */}
       <div
         aria-hidden="true"
-        className="h-5 w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--paper)] text-[var(--workshop)]"
+        className="h-4 w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--paper)] text-[var(--workshop)]"
       >
         <svg
           className="h-full w-full"
           preserveAspectRatio="none"
-          viewBox="0 0 640 20"
+          viewBox="0 0 640 16"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
             <pattern
-              id="brevane-dither-vent"
-              width="32"
-              height="20"
+              id="brevane-dither-vent-v4"
+              width="28"
+              height="16"
               patternUnits="userSpaceOnUse"
             >
-              <rect x="2" y="4" width="24" height="3" fill="currentColor" opacity="0.22" />
-              <rect x="4" y="9" width="2" height="2" fill="currentColor" opacity="0.32" />
-              <rect x="10" y="9" width="2" height="2" fill="currentColor" opacity="0.22" />
-              <rect x="16" y="9" width="2" height="2" fill="currentColor" opacity="0.32" />
-              <rect x="22" y="9" width="2" height="2" fill="currentColor" opacity="0.22" />
-              <rect x="7" y="13" width="2" height="2" fill="currentColor" opacity="0.18" />
-              <rect x="13" y="13" width="2" height="2" fill="currentColor" opacity="0.14" />
-              <rect x="19" y="13" width="2" height="2" fill="currentColor" opacity="0.18" />
-              <rect x="25" y="13" width="2" height="2" fill="currentColor" opacity="0.14" />
+              <rect x="2" y="3" width="20" height="2" fill="currentColor" opacity="0.28" />
+              <rect x="4" y="7" width="2" height="2" fill="currentColor" opacity="0.26" />
+              <rect x="10" y="7" width="2" height="2" fill="currentColor" opacity="0.18" />
+              <rect x="16" y="7" width="2" height="2" fill="currentColor" opacity="0.26" />
+              <rect x="7" y="11" width="2" height="2" fill="currentColor" opacity="0.16" />
+              <rect x="13" y="11" width="2" height="2" fill="currentColor" opacity="0.12" />
+              <rect x="19" y="11" width="2" height="2" fill="currentColor" opacity="0.16" />
             </pattern>
           </defs>
-          <rect width="640" height="20" fill="url(#brevane-dither-vent)" />
+          <rect width="640" height="16" fill="url(#brevane-dither-vent-v4)" />
         </svg>
       </div>
 
-      <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[var(--workshop)]">
-            Brévane Continuité
-          </p>
-          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[var(--ink)] sm:text-2xl">
+          <p className="text-sm font-bold tracking-tight text-[var(--workshop)]">
             {title}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]">
-            {subtitle}
           </p>
+          {subtitle ? (
+            <p className="mt-0.5 text-xs text-[var(--ink-subtle)]">{subtitle}</p>
+          ) : null}
         </div>
-        {rightSlot ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{rightSlot}</div>
+        {navSlot ? (
+          <nav aria-label="Vues du dossier" className="flex flex-wrap items-center gap-1">
+            {navSlot}
+          </nav>
         ) : null}
       </div>
     </header>
