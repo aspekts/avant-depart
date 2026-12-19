@@ -21,6 +21,13 @@ import { ActionButton, StatusCallout } from "./ui/Primitives";
 
 type WorkspaceView = "tableau" | "terrain" | "client" | "promesses";
 
+const viewIcons: Record<WorkspaceView, string> = {
+  promesses: "M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12",
+  tableau: "M3 5h18v15H3zM3 10h18M8 3v4m8-4v4M8 15h3",
+  terrain: "M19 10c0 5.4-7 11-7 11S5 15.4 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  client: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+};
+
 interface ContinuiteApiResponse {
   storageMode: "neon_postgres" | "memory_sandbox";
   evidence: typeof continuiteEvidence;
@@ -256,12 +263,18 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
   return (
     <div className="workspace">
       <ClaspHeader locale={locale} onChange={switchLanguage} home={home}>
-          <nav aria-label={en ? "Views" : "Vues"}>
-            {tabs.map(([id, title]) => (
-              <button key={id} aria-current={view === id ? "page" : undefined}
-                onClick={() => navigate(id)}>{title}</button>
-            ))}
-          </nav>
+        <nav aria-label={en ? "Views" : "Vues"}>
+          {tabs.map(([id, title]) => (
+            <button key={id} aria-current={view === id ? "page" : undefined}
+              onClick={() => navigate(id)}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d={viewIcons[id]} />
+              </svg>
+              {title}
+            </button>
+          ))}
+        </nav>
       </ClaspHeader>
       <main ref={main} tabIndex={-1} className="frame" aria-label={tabs.find(([id]) => id === view)?.[1]}>
         {view === "promesses" ? (
@@ -322,7 +335,9 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
             <ProofRail state={data.state} evidence={data.evidence} locale={locale} busy={blocked}
               onAction={dispatchAction}
               actionShelf={
-                <DecisionPanel pose={decision.pose} owner={decision.owner} question={decision.question}
+                <DecisionPanel pose={decision.pose} question={decision.question}
+                  owner={decision.next === "terrain" ? (en ? "Technician" : "Technicienne") : decision.owner}
+                  technician={decision.next === "terrain" ? data.evidence.freeingReturn.techNom : undefined}
                   title={decision.pose === "confirmed" ? (en ? "Appointment confirmed" : "Rendez-vous confirmé")
                     : decision.pose === "incident" ? (en ? "Action required" : "Intervention requise")
                     : en ? "Next action" : "Prochaine action"}>

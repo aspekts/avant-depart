@@ -82,6 +82,12 @@ export function ClaspHeader({ locale, onChange, home, children }: {
         </div>
         {children}
         <LanguagePicker locale={locale} onChange={onChange} />
+        {home && (
+          <div className="demo-persona">
+            <span aria-hidden="true" className="person-mark">D</span>
+            {locale === "en" ? "Demo dispatcher" : "Planificateur démo"}
+          </div>
+        )}
       </div>
     </header>
   );

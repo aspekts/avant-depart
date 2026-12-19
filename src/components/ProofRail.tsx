@@ -181,14 +181,20 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
       <div className="decision-grid">
         <div className="schedule">
           <div className="schedule-title">
-            <h2>{reserved ? (isEn ? "Tuesday is booked" : "Mardi est réservé")
-              : offered ? (isEn ? "Tuesday is available" : "Mardi est proposé")
-              : withdrawn ? (isEn ? "Saturday stays booked" : "Samedi reste réservé")
-              : (isEn ? "Can we move Saturday’s visit to Tuesday?" : "Peut-on avancer le rendez-vous à mardi ?")}</h2>
+            <h2>{incident ? (isEn ? "Tuesday booked · Planning review needed" : "Mardi réservé · Incident à traiter")
+              : confirmed ? (isEn ? "Tuesday confirmed for Sushi Kumo" : "Mardi confirmé pour Sushi Kumo")
+              : offered ? (isEn ? "Tuesday offered to Sushi Kumo" : "Mardi proposé à Sushi Kumo")
+              : withdrawn ? (isEn ? "Offer withdrawn · Saturday stays booked" : "Offre retirée · Samedi maintenu")
+              : (isEn ? "Could Sushi Kumo move up to Tuesday?" : "Avancer la visite de Sushi Kumo à mardi ?")}</h2>
             {confirmed && <span data-testid="confirmed-delta" className="ink-stamp">
               {days} {isEn ? "days earlier" : "jours plus tôt"}
             </span>}
           </div>
+          {!released && !reserved && !offered && (
+            <p className="slot-blocker">{isEn
+              ? "Collectivia’s return visit blocks the earlier slot."
+              : "Le retour chez Collectivia bloque ce créneau."}</p>
+          )}
           <div className="slot-pair" aria-live="polite" aria-atomic="true">
             <Slot date={isEn ? "Tue 1 Dec" : "Mar. 1er déc."} time={freeingReturn.slotFr}
               name={reserved || offered ? "Sushi Kumo" : released ? (isEn ? "Open slot" : "Créneau libre") : "Collectivia"}

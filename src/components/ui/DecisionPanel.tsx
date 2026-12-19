@@ -7,7 +7,22 @@ export function Dispatcher({ pose }: { pose: Pose }) {
     width={512} height={512} loading="eager" />;
 }
 
-export function DecisionPanel({ pose, title, owner, question, children }: {
+function OwnerMark({ name }: { name?: string }) {
+  const parts = name?.trim().split(/\s+/) ?? [];
+  if (parts.length > 1) {
+    return <span aria-hidden="true" className="person-mark">{(parts[0][0] + parts[parts.length - 1][0]).toUpperCase()}</span>;
+  }
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 7 0 0 1 16 0" />
+    </svg>
+  );
+}
+
+export function DecisionPanel({ pose, title, owner, technician, question, children }: {
+  technician?: string;
   pose: Pose; title: string; owner: string; question: string; children: ReactNode;
 }) {
   return (
@@ -15,7 +30,10 @@ export function DecisionPanel({ pose, title, owner, question, children }: {
       <h2>{title}</h2>
       <Dispatcher pose={pose} />
       <div className="decision-copy" aria-live="polite" aria-atomic="true">
-        <p className="eyebrow">{owner}</p>
+        <p className="eyebrow action-owner">
+          <OwnerMark name={technician} />
+          <span>{technician && `${technician} · `}{owner}</span>
+        </p>
         <p>{question}</p>
       </div>
       <div className="decision-actions">{children}</div>

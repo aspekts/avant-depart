@@ -109,7 +109,9 @@ export function ScreenDPromesses({
         </ActionButton>
       </section>
 
-      <details className="lyon-review">
+      <details className="lyon-review" onToggle={event => {
+        if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
+      }}>
         <summary>
           <span>{isEn ? "Lyon · Review a field note" : "Lyon · Vérifier une note de terrain"}</span>
           <span>{isEn ? "Type or dictate in French · Read-only schedule"
