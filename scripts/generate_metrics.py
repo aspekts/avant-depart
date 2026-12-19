@@ -3,6 +3,7 @@
 Offline DuckDB metrics generator for Screen D « Promesses à rattraper ».
 Reads the raw organizer CSV exports (Paris and Lyon), computes every field
 validated by src/lib/metrics-adapter.ts, and writes public/metrics.json.
+Also writes public/lyon-candidates.json, the cases for the Lyon evidence reader.
 
 Definitions and caveats: docs/metrics.md.
 NEVER run CSV parsing at Next.js runtime and NEVER commit raw CSV exports.
@@ -30,6 +31,7 @@ SOURCES = {
     "planif": ("interventions/interventions_planifiees.csv", ","),
     "int_idf": ("interventions/interventions_idf.csv", ","),
     "int_lyon": ("interventions/interventions_lyon.csv", ";"),
+    "factures_lyon": ("finance/factures_lyon_ebp.csv", ";"),
     "pieces": ("interventions/pieces_utilisees.csv", ","),
     "contrats": ("contrats/contrats_maintenance.csv", ","),
     "parc": ("parc/parc_equipements.csv", ","),
@@ -38,6 +40,12 @@ SOURCES = {
 }
 
 LYON = "Vénissieux"
+SOURCE_REPO = "https://github.com/abhinxx/kaoly-hackathon-2026"
+LYON_NOTE_FR = (
+    "Aucun créneau validé à Lyon sur cet export : les bons EBP Lyon n'ont pas de lien "
+    "intervention_origine. Le champ piecesLogPresent indique, dossier par dossier, si le bon "
+    "retour figure dans pieces_utilisees.csv."
+)
 
 # Working-hours variant of the Premium rate: Mon-Fri 08:00-18:00, public holidays not excluded.
 WORK_START, WORK_END = time(8), time(18)
@@ -86,8 +94,45 @@ WHERE r.type = 'revisite'
 LYON_SQL = """
 CREATE TABLE lyon AS
 SELECT "N° bon" AS bon, "Matériel" AS materiel, "Etat" AS etat, "Résultat" AS resultat,
-       CAST(try_strptime("Date interv", ['%d/%m/%y', '%d/%m/%Y']) AS DATE) AS d
+       "Code client" AS client, "Type" AS type, "Observations" AS observations,
+       "Date interv" AS date_interv, "Saisi le" AS saisi_le,
+       CAST(try_strptime("Date interv", ['%d/%m/%y', '%d/%m/%Y']) AS DATE) AS d,
+       CAST(try_strptime("Saisi le", ['%d/%m/%y', '%d/%m/%Y']) AS DATE) AS d_saisie
 FROM int_lyon
+"""
+
+# Planned Lyon returns with a later resolved sheet for the same customer that mentions the
+# expected part. The machine is not compared: "Matériel" is often free text, so these are
+# candidates for review, not confirmed ghosts.
+LYON_CANDIDATES_SQL = """
+SELECT r.*, e.contrat_id,
+       o.bon AS o_bon, o.date_interv AS o_date, o.type AS o_type, o.materiel AS o_materiel,
+       o.resultat AS o_resultat, o.observations AS o_observations,
+       s.bon AS s_bon, s.date_interv AS s_date, s.type AS s_type, s.etat AS s_etat,
+       s.resultat AS s_resultat, s.materiel AS s_materiel, s.observations AS s_observations,
+       EXISTS (SELECT 1 FROM pieces p WHERE p.intervention_id = s.bon) AS pieces_log
+FROM planif r
+JOIN lyon o ON o.bon = r.intervention_origine
+JOIN lyon s ON s.client = r.client_ref AND s.d > o.d
+  AND starts_with(lower(s.resultat), 'resolu')
+  AND contains(upper(s.observations), upper(r.piece_attendue))
+LEFT JOIN parc e ON e.equipement_id = r.equipement_id
+WHERE r.type = 'revisite' AND r.agence = ?
+QUALIFY ROW_NUMBER() OVER (PARTITION BY r.planif_id ORDER BY s.d, s.bon) = 1
+ORDER BY r.date_prevue, r.creneau_prevu, r.planif_id
+"""
+
+# Re-keying delay = days from the visit to "Saisi le", over sheets that have been keyed.
+LYON_SHEETS_SQL = """
+SELECT COUNT(*) AS total,
+       quantile_disc(d_saisie - d, 0.5) AS rekey_median,
+       quantile_disc(d_saisie - d, 0.9) AS rekey_p90,
+       COUNT(*) FILTER (saisi_le IS NULL AND year(d) = 2026) AS unkeyed_2026,
+       COUNT(*) FILTER (NOT EXISTS (
+         SELECT 1 FROM factures_lyon f WHERE f."Réf. bon" = lyon.bon
+       )) AS without_invoice,
+       COUNT(*) FILTER (d IS NULL OR (saisi_le IS NOT NULL AND d_saisie IS NULL)) AS bad_dates
+FROM lyon
 """
 
 GHOST_SQL = """
@@ -178,8 +223,8 @@ def deliverable_plan_ids(rows: list, vans: list) -> list:
     return sorted(served)
 
 
-def fetch_dicts(con, sql: str) -> list:
-    result = con.execute(sql)
+def fetch_dicts(con, sql: str, params: list = ()) -> list:
+    result = con.execute(sql, list(params))
     cols = [d[0] for d in result.description]
     return [dict(zip(cols, row)) for row in result.fetchall()]
 
@@ -223,6 +268,68 @@ def status_reason(row: dict, jobs_for_lead: int) -> str:
     return " ".join(out)
 
 
+def lyon_case(row: dict, machines: list) -> dict:
+    """Same keys, nesting and order as `case` in src/data/lyon-evidence.json."""
+    labels = {m["equipement_id"]: m["label"] for m in machines}
+    return {
+        "planifId": row["planif_id"],
+        "agence": row["agence"],
+        "datePrevue": row["date_prevue"],
+        "creneauPrevu": row["creneau_prevu"],
+        "priorite": row["priorite"],
+        "clientRef": row["client_ref"],
+        "clientNom": row["client_nom"],
+        "contratId": row["contrat_id"],  # null when no contract covers the machine
+        "targetEquipmentId": row["equipement_id"],
+        "targetEquipmentLabel": labels.get(row["equipement_id"]),
+        "expectedPartSku": row["piece_attendue"],
+        "techId": row["technicien"],
+        "originSlipId": row["o_bon"],
+        "piecesLogPresent": row["pieces_log"],
+        "originSlip": {
+            "bonId": row["o_bon"],
+            "dateInterv": row["o_date"],
+            "type": row["o_type"],
+            "materiel": row["o_materiel"],
+            "resultat": row["o_resultat"],
+            "observations": row["o_observations"],
+        },
+        "candidateReturnSlip": {
+            "bonId": row["s_bon"],
+            "dateInterv": row["s_date"],
+            "type": row["s_type"],
+            "etat": row["s_etat"],
+            "resultat": row["s_resultat"],
+            "materiel": row["s_materiel"],
+            "observations": row["s_observations"],
+        },
+        "allowedEquipment": [
+            {"equipmentId": m["equipement_id"], "label": m["label"]} for m in machines
+        ],
+    }
+
+
+def validate_lyon(metrics: dict, cases: list) -> None:
+    if not (
+        len(cases) == metrics["lyon_ghost_candidates"] <= metrics["lyon_planned_returns_total"]
+        and metrics["lyon_ghost_no_parts_log"] <= metrics["lyon_ghost_candidates"]
+        and metrics["lyon_sheets_without_invoice"] <= metrics["lyon_sheets_total"]
+    ):
+        raise SystemExit("Lyon counts contradict each other")
+    if len({c["planifId"] for c in cases}) != len(cases):
+        raise SystemExit("duplicate planifId in Lyon candidates")
+    for case in cases:
+        if case["targetEquipmentId"] not in {m["equipmentId"] for m in case["allowedEquipment"]}:
+            raise SystemExit(f"{case['planifId']}: planned machine is not in the customer's parc")
+
+
+def write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
 def validate(metrics: dict) -> None:
     """Refuse to write a file the app would reject or that contradicts itself."""
     cases = metrics["cases"]
@@ -244,7 +351,7 @@ def validate(metrics: dict) -> None:
         raise SystemExit("premium_p1_4h_rate outside 0-1")
 
 
-def generate(data_dir: Path, out_path: Path) -> None:
+def generate(data_dir: Path, out_path: Path, lyon_out: Path) -> None:
     con = duckdb.connect(":memory:")
     for table, (rel, delim) in SOURCES.items():
         path = data_dir / rel
@@ -282,8 +389,22 @@ def generate(data_dir: Path, out_path: Path) -> None:
     deliverable = deliverable_plan_ids(rows, fetch_dicts(con, "SELECT * FROM vans"))
     leads = Counter((r["van_tech"], r["piece_attendue"]) for r in rows)
 
+    lyon_returns = con.execute(
+        "SELECT COUNT(*) FROM planif WHERE type = 'revisite' AND agence = ?", [LYON]
+    ).fetchone()[0]
+    sheets = fetch_dicts(con, LYON_SHEETS_SQL)[0]
+    if sheets["bad_dates"]:
+        raise SystemExit(f"{sheets['bad_dates']} Lyon sheets have an unreadable date")
+    lyon_cases = [
+        lyon_case(row, fetch_dicts(con, """
+            SELECT equipement_id, concat(type, ' ', marque, ' ', modele, ' (', localisation, ')') AS label
+            FROM parc WHERE client_ref = ? ORDER BY equipement_id""", [row["client_ref"]]))
+        for row in fetch_dicts(con, LYON_CANDIDATES_SQL, [LYON])
+    ]
+
+    now = datetime.now(timezone.utc)
     metrics = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": now.isoformat(timespec="seconds"),
         "premium_p1_4h_rate": within_4h / premium_count if premium_count else None,
         "premium_p1_4h_rate_basis": "calendar",
         "premium_p1_count": premium_count,
@@ -295,6 +416,15 @@ def generate(data_dir: Path, out_path: Path) -> None:
         "ghost_returns_total": ghost_strict,
         "ghost_returns_strict": ghost_strict,
         "ghost_returns_free": ghost_free,
+        # Lyon candidates need human review and are never added to the ghost returns above.
+        "lyon_planned_returns_total": lyon_returns,
+        "lyon_ghost_candidates": len(lyon_cases),
+        "lyon_ghost_no_parts_log": sum(not c["piecesLogPresent"] for c in lyon_cases),
+        "lyon_rekey_median_days": sheets["rekey_median"],
+        "lyon_rekey_p90_days": sheets["rekey_p90"],
+        "lyon_unkeyed_2026": sheets["unkeyed_2026"],
+        "lyon_sheets_without_invoice": sheets["without_invoice"],
+        "lyon_sheets_total": sheets["total"],
         "cases": [
             {
                 "plan_id": r["planif_id"],
@@ -310,11 +440,18 @@ def generate(data_dir: Path, out_path: Path) -> None:
         ],
     }
     validate(metrics)
+    validate_lyon(metrics, lyon_cases)
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(metrics, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    write_json(out_path, metrics)
+    write_json(
+        lyon_out,
+        {
+            "verifiedFrom": SOURCE_REPO,
+            "verifiedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "agencyNoteFr": LYON_NOTE_FR,
+            "cases": lyon_cases,
+        },
+    )
 
     for key, value in metrics.items():
         if key != "cases":
@@ -332,6 +469,8 @@ def generate(data_dir: Path, out_path: Path) -> None:
                 f"without them {ok - before_request}/{plausible} = {(ok - before_request) / plausible:.1%}"
             )
     print(f"Wrote {len(rows)} cases to {out_path}")
+    print(f"Lyon candidates: {', '.join(c['planifId'] for c in lyon_cases)}")
+    print(f"Wrote {len(lyon_cases)} Lyon candidates to {lyon_out}")
 
 
 if __name__ == "__main__":
@@ -339,5 +478,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", required=True, type=Path)
     parser.add_argument("--out", default=Path("public/metrics.json"), type=Path)
+    parser.add_argument("--lyon-out", default=Path("public/lyon-candidates.json"), type=Path)
     args = parser.parse_args()
-    generate(args.data_dir, args.out)
+    generate(args.data_dir, args.out, args.lyon_out)

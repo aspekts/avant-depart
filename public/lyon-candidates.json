@@ -1,0 +1,697 @@
+{
+  "verifiedFrom": "https://github.com/abhinxx/kaoly-hackathon-2026",
+  "verifiedAt": "2026-12-19T13:18:37Z",
+  "agencyNoteFr": "Aucun créneau validé à Lyon sur cet export : les bons EBP Lyon n'ont pas de lien intervention_origine. Le champ piecesLogPresent indique, dossier par dossier, si le bon retour figure dans pieces_utilisees.csv.",
+  "cases": [
+    {
+      "planifId": "PLAN-2026-0081",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-01",
+      "creneauPrevu": "08:00-10:00",
+      "priorite": "P1",
+      "clientRef": "411LY0450",
+      "clientNom": "Bar de la Mairie Bis 63",
+      "contratId": null,
+      "targetEquipmentId": "EQ-249616",
+      "targetEquipmentLabel": "Armoire réfrigérée Kalda KAL-AR417 (cave)",
+      "expectedPartSku": "FLUID-UNI-170",
+      "techId": "E104",
+      "originSlipId": "LY26-5556",
+      "piecesLogPresent": true,
+      "originSlip": {
+        "bonId": "LY26-5556",
+        "dateInterv": "23/11/26",
+        "type": "DEP",
+        "materiel": "le frigo cave",
+        "resultat": "piece a commander",
+        "observations": "pas la piece (FLUID-UNI-170) dans le kit, a commander. température trop haute / alarme"
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5557",
+        "dateInterv": "25/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "le frigo cave",
+        "observations": "temperature trop haute / alarme -> recharge fluide frigorigene (kg) defectueux. Remplacement FLUID-UNI-170. T° ok apres 40 min."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-249593",
+          "label": "Hotte d'extraction Inoxa INO-HD153 (cour)"
+        },
+        {
+          "equipmentId": "EQ-249598",
+          "label": "Armoire réfrigérée Frigonord FRI-AR735 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-249607",
+          "label": "Vitrine réfrigérée Frigonord FRI-VR373 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-249616",
+          "label": "Armoire réfrigérée Kalda KAL-AR417 (cave)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0010",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-01",
+      "creneauPrevu": "13:30-15:30",
+      "priorite": "P1",
+      "clientRef": "411LY1184",
+      "clientNom": "La du Port Bis 20",
+      "contratId": "CT-LY-1275",
+      "targetEquipmentId": "EQ-263288",
+      "targetEquipmentLabel": "Four mixte Inoxa INO-FM974 (cuisine)",
+      "expectedPartSku": "REGUL-INO-100",
+      "techId": "E093",
+      "originSlipId": "LY26-5609",
+      "piecesLogPresent": false,
+      "originSlip": {
+        "bonId": "LY26-5609",
+        "dateInterv": "24/11/26",
+        "type": "DEP",
+        "materiel": "le four cuisine",
+        "resultat": "piece a commander",
+        "observations": "pas la piece (REGUL-INO-100) dans le kit, a commander. ne demarre plus"
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5610",
+        "dateInterv": "27/11/26",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-263288",
+        "observations": "Diag : regulateur electronique / carte de commande HS. Change (REGUL-INO-100). RAS."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-263288",
+          "label": "Four mixte Inoxa INO-FM974 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-263295",
+          "label": "Machine à glaçons Glacéo GLA-MÀ502 (cour)"
+        },
+        {
+          "equipmentId": "EQ-263296",
+          "label": "Chambre froide négative Frigonord FRI-CF712 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-263305",
+          "label": "Saladette / table réfrigérée Kalda KAL-S/619 (cave)"
+        },
+        {
+          "equipmentId": "EQ-293518",
+          "label": "Saladette / table réfrigérée Polarys POL-S/308 (cave)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0012",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-01",
+      "creneauPrevu": "13:30-15:30",
+      "priorite": "P2",
+      "clientRef": "411LY0702",
+      "clientNom": "Grand Hôtel des Voyageurs Sud 49",
+      "contratId": null,
+      "targetEquipmentId": "EQ-254378",
+      "targetEquipmentLabel": "Machine à glaçons Frigonord FRI-MÀ606 (arrière-boutique)",
+      "expectedPartSku": "POMPE-FRI-128",
+      "techId": "E097",
+      "originSlipId": "LY26-5559",
+      "piecesLogPresent": false,
+      "originSlip": {
+        "bonId": "LY26-5559",
+        "dateInterv": "23/11/26",
+        "type": "DEP",
+        "materiel": "EQ-254378",
+        "resultat": "piece a commander",
+        "observations": "pas la piece (POMPE-FRI-128) dans le kit, a commander. glaçons mal formes / eau"
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5560",
+        "dateInterv": "26/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "la machine a glace arrière-boutique",
+        "observations": "Constat : glaçons mal formés / eau. pompe de vidange HS, remplacé (POMPE-FRI-128). Essais OK."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-254361",
+          "label": "Machine à glaçons Polarys POL-MÀ535 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-254367",
+          "label": "Lave-vaisselle à capot Thermaline THE-LÀ302 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-254376",
+          "label": "Saladette / table réfrigérée Inoxa INO-S/448 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-254378",
+          "label": "Machine à glaçons Frigonord FRI-MÀ606 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-254391",
+          "label": "Hotte d'extraction Kalda KAL-HD790 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-254392",
+          "label": "Armoire réfrigérée Polarys POL-AR240 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-254401",
+          "label": "Chambre froide positive Kalda KAL-CF554 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-254406",
+          "label": "Cellule de refroidissement Glacéo GLA-CD974 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-254413",
+          "label": "Hotte d'extraction Thermaline THE-HD215 (comptoir)"
+        },
+        {
+          "equipmentId": "EQ-254425",
+          "label": "Chambre froide négative Frigonord FRI-CF200 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-254428",
+          "label": "Armoire réfrigérée Frigonord FRI-AR397 (cave)"
+        },
+        {
+          "equipmentId": "EQ-254436",
+          "label": "Lave-vaisselle à capot Thermaline THE-LÀ881 (cour)"
+        },
+        {
+          "equipmentId": "EQ-254441",
+          "label": "Cellule de refroidissement Kalda KAL-CD461 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-254449",
+          "label": "Groupe de condensation Glacéo GLA-GD917 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-254461",
+          "label": "Groupe de condensation Glacéo GLA-GD656 (salle)"
+        },
+        {
+          "equipmentId": "EQ-254462",
+          "label": "Chambre froide négative Polarys POL-CF834 (sous-sol)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0087",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-01",
+      "creneauPrevu": "13:30-15:30",
+      "priorite": "P1",
+      "clientRef": "411LY1092",
+      "clientNom": "Maison Fine Bouche Centre 27",
+      "contratId": "CT-LY-1260",
+      "targetEquipmentId": "EQ-261728",
+      "targetEquipmentLabel": "Cellule de refroidissement Inoxa INO-CD325 (toit (groupe))",
+      "expectedPartSku": "COMP-INO-100",
+      "techId": "E104",
+      "originSlipId": "LY26-5535",
+      "piecesLogPresent": true,
+      "originSlip": {
+        "bonId": "LY26-5535",
+        "dateInterv": "20/11/26",
+        "type": "DEP",
+        "materiel": "EQ-261728",
+        "resultat": "piece a commander",
+        "observations": "DIAG COMPRESSEUR HERMÉTIQUE HS (COMP-INO-100). PAS EN STOCK CAMION. CLIENT PRÉVENU, CDER PIÈCE."
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5536",
+        "dateInterv": "23/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-261728",
+        "observations": "compresseur hermétique remplacé réf COMP-INO-100, remise en route, contrôle OK"
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-261712",
+          "label": "Groupe de condensation Polarys POL-GD268 (cour)"
+        },
+        {
+          "equipmentId": "EQ-261718",
+          "label": "Hotte d'extraction Inoxa INO-HD206 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-261726",
+          "label": "Machine à glaçons Inoxa INO-MÀ293 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-261728",
+          "label": "Cellule de refroidissement Inoxa INO-CD325 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-261737",
+          "label": "Hotte d'extraction Vulcane VUL-HD817 (cave)"
+        },
+        {
+          "equipmentId": "EQ-261745",
+          "label": "Armoire réfrigérée Kalda KAL-AR395 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-261751",
+          "label": "Four mixte Vulcane VUL-FM299 (réserve)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0019",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-03",
+      "creneauPrevu": "08:00-10:00",
+      "priorite": "P3",
+      "clientRef": "411LY0522",
+      "clientNom": "Le des Halles Bis 76",
+      "contratId": "CT-LY-1195",
+      "targetEquipmentId": "EQ-250904",
+      "targetEquipmentLabel": "Hotte d'extraction Kalda KAL-HD945 (arrière-boutique)",
+      "expectedPartSku": "MOTEX-KAL-100",
+      "techId": "E096",
+      "originSlipId": "LY26-5436",
+      "piecesLogPresent": false,
+      "originSlip": {
+        "bonId": "LY26-5436",
+        "dateInterv": "23/11/2026",
+        "type": "DEP",
+        "materiel": "l'extraction arrière-boutique",
+        "resultat": "piece a commander",
+        "observations": "Diag moteur d'extraction HS (MOTEX-KAL-100). Pas en stock camion. Client prévenu, cder pièce."
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5437",
+        "dateInterv": "30/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "la hotte arrière-boutique",
+        "observations": "moteur d'extraction remplace ref MOTEX-KAL-100, remise en route, contrôle OK"
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-250904",
+          "label": "Hotte d'extraction Kalda KAL-HD945 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-250907",
+          "label": "Groupe de condensation Inoxa INO-GD113 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-250915",
+          "label": "Chambre froide positive Inoxa INO-CF770 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-250923",
+          "label": "Chambre froide négative Frigonord FRI-CF708 (cour)"
+        },
+        {
+          "equipmentId": "EQ-250928",
+          "label": "Four mixte Kalda KAL-FM238 (cour)"
+        },
+        {
+          "equipmentId": "EQ-250939",
+          "label": "Groupe de condensation Glacéo GLA-GD183 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-250944",
+          "label": "Hotte d'extraction Inoxa INO-HD322 (cave)"
+        },
+        {
+          "equipmentId": "EQ-250952",
+          "label": "Vitrine réfrigérée Kalda KAL-VR654 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-291552",
+          "label": "Machine à glaçons Polarys POL-MÀ811 (cuisine)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0006",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-04",
+      "creneauPrevu": "08:00-10:00",
+      "priorite": "P1",
+      "clientRef": "411LY1068",
+      "clientNom": "Au Fournil Doré II 55",
+      "contratId": "CT-LY-1257",
+      "targetEquipmentId": "EQ-261322",
+      "targetEquipmentLabel": "Vitrine réfrigérée Kalda KAL-VR815 (cour)",
+      "expectedPartSku": "FLUID-UNI-149",
+      "techId": "E093",
+      "originSlipId": "LY26-5515",
+      "piecesLogPresent": false,
+      "originSlip": {
+        "bonId": "LY26-5515",
+        "dateInterv": "19/11/2026",
+        "type": "DEP",
+        "materiel": "la vitrine réfrigérée cour",
+        "resultat": "piece a commander",
+        "observations": "pas la piece (FLUID-UNI-149) dans le kit, a commander. ne refroidit plus"
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5516",
+        "dateInterv": "23/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-261322",
+        "observations": "Diag : recharge fluide frigorigène (kg) HS. Changé (FLUID-UNI-149). RAS."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-261321",
+          "label": "Chambre froide positive Inoxa INO-CF666 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-261322",
+          "label": "Vitrine réfrigérée Kalda KAL-VR815 (cour)"
+        },
+        {
+          "equipmentId": "EQ-261334",
+          "label": "Vitrine réfrigérée Inoxa INO-VR625 (cave)"
+        },
+        {
+          "equipmentId": "EQ-261337",
+          "label": "Chambre froide négative Glacéo GLA-CF829 (cave)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0093",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-04",
+      "creneauPrevu": "13:30-15:30",
+      "priorite": "P2",
+      "clientRef": "411LY0376",
+      "clientNom": "Marché Fraîcheur II 65",
+      "contratId": "CT-LY-1183",
+      "targetEquipmentId": "EQ-248244",
+      "targetEquipmentLabel": "Vitrine réfrigérée Inoxa INO-VR179 (salle)",
+      "expectedPartSku": "REGUL-INO-100",
+      "techId": "E100",
+      "originSlipId": "LY26-5633",
+      "piecesLogPresent": true,
+      "originSlip": {
+        "bonId": "LY26-5633",
+        "dateInterv": "27/11/2026",
+        "type": "DEP",
+        "materiel": "EQ-248244",
+        "resultat": "piece a commander",
+        "observations": "ne demarre plus. Besoin regulateur electronique / carte de commande REGUL-INO-100, non dispo. Mise en securite, revisite."
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5634",
+        "dateInterv": "30/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-248244",
+        "observations": "CONSTAT : NE DEMARRE PLUS. REGULATEUR ELECTRONIQUE / CARTE DE COMMANDE HS, REMPLACE (REGUL-INO-100). ESSAIS OK."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-248217",
+          "label": "Chambre froide négative Frigonord FRI-CF438 (cave)"
+        },
+        {
+          "equipmentId": "EQ-248222",
+          "label": "Chambre froide positive Inoxa INO-CF443 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-248225",
+          "label": "Hotte d'extraction Inoxa INO-HD273 (salle)"
+        },
+        {
+          "equipmentId": "EQ-248236",
+          "label": "Vitrine réfrigérée Kalda KAL-VR480 (salle)"
+        },
+        {
+          "equipmentId": "EQ-248244",
+          "label": "Vitrine réfrigérée Inoxa INO-VR179 (salle)"
+        },
+        {
+          "equipmentId": "EQ-248248",
+          "label": "Chambre froide positive Polarys POL-CF268 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-299245",
+          "label": "Chambre froide positive Polarys POL-CF321 (comptoir)"
+        },
+        {
+          "equipmentId": "EQ-299253",
+          "label": "Chambre froide positive Polarys POL-CF430 (cour)"
+        },
+        {
+          "equipmentId": "EQ-299259",
+          "label": "Chambre froide positive Kalda KAL-CF164 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-299262",
+          "label": "Chambre froide positive Kalda KAL-CF515 (sous-sol)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0001",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-04",
+      "creneauPrevu": "15:30-17:30",
+      "priorite": "P2",
+      "clientRef": "411LY2090",
+      "clientNom": "Self Lycée Jean Moulin Sud 20",
+      "contratId": "CT-LY-1398",
+      "targetEquipmentId": "EQ-279388",
+      "targetEquipmentLabel": "Machine à glaçons Kalda KAL-MÀ767 (toit (groupe))",
+      "expectedPartSku": "REGUL-KAL-100",
+      "techId": "E101",
+      "originSlipId": "LY26-5539",
+      "piecesLogPresent": true,
+      "originSlip": {
+        "bonId": "LY26-5539",
+        "dateInterv": "20/11/26",
+        "type": "DEP",
+        "materiel": "EQ-279388",
+        "resultat": "piece a commander",
+        "observations": "Diag régulateur électronique / carte de commande HS (REGUL-KAL-100). Pas en stock camion. Client prévenu, cder pièce."
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5540",
+        "dateInterv": "23/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-279388",
+        "observations": "régulateur électronique / carte de commande remplacé réf REGUL-KAL-100, remise en route, contrôle OK"
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-279369",
+          "label": "Lave-vaisselle à capot Inoxa INO-LÀ147 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-279379",
+          "label": "Hotte d'extraction Kalda KAL-HD485 (salle)"
+        },
+        {
+          "equipmentId": "EQ-279388",
+          "label": "Machine à glaçons Kalda KAL-MÀ767 (toit (groupe))"
+        },
+        {
+          "equipmentId": "EQ-279395",
+          "label": "Machine à glaçons Polarys POL-MÀ942 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-279396",
+          "label": "Vitrine réfrigérée Frigonord FRI-VR505 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-279403",
+          "label": "Chambre froide négative Frigonord FRI-CF716 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-279413",
+          "label": "Cellule de refroidissement Polarys POL-CD237 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-279422",
+          "label": "Chambre froide positive Inoxa INO-CF466 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-279430",
+          "label": "Cellule de refroidissement Inoxa INO-CD130 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-279433",
+          "label": "Hotte d'extraction Inoxa INO-HD145 (salle)"
+        },
+        {
+          "equipmentId": "EQ-279438",
+          "label": "Lave-vaisselle à capot Thermaline THE-LÀ951 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-279448",
+          "label": "Lave-vaisselle à capot Thermaline THE-LÀ663 (cuisine)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0031",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-04",
+      "creneauPrevu": "15:30-17:30",
+      "priorite": "P2",
+      "clientRef": "411LY1704",
+      "clientNom": "Maison Morel Nord 54",
+      "contratId": null,
+      "targetEquipmentId": "EQ-272478",
+      "targetEquipmentLabel": "Chambre froide positive Kalda KAL-CF753 (laboratoire)",
+      "expectedPartSku": "REGUL-KAL-100",
+      "techId": "E099",
+      "originSlipId": "LY26-5545",
+      "piecesLogPresent": false,
+      "originSlip": {
+        "bonId": "LY26-5545",
+        "dateInterv": "23/11/2026",
+        "type": "DEP",
+        "materiel": "EQ-272478",
+        "resultat": "piece a commander",
+        "observations": "Diag regulateur electronique / carte de commande HS (REGUL-KAL-100). Pas en stock camion. Client prevenu, cder piece."
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5546",
+        "dateInterv": "26/11/2026",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-272478",
+        "observations": "Diag : regulateur electronique / carte de commande HS. Change (REGUL-KAL-100). RAS."
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-272478",
+          "label": "Chambre froide positive Kalda KAL-CF753 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-272486",
+          "label": "Armoire réfrigérée Inoxa INO-AR593 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-272490",
+          "label": "Groupe de condensation Frigonord FRI-GD596 (arrière-boutique)"
+        },
+        {
+          "equipmentId": "EQ-272500",
+          "label": "Lave-vaisselle à capot Kalda KAL-LÀ821 (cour)"
+        },
+        {
+          "equipmentId": "EQ-272501",
+          "label": "Four mixte Vulcane VUL-FM910 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-272508",
+          "label": "Vitrine réfrigérée Inoxa INO-VR794 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-272515",
+          "label": "Vitrine réfrigérée Polarys POL-VR182 (sous-sol)"
+        },
+        {
+          "equipmentId": "EQ-272526",
+          "label": "Chambre froide négative Kalda KAL-CF893 (cour)"
+        },
+        {
+          "equipmentId": "EQ-272530",
+          "label": "Chambre froide négative Glacéo GLA-CF917 (réserve)"
+        }
+      ]
+    },
+    {
+      "planifId": "PLAN-2026-0038",
+      "agence": "Vénissieux",
+      "datePrevue": "2026-12-05",
+      "creneauPrevu": "15:30-17:30",
+      "priorite": "P2",
+      "clientRef": "411LY0344",
+      "clientNom": "Laboratoire Fine Bouche II 35",
+      "contratId": null,
+      "targetEquipmentId": "EQ-247654",
+      "targetEquipmentLabel": "Four mixte Kalda KAL-FM185 (cave)",
+      "expectedPartSku": "GENVA-KAL-100",
+      "techId": "E106",
+      "originSlipId": "LY26-5573",
+      "piecesLogPresent": true,
+      "originSlip": {
+        "bonId": "LY26-5573",
+        "dateInterv": "23/11/2026",
+        "type": "DEP",
+        "materiel": "EQ-247654",
+        "resultat": "piece a commander",
+        "observations": "pas la piece (GENVA-KAL-100) dans le kit, a commander. bruit / vibration"
+      },
+      "candidateReturnSlip": {
+        "bonId": "LY26-5574",
+        "dateInterv": "25/11/26",
+        "type": "RETOUR",
+        "etat": "TERMINEE",
+        "resultat": "resolu",
+        "materiel": "EQ-247654",
+        "observations": "générateur de vapeur / résistance four remplacé réf GENVA-KAL-100, remise en route, contrôle OK"
+      },
+      "allowedEquipment": [
+        {
+          "equipmentId": "EQ-247654",
+          "label": "Four mixte Kalda KAL-FM185 (cave)"
+        },
+        {
+          "equipmentId": "EQ-247658",
+          "label": "Chambre froide négative Inoxa INO-CF101 (cour)"
+        },
+        {
+          "equipmentId": "EQ-247670",
+          "label": "Cellule de refroidissement Frigonord FRI-CD859 (cuisine)"
+        },
+        {
+          "equipmentId": "EQ-247676",
+          "label": "Vitrine réfrigérée Polarys POL-VR654 (comptoir)"
+        },
+        {
+          "equipmentId": "EQ-247681",
+          "label": "Lave-vaisselle à capot Kalda KAL-LÀ961 (laboratoire)"
+        },
+        {
+          "equipmentId": "EQ-247689",
+          "label": "Lave-vaisselle à capot Thermaline THE-LÀ420 (réserve)"
+        },
+        {
+          "equipmentId": "EQ-247698",
+          "label": "Chambre froide positive Glacéo GLA-CF612 (cave)"
+        },
+        {
+          "equipmentId": "EQ-247703",
+          "label": "Armoire réfrigérée Frigonord FRI-AR982 (salle)"
+        },
+        {
+          "equipmentId": "EQ-247710",
+          "label": "Chambre froide négative Polarys POL-CF762 (cave)"
+        }
+      ]
+    }
+  ]
+}
