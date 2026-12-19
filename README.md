@@ -2,7 +2,7 @@
 
 **Builders:** Marcus Kamuntu ([@aspekts](https://github.com/aspekts)) · Pedro Fernandes ([@PedroMarkFernandes](https://github.com/PedroMarkFernandes))
 **Live app (no login, 1-click):** https://tryclasp.vercel.app
-**Demo (pitch deck):** [docs/pitch/Clasp.pdf](docs/pitch/Clasp.pdf) · [editable .pptx](docs/pitch/Clasp.pptx)
+**Pitch deck:** [present it online](https://clasp-pitch-deck.vercel.app) (arrow keys to move, N for speaker notes) · [PDF](docs/pitch/Clasp.pdf) · [.pptx with speaker notes](docs/pitch/Clasp.pptx)
 **AI workflow chart:** below · full version in [AI-WORKFLOW.md](AI-WORKFLOW.md) · [Case study](docs/CASE_STUDY.md) · [Offer](docs/OFFER.md)
 
 *Clasp: keeping return-visit promises, built and demoed on Brévane, the fictional sandbox company. The repo name keeps the earlier project name, Avant Départ.*
