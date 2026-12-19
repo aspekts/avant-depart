@@ -35,7 +35,7 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
             {workspace}
           </nav>
           <h1>{en ? "Review a field note" : "Vérifier une note de terrain"}</h1>
-          <LyonReader locale={locale} />
+          <LyonReader locale={locale} layout="route" />
           <aside className="landing-next" aria-labelledby="landing-next-title">
             <h2 id="landing-next-title">{en ? "Next · A separate Paris case" : "Étape suivante · Un autre dossier, à Paris"}</h2>
             <p>{en
