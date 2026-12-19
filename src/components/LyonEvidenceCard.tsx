@@ -19,6 +19,7 @@ import {
 } from "@/lib/lyon-dictation";
 import { isSelectedCaseReady, setDraftFor, type LyonLoadState } from "@/lib/lyon-case-selection";
 import { ActionButton } from "./ui/Primitives";
+import { translateSlipField } from "@/lib/lyon-slip-translations";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
@@ -311,6 +312,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     );
   }
 
+  const enObservations = translateSlipField(c.planifId, "returnObservations", c.candidateReturnSlip.observations);
+  const enOriginMateriel = translateSlipField(c.planifId, "originMateriel", c.originSlip.materiel);
+
   return (
     <section
       aria-label={isEn ? "Lyon review" : "Revue Lyon"}
@@ -365,10 +369,22 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           <p className="text-sm text-[var(--ink-muted)]">
             {c.targetEquipmentLabel ?? (isEn ? "Scheduled visit" : "Visite prévue")}
           </p>
+          {isEn && enObservations ? (
+            <p className="mt-2 text-xs font-semibold text-[var(--ink-muted)]">Original slip · French, verbatim</p>
+          ) : null}
           <blockquote lang="fr" className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-sm leading-relaxed text-[var(--ink)]">
             Matériel : {c.candidateReturnSlip.materiel ?? "—"}
             <br />« {c.candidateReturnSlip.observations} »
           </blockquote>
+          {isEn && enObservations ? (
+            <div lang="en" className="mt-2 border-l-2 border-[var(--hairline-strong)] px-3 py-1 text-sm leading-relaxed text-[var(--ink)]">
+              <p className="text-xs font-semibold text-[var(--ink-muted)]">English translation · for reading only, the AI and checks use the French original</p>
+              <p className="mt-1">
+                Equipment: {translateSlipField(c.planifId, "returnMateriel", c.candidateReturnSlip.materiel) ?? c.candidateReturnSlip.materiel ?? "—"}
+                <br />“{enObservations}”
+              </p>
+            </div>
+          ) : null}
           <p className="mt-1 text-xs text-[var(--ink-muted)]">
             {c.piecesLogPresent
               ? isEn ? "Slip found in the parts log" : "Bon présent dans le journal des pièces"
@@ -527,7 +543,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[var(--ink-subtle)]">
                 {isEn
-                  ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"). Lyon EBP has no origin-link column.`
+                  ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"${enOriginMateriel ? `, English translation: "${enOriginMateriel}"` : ""}). Lyon EBP has no origin-link column.`
                   : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel ?? "—"} »). Pas de colonne intervention_origine dans EBP Lyon.`}
               </p>
               <p className="mt-1 text-sm leading-relaxed text-[var(--ink-subtle)]">
