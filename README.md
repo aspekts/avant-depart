@@ -64,6 +64,10 @@ npm run build
 Apply `db/schema.sql` to your Neon Postgres database before enabling multi-device persistence:
 
 ```bash
+# Using the server-only @neondatabase/serverless migration script (reads DATABASE_URL from env or .env.local):
+npm run db:migrate
+
+# Or via psql:
 psql "$DATABASE_URL" -f db/schema.sql
 ```
 

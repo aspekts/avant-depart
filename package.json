@@ -7,9 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "db:migrate": "node --import tsx scripts/migrate.ts",
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
     "@neondatabase/serverless": "^1.0.0",
     "next": "^15.3.0",
     "react": "^19.1.0",
