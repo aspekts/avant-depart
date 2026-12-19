@@ -41,3 +41,14 @@
 @media (max-width: 760px) {
   .slot-caption { font-size: 14px; margin-bottom: 4px; }
 }
+
+/* Tableau sources: labelled rows (Visite / Réparation / Stock camion…) instead of raw
+   strings. Only record identifiers use the ID typeface. */
+.evidence-rows { display: grid; gap: 4px; margin-top: 8px; color: var(--ink-muted); line-height: 1.45; }
+.evidence-rows > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; }
+.evidence-rows dt { color: var(--ink-subtle); font-weight: 550; }
+.evidence-rows dd { margin: 0; overflow-wrap: anywhere; }
+.evidence-id { font-family: var(--font-mono); font-size: .95em; color: var(--ink); }
+@media (max-width: 420px) {
+  .evidence-rows > div { grid-template-columns: 6.25rem minmax(0, 1fr); gap: 8px; }
+}

@@ -22,8 +22,13 @@ interface GateModel {
   label: string;
   state: SegmentState;
   statusWord: string;
-  sourceLines: string[];
+  sourceRows: Array<{ label: string; value: ReactNode }>;
   disruptions: Array<{ label: string; action: ContinuiteAction }>;
+}
+
+/** Record identifiers (PLAN-…, INT-…, E0xx, part refs) use the ID typeface; prose does not. */
+function Id({ children }: { children: ReactNode }) {
+  return <code className="evidence-id">{children}</code>;
 }
 
 function buildGates(
@@ -98,11 +103,11 @@ function buildGates(
       label: isEn ? "Collectivia return" : "Retour chez Collectivia",
       state: g1,
       statusWord: g1Word,
-      sourceLines: [
-        `${evidence.freeingReturn.planifId} · Collectivia Paris-15e (${evidence.freeingReturn.equipementId})`,
-        `Technicienne : Émilie Breton (${evidence.freeingReturn.techId})`,
-        `Réparation antérieure : ${evidence.freeingReturn.resolvedId} (${evidence.freeingReturn.resolvedDate}, ${evidence.freeingReturn.resolvedTechId}, ${evidence.freeingReturn.expectedPartRef})`,
-        evidence.freeingReturn.resolvedNoteFr,
+      sourceRows: [
+        { label: isEn ? "Visit" : "Visite", value: <><Id>{evidence.freeingReturn.planifId}</Id> · Collectivia Paris-15e (<Id>{evidence.freeingReturn.equipementId}</Id>)</> },
+        { label: isEn ? "Technician" : "Technicienne", value: <>Émilie Breton (<Id>{evidence.freeingReturn.techId}</Id>)</> },
+        { label: isEn ? "Repair" : "Réparation", value: <><Id>{evidence.freeingReturn.resolvedId}</Id> · {evidence.freeingReturn.resolvedDate} · <Id>{evidence.freeingReturn.resolvedTechId}</Id> · <Id>{evidence.freeingReturn.expectedPartRef}</Id></> },
+        { label: isEn ? "Note (FR)" : "Note", value: evidence.freeingReturn.resolvedNoteFr },
       ],
       disruptions: [
         {
@@ -116,9 +121,10 @@ function buildGates(
       label: isEn ? "Part in the van" : "Pièce dans le véhicule",
       state: g2,
       statusWord: g2Word,
-      sourceLines: [
-        `${evidence.target.partRef} — ${evidence.target.partLibelle}`,
-        `Stock camion (${evidence.freeingReturn.techId}) : ${evidence.freeingReturn.vanStockDeclaredQty} (nov.) · Dépôts : ${evidence.target.warehouseGennevilliersQty}/${evidence.target.warehouseVenissieuxQty}`,
+      sourceRows: [
+        { label: isEn ? "Part" : "Pièce", value: <><Id>{evidence.target.partRef}</Id> — {evidence.target.partLibelle}</> },
+        { label: isEn ? "Van stock" : "Stock camion", value: <>{evidence.freeingReturn.vanStockDeclaredQty} ({isEn ? "Nov." : "nov."}) · <Id>{evidence.freeingReturn.techId}</Id></> },
+        { label: isEn ? "Depots" : "Dépôts", value: `Gennevilliers ${evidence.target.warehouseGennevilliersQty} · Vénissieux ${evidence.target.warehouseVenissieuxQty}` },
       ],
       disruptions: [
         {
@@ -132,10 +138,10 @@ function buildGates(
       label: isEn ? "Route + access" : "Trajet + accès",
       state: g3,
       statusWord: g3Word,
-      sourceLines: [
-        `${evidence.target.clientNom}, ${evidence.target.adresse} (${evidence.target.contactNom})`,
-        `Contrat ${evidence.target.contratId} · Dossier ${evidence.target.planifId} / ${evidence.target.equipementId}`,
-        `Garde-fou : ${evidence.collisionGuard.reasonFr}`,
+      sourceRows: [
+        { label: isEn ? "Customer" : "Client", value: `${evidence.target.clientNom}, ${evidence.target.adresse} (${evidence.target.contactNom})` },
+        { label: isEn ? "Contract" : "Contrat", value: <><Id>{evidence.target.contratId}</Id> · <Id>{evidence.target.planifId}</Id> / <Id>{evidence.target.equipementId}</Id></> },
+        { label: isEn ? "Safeguard (FR)" : "Garde-fou", value: evidence.collisionGuard.reasonFr },
       ],
       disruptions: [
         {
@@ -255,11 +261,14 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
                   ))}
                 </div>
               </div>
-              <ul className="mt-1.5 space-y-0.5 font-[family-name:var(--font-mono)] text-xs break-words leading-relaxed text-[var(--ink-muted)]">
-                {g.sourceLines.map((line) => (
-                  <li key={line}>{line}</li>
+              <dl className="evidence-rows">
+                {g.sourceRows.map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
             </div>
           ))}
         </div>
