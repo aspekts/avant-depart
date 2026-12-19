@@ -111,4 +111,4 @@ In working hours, a call at 17:30 on Friday visited at 10:00 on Monday counts as
 - **18 jobs is not 18 parts.** Some jobs compete for the same single part, some parts are in the other agency's van, and some faults are already recorded as fixed. Each case says so in `status_reason`.
 - **Van stock is a record, not a confirmation.** The technician must confirm the part is there.
 - **The 22 covers Paris only.** Lyon job sheets have no original-job column. Some Lyon returns can still be matched by machine and part (for example PLAN-2026-0001), so they are flagged for manual review rather than counted. See [Lyon](#lyon).
-- **The README's 21 of 95 is an earlier count.** The filter above gives 22. PLAN-2026-0008 is not among them, because its repair visit has no original-job link.
+

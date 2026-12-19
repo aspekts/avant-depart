@@ -34,7 +34,7 @@ Every decision is already logged in the app, and confirmed by the technician and
 
 - **Volume** *(data)*: about **4,200 customers a year** are left waiting for a part after a first visit (3,206 Paris + 1,027 Lyon), and Brévane makes about **5,600 return visits a year**. Customers wait a median of **4 days** for the return (90th percentile: 11 days), and **Premium customers wait just as long as customers with no contract** (4.2 vs 4.0 days).
 - **One week of schedule** *(data)*: **22** Paris return visits go to faults already recorded as fixed, plus **10 Lyon candidates** in the paper notes. **9** waiting customers have their part recorded in a van at their own branch. These are candidates, and each needs a person to confirm.
-- **Break-even:** €1,550/month ÷ €150 = **about 10 reused slots a month** across the whole company. We found about 30 candidates in a single week. Even if only a third are real and reused, that's about 40 a month, roughly **€6,000/month of value for €1,550**. Because of the value cap, Brévane pays at most 25% of whatever it actually gets.
+- **Break-even:** €1,550/month ÷ €150 = **about 10 reused slots a month** across the whole company. We found about 30 candidates in a single week. Even if only a third are real and reused, that's about 40 a month, roughly **up to €6,000/month of value for €1,550**. Because of the value cap, Brévane pays at most 25% of whatever it actually gets.
 - **For the recovery plan:** the court needs about €1M/year better results. This isn't the whole answer, but it's measurable from week 1, costs nothing upfront, and creates no new headcount.
 
 ## 5. How the pilot works
