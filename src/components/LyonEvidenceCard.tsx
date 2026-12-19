@@ -56,6 +56,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const [dictation, setDictation] = useState<"idle" | "checking" | "listening">("idle");
   const [dictationNote, setDictationNote] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const cancelledRef = useRef(false);
   const sessionRef = useRef(createDictationSession());
 
@@ -322,8 +323,94 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           </p>
         </header>
 
+        {/* 1b. REVIEW STATUS + FIELD UPDATE ACTIONS (VISIBLE, NO ACCORDION) */}
+        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+          {shownReview ? (
+            <div className="rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs leading-relaxed">
+              <p className="font-semibold text-[var(--ink)]">
+                {shownReview.lane === "planner_confirmation"
+                  ? isEn
+                    ? "Evidence consistent · Vénissieux planning to confirm"
+                    : "Preuves concordantes · à confirmer par la planification Vénissieux"
+                  : isEn
+                    ? "Manual review required"
+                    : "Revue manuelle requise"}
+              </p>
+              <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
+                {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {dictation === "listening" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(false)}
+                  className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+                >
+                  {isEn ? "Stop" : "Arrêter"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(true)}
+                  className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline"
+                >
+                  {isEn ? "Cancel" : "Annuler"}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startDictation()}
+                disabled={dictation === "checking"}
+                aria-describedby="lyon-dictation-status"
+                className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)] disabled:opacity-50"
+              >
+                {isEn ? "Dictate an update" : "Dicter une mise à jour"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const box = textareaRef.current;
+                box?.scrollIntoView({ block: "center" });
+                box?.focus();
+              }}
+              className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+            >
+              {isEn ? "Type a note" : "Saisir une note"}
+            </button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-[var(--ink-subtle)]">
+            {isEn
+              ? "Dictation runs on this device when the browser supports French on-device recognition; otherwise use your keyboard’s dictation. Either way the text lands in the note box below for you to check."
+              : "La dictée fonctionne sur l’appareil si le navigateur prend en charge la reconnaissance française locale ; sinon, utilisez la dictée du clavier. Dans les deux cas, le texte arrive dans la note ci-dessous pour relecture."}
+          </p>
+          <p className="mt-1">
+            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-[11px] text-[var(--ink-muted)]">
+              {dictation === "listening"
+                ? isEn
+                  ? "Listening on this device… speak in French."
+                  : "Écoute sur l’appareil… parlez en français."
+                : dictation === "checking"
+                  ? isEn
+                    ? "Checking on-device dictation…"
+                    : "Vérification de la dictée sur l’appareil…"
+                  : dictationNote ?? ""}
+            </span>
+          </p>
+        </div>
+
         {/* 2. SOURCE EVIDENCE EXCERPT (VERBATIM FRENCH) */}
         <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+          <details>
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--ink)]">
+              {isEn ? "Source slip and evidence" : "Bon source et preuves"}
+            </summary>
+            <div className="mt-2">
           <p className="text-xs font-semibold text-[var(--ink)]">
             {isEn
               ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`
@@ -347,24 +434,6 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                 ? `Return slip missing from the parts log (pieces_utilisees.csv): the part appears only in the Observations.`
                 : `Bon retour absent du journal des pièces (pieces_utilisees.csv) : la pièce n’apparaît que dans les Observations.`}
           </p>
-          {shownReview ? (
-            <div className="mt-2 rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs leading-relaxed">
-              <p className="font-semibold text-[var(--ink)]">
-                {shownReview.lane === "planner_confirmation"
-                  ? isEn
-                    ? "Evidence consistent · Vénissieux planning to confirm"
-                    : "Preuves concordantes · à confirmer par la planification Vénissieux"
-                  : isEn
-                    ? "Manual review required"
-                    : "Revue manuelle requise"}
-              </p>
-              <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
-                {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
 
           {/* ANTHROPIC BOUNDED READER OR HONEST MANUAL FALLBACK */}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
@@ -430,6 +499,8 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
               ) : null}
             </div>
           ) : null}
+            </div>
+          </details>
         </div>
 
         {/* 2b. NEW FIELD UPDATE · SESSION-ONLY PREVIEW, UNVERIFIED */}
@@ -444,6 +515,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           </p>
           <textarea
             id="lyon-field-update"
+            ref={textareaRef}
             value={draft}
             maxLength={FIELD_UPDATE_MAX_CHARS}
             rows={2}
@@ -451,47 +523,6 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             placeholder={isEn ? "e.g. Client calls back: still not cooling." : "ex. Le client rappelle : ne refroidit toujours pas."}
             className="mt-2 w-full rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-xs text-[var(--ink)]"
           />
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {dictation === "listening" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => stopRecognition(false)}
-                  className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
-                >
-                  {isEn ? "Stop" : "Arrêter"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stopRecognition(true)}
-                  className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline"
-                >
-                  {isEn ? "Cancel" : "Annuler"}
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void startDictation()}
-                disabled={dictation === "checking"}
-                aria-describedby="lyon-dictation-status"
-                className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline disabled:opacity-50"
-              >
-                {isEn ? "Dictate (French)" : "Dicter"}
-              </button>
-            )}
-            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-[11px] text-[var(--ink-muted)]">
-              {dictation === "listening"
-                ? isEn
-                  ? "Listening on this device… speak in French."
-                  : "Écoute sur l’appareil… parlez en français."
-                : dictation === "checking"
-                  ? isEn
-                    ? "Checking on-device dictation…"
-                    : "Vérification de la dictée sur l’appareil…"
-                  : dictationNote ?? ""}
-            </span>
-          </div>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
