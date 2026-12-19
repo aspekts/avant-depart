@@ -9,12 +9,12 @@ import type {
 } from "@/lib/continuite-engine";
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
+import { ProofRail } from "./ProofRail";
 import { ScreenDPromesses } from "./ScreenDPromesses";
 import { TerrainTaskView } from "./TerrainTaskView";
 import { ActionButton, StatusCallout } from "./ui/Primitives";
-import { VentMasthead } from "./ui/VentMasthead";
 
-type WorkspaceView = "landing" | "dossier" | "terrain" | "client" | "promesses";
+type WorkspaceView = "tableau" | "terrain" | "client" | "promesses";
 type Locale = "fr" | "en";
 
 interface ContinuiteApiResponse {
@@ -24,104 +24,6 @@ interface ContinuiteApiResponse {
   eligibility: OfferEligibility;
   events: ContinuiteEventRecord[];
 }
-
-const ACTOR_LABELS: Record<Locale, Record<string, string>> = {
-  fr: {
-    technicien: "Technicien",
-    dispatch: "Planification",
-    client: "Client",
-    systeme: "Système",
-  },
-  en: {
-    technicien: "Technician",
-    dispatch: "Dispatch",
-    client: "Customer",
-    systeme: "System",
-  },
-};
-
-const COPY = {
-  fr: {
-    brand: "Brévane Continuité",
-    brandSub: "Paris & Lyon · Bac à sable synthétique (1er déc. 2026, 09h30)",
-    navPlanif: "Planification",
-    navTerrain: "Terrain",
-    navClient: "Client",
-    navQueue: "File",
-    langGroupLabel: "Choix de la langue",
-    landingKicker: "Cas vérifié · Contrat Premium CT-IDF-0188",
-    landingH1: "Tenir la promesse Premium avec les équipes et pièces déjà en tournée.",
-    landingLead:
-      "Chez Sushi Kumo Nanterre, le lave-vaisselle à capot est bloqué jusqu’au samedi 5 décembre faute de régulateur au dépôt. Vérifier une revisite déjà résolue et la pièce dans le camion d’Émilie Breton peut ouvrir une proposition conditionnelle dès mardi après-midi — sans jamais toucher au rendez-vous de samedi avant confirmation.",
-    landingCta: "Lancer le cas Sushi Kumo",
-    landingSecondary: "Promesses à rattraper",
-    landingFoot:
-      "Données synthétiques · Aucune écriture sur les outils Brévane · Aucun message client réel · Sans garantie de réparation immédiate.",
-    problemLine:
-      "Lave-vaisselle à capot Vulcane à l’arrêt · bloqué jusqu’à samedi faute de REGUL-VUL-107 au dépôt.",
-    currentApptLabel: "Rendez-vous actuel",
-    currentApptKept: "Maintenu jusqu’à confirmation d’un remplacement",
-    currentApptReplaced: "Remplacé en simulation par mardi 1er décembre",
-    earlierApptLabel: "Passage anticipé envisagé (conditionnel)",
-    earlierWaiting: "Vérifications humaines requises avant proposition",
-    earlierOffered: "Prêt à proposer au client — samedi reste maintenu",
-    earlierConfirmed: "Confirmé en simulation · sans garantie de réparation le jour même",
-    earlierInvalidated: "Proposition mardi retirée — samedi reste maintenu",
-    earlierIncident: "Incident · planification requise (aucune annulation silencieuse)",
-    checkpointsHeading: "Trois vérifications avant toute proposition",
-    row1Title: "1. Créneau Émilie Breton (mardi 13h30)",
-    row2Title: "2. Pièce REGUL-VUL-107 dans le camion",
-    row3Title: "3. Trajet et accès Nanterre (13h30–15h30)",
-    sourceLabel: "Source",
-    sourceGuardLabel: "Source & garde-fou 0064",
-    toolsSummary: "Outils de démo, journal et session",
-    shareBtn: "Partager la session",
-    shareCopied: "Lien copié",
-    resetBtn: "Réinitialiser la démo",
-    backToPlanif: "Retour au dossier planification",
-    loading: "Chargement du dossier Sushi Kumo Nanterre…",
-  },
-  en: {
-    brand: "Brévane Continuité",
-    brandSub: "Paris & Lyon · Synthetic sandbox (1 Dec 2026, 09:30 CET)",
-    navPlanif: "Dispatch",
-    navTerrain: "Field",
-    navClient: "Customer",
-    navQueue: "Queue",
-    langGroupLabel: "Language selection",
-    landingKicker: "Verified case · Premium contract CT-IDF-0188",
-    landingH1: "Keep the Premium response promise with existing staff, vans, and parts.",
-    landingLead:
-      "At Sushi Kumo Nanterre, the hood dishwasher is stuck until Saturday 5 December with zero depot stock. Confirming a resolved prior return and physically checking REGUL-VUL-107 in Émilie Breton’s van can unlock a conditional Tuesday afternoon offer — without touching Saturday until confirmed.",
-    landingCta: "Lancer le cas Sushi Kumo",
-    landingSecondary: "Promesses à rattraper",
-    landingFoot:
-      "Synthetic sandbox · No writes to live Brévane tools · No real customer messages · No guaranteed same-day fix.",
-    problemLine:
-      "Vulcane hood dishwasher down · stuck until Saturday with zero REGUL-VUL-107 in depot stock.",
-    currentApptLabel: "Current appointment",
-    currentApptKept: "Preserved until a replacement is confirmed",
-    currentApptReplaced: "Replaced in sandbox by Tuesday 1 December",
-    earlierApptLabel: "Potential earlier visit (conditional)",
-    earlierWaiting: "Human checks required before offering Tuesday",
-    earlierOffered: "Ready to offer customer — Saturday stays preserved",
-    earlierConfirmed: "Confirmed in sandbox · same-day repair not guaranteed",
-    earlierInvalidated: "Tuesday offer withdrawn — Saturday stays preserved",
-    earlierIncident: "Incident · dispatch handling required (no silent cancellation)",
-    checkpointsHeading: "Three human checks before any earlier offer",
-    row1Title: "1. Émilie Breton’s Tuesday 13:30 slot",
-    row2Title: "2. REGUL-VUL-107 physical van stock",
-    row3Title: "3. Nanterre arrival & site access (13:30–15:30)",
-    sourceLabel: "Source",
-    sourceGuardLabel: "Source & 0064 guard",
-    toolsSummary: "Demo controls, audit log & session",
-    shareBtn: "Share session",
-    shareCopied: "Link copied",
-    resetBtn: "Reset demo",
-    backToPlanif: "Back to dispatch dossier",
-    loading: "Loading Sushi Kumo Nanterre case…",
-  },
-} as const;
 
 function cleanJournalNote(raw: string): string {
   return raw.replace(/^\[[a-z0-9_]+\]\s*/i, "");
@@ -137,7 +39,7 @@ function makeClientSessionId(): string {
 }
 
 export default function ContinuiteWorkspace() {
-  const [view, setView] = useState<WorkspaceView>("landing");
+  const [view, setView] = useState<WorkspaceView>("tableau");
   const [locale, setLocale] = useState<Locale>("fr");
   const [sessionId, setSessionId] = useState<string>("");
   const [data, setData] = useState<ContinuiteApiResponse | null>(null);
@@ -153,8 +55,13 @@ export default function ContinuiteWorkspace() {
   const pollFailuresRef = useRef<number>(0);
   const latestVersionRef = useRef<number>(0);
 
-  // Persist locale and sync document.documentElement.lang (French fr-FR default on first visit)
+  // ?lang=en wins, then localStorage, default fr-FR
   useEffect(() => {
+    const urlLang = new URL(window.location.href).searchParams.get("lang");
+    if (urlLang === "en" || urlLang === "fr") {
+      setLocale(urlLang);
+      return;
+    }
     try {
       const saved = window.localStorage.getItem("brevane_locale");
       if (saved === "fr" || saved === "en") {
@@ -200,7 +107,6 @@ export default function ContinuiteWorkspace() {
       }
       const json = (await res.json()) as ContinuiteApiResponse;
       pollFailuresRef.current = 0;
-      // Ignore stale out-of-order poll responses
       if (isPoll && json.state.version < latestVersionRef.current) {
         return;
       }
@@ -222,7 +128,6 @@ export default function ContinuiteWorkspace() {
     if (!sessionId || data?.storageMode !== "neon_postgres") return;
     let cancelled = false;
     let timerId: number;
-
     const schedule = () => {
       const delay = pollFailuresRef.current > 0 ? 5000 : 1500;
       timerId = window.setTimeout(async () => {
@@ -232,7 +137,6 @@ export default function ContinuiteWorkspace() {
       }, delay);
     };
     schedule();
-
     return () => {
       cancelled = true;
       window.clearTimeout(timerId);
@@ -255,7 +159,6 @@ export default function ContinuiteWorkspace() {
           note,
         }),
       });
-
       let json: {
         ok?: boolean;
         reasonFr?: string;
@@ -275,8 +178,8 @@ export default function ContinuiteWorkspace() {
       if (!res.ok || !json?.ok) {
         setBanner({
           tone: "refusal",
-          title: "Action refusée",
-          text: json?.reasonFr || "Action refusée par le moteur de décision.",
+          title: locale === "en" ? "Action refused" : "Action refusée",
+          text: json?.reasonFr || "Action refusée.",
         });
       } else {
         const nextStatus = json.state?.tuesdayOfferStatus;
@@ -291,12 +194,12 @@ export default function ContinuiteWorkspace() {
         setBanner({
           tone: isIncident ? "refusal" : invalidated || isBlocker ? "caution" : "verified",
           title: isIncident
-            ? "Incident · planification requise (aucune annulation silencieuse)"
+            ? "Incident · intervention planification requise"
             : invalidated
-              ? "Proposition mardi retirée — samedi reste maintenu"
+              ? "Relève mardi coupée — samedi reste ancré"
               : isBlocker
-                ? "Condition bloquée — samedi reste maintenu"
-                : "Décision enregistrée",
+                ? "Segment bloqué — samedi reste ancré"
+                : "Enregistré",
           text: json.reasonFr || "Mise à jour enregistrée.",
         });
       }
@@ -305,7 +208,7 @@ export default function ContinuiteWorkspace() {
       setActionError(
         action === "accept_tuesday_offer"
           ? "Confirmation à vérifier : réponse réseau perdue, rechargez avant de réessayer."
-          : "Échec réseau lors de l'enregistrement.",
+          : "Échec réseau lors de l’enregistrement.",
       );
     } finally {
       setBusy(false);
@@ -328,7 +231,7 @@ export default function ContinuiteWorkspace() {
         }),
       });
       if (!res.ok) {
-        setActionError("Impossible de réinitialiser la session (erreur serveur).");
+        setActionError("Impossible de réinitialiser la session.");
         return;
       }
       const json = (await res.json()) as ContinuiteApiResponse;
@@ -337,11 +240,11 @@ export default function ContinuiteWorkspace() {
       setPollError(null);
       setBanner({
         tone: "verified",
-        title: "Session réinitialisée",
-        text: "Retour à l’état initial : samedi 5 décembre est maintenu.",
+        title: "Tableau réinitialisé",
+        text: "Samedi 5 décembre (15h30–17h30) est ancré.",
       });
     } catch {
-      setActionError("Impossible de réinitialiser (erreur réseau).");
+      setActionError("Erreur réseau lors de la réinitialisation.");
     } finally {
       setBusy(false);
     }
@@ -357,208 +260,225 @@ export default function ContinuiteWorkspace() {
     }
   };
 
-  const t = COPY[locale];
   const combinedNetworkError = actionError ?? pollError;
 
-  // Single obvious next action for the Dossier header bar
-  const primaryNextAction: {
-    label: string;
-    onClick: () => void;
-    tone: "primary" | "secondary";
+  // Single Action Shelf: WHO acts next + ONE 56px primary decision
+  const nextShelf: {
+    who: string;
+    prompt: string;
+    primaryLabel: string;
+    primaryAction: () => void;
+    secondaryLabel?: string;
+    secondaryAction?: () => void;
   } | null = !data
     ? null
     : data.state.tuesdayOfferStatus === "incident_dispatch_required"
-      ? null
-      : data.state.source0045Status === "review_and_keep" ||
-          data.state.source0045Status === "recurrence_keep"
+      ? {
+          who: locale === "en" ? "Dispatch · Human intervention required" : "Planification · Intervention humaine requise",
+          prompt:
+            locale === "en"
+              ? "Tuesday stays booked; a condition changed after confirmation. Call Sushi Kumo directly — no silent cancellation."
+              : "Mardi reste retenu après un changement de condition. La planification doit contacter Sushi Kumo — aucune annulation silencieuse.",
+          primaryLabel: locale === "en" ? "View customer card" : "Voir la carte client",
+          primaryAction: () => setView("client"),
+        }
+      : data.state.tuesdayOfferStatus === "confirmed"
         ? {
-            label:
-              locale === "fr"
-                ? "Confirmer 0045 résolu (terrain E064)"
-                : "Confirm 0045 resolved (field E064)",
-            onClick: () => void dispatchAction("confirm_0045_resolved"),
-            tone: "primary",
+            who: locale === "en" ? "Confirmed in sandbox" : "Relève confirmée en simulation",
+            prompt:
+              locale === "en"
+                ? "Tuesday 13:30–15:30 accepted. Test a post-commit incident by removing the part below."
+                : "Mardi 13h30–15h30 accepté. Testez un incident post-réservation en retirant la pièce ci-dessous.",
+            primaryLabel: locale === "en" ? "Open customer card" : "Ouvrir la carte client",
+            primaryAction: () => setView("client"),
           }
-        : data.state.source0045Status === "tech_confirmed_resolved"
+        : data.state.source0045Status === "review_and_keep" ||
+            data.state.source0045Status === "recurrence_keep"
           ? {
-              label:
-                locale === "fr"
-                  ? "Libérer Émilie Breton mardi 13h30"
-                  : "Release Émilie Breton for Tue 13:30",
-              onClick: () => void dispatchAction("release_0045"),
-              tone: "primary",
+              who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain E064)",
+              prompt:
+                locale === "en"
+                  ? "Confirm whether the prior Collectivia repair (0045) is still resolved before dispatch can free her Tuesday slot."
+                  : "Confirmer que la panne Collectivia (0045) est toujours résolue avant toute libération mardi.",
+              primaryLabel: locale === "en" ? "Confirm 0045 resolved" : "Confirmer 0045 résolu",
+              primaryAction: () => void dispatchAction("confirm_0045_resolved"),
+              secondaryLabel: locale === "en" ? "Open field phone view" : "Vue téléphone terrain",
+              secondaryAction: () => setView("terrain"),
             }
           : data.state.partStatus !== "confirmed_in_van"
             ? {
-                label:
-                  locale === "fr"
-                    ? "Confirmer REGUL-VUL-107 en camion"
-                    : "Confirm REGUL-VUL-107 in van",
-                onClick: () => void dispatchAction("confirm_part_in_van"),
-                tone: "primary",
+                who: locale === "en" ? "Next actor · Émilie Breton (Field E064)" : "Prochain acteur · Émilie Breton (Terrain E064)",
+                prompt:
+                  locale === "en"
+                    ? "Physically verify REGUL-VUL-107 inside van E064 (depot stock is 0)."
+                    : "Vérifier physiquement REGUL-VUL-107 dans le camion E064 (stock dépôt = 0).",
+                primaryLabel: locale === "en" ? "Confirm REGUL-VUL-107 in hand" : "Confirmer REGUL-VUL-107 en main",
+                primaryAction: () => void dispatchAction("confirm_part_in_van"),
+                secondaryLabel: locale === "en" ? "Mark part missing" : "Pièce absente",
+                secondaryAction: () => void dispatchAction("remove_part_from_van"),
               }
             : !data.state.arrivalFeasible
               ? {
-                  label:
-                    locale === "fr"
-                      ? "Valider le trajet mardi 13h30"
-                      : "Validate Tue 13:30 arrival",
-                  onClick: () => void dispatchAction("set_arrival_feasible"),
-                  tone: "primary",
+                  who: locale === "en" ? "Next actor · Dispatch" : "Prochain acteur · Planification",
+                  prompt:
+                    locale === "en"
+                      ? "Validate whether Émilie Breton can reach Nanterre on Tuesday 13:30–15:30."
+                      : "Valider la faisabilité du trajet vers Nanterre mardi entre 13h30 et 15h30.",
+                  primaryLabel: locale === "en" ? "Validate Tuesday 13:30 trip" : "Valider trajet mardi 13h30",
+                  primaryAction: () => void dispatchAction("set_arrival_feasible"),
                 }
               : !data.state.accessConfirmed
                 ? {
-                    label:
-                      locale === "fr"
-                        ? "Confirmer l’accès établissement"
-                        : "Confirm site access",
-                    onClick: () => void dispatchAction("confirm_access"),
-                    tone: "primary",
+                    who: locale === "en" ? "Next actor · Dispatch" : "Prochain acteur · Planification",
+                    prompt:
+                      locale === "en"
+                        ? "Confirm kitchen access at Sushi Kumo Nanterre for Tuesday 13:30–15:30."
+                        : "Confirmer l’accès établissement chez Sushi Kumo Nanterre mardi 13h30–15h30.",
+                    primaryLabel: locale === "en" ? "Confirm site access" : "Confirmer l’accès établissement",
+                    primaryAction: () => void dispatchAction("confirm_access"),
                   }
-                : data.state.tuesdayOfferStatus === "offered"
+                : data.state.source0045Status !== "released"
                   ? {
-                      label:
-                        locale === "fr"
-                          ? "Ouvrir la carte client Sushi Kumo"
-                          : "Open Sushi Kumo customer card",
-                      onClick: () => setView("client"),
-                      tone: "primary",
+                      who: locale === "en" ? "Next actor · Dispatch approval (final gate)" : "Prochain acteur · Validation planification (dernier verrou)",
+                      prompt:
+                        locale === "en"
+                          ? "Field checks and arrival/access are confirmed. Release 0045 to unlock the conditional Tuesday offer."
+                          : "Terrain, pièce et trajet/accès sont validés. Libérer 0045 pour ouvrir la proposition mardi.",
+                      primaryLabel: locale === "en" ? "Release Tuesday 13:30 slot" : "Libérer le créneau mardi 13h30",
+                      primaryAction: () => void dispatchAction("release_0045"),
                     }
-                  : null;
+                  : {
+                      who: locale === "en" ? "Next actor · Sushi Kumo Nanterre (Customer)" : "Prochain acteur · Sushi Kumo Nanterre (Client)",
+                      prompt:
+                        locale === "en"
+                          ? "All 3 rail segments are locked. Hand off the conditional Tuesday offer — Saturday stays anchored until accepted."
+                          : "Les 3 segments sont verrouillés. Présenter la proposition mardi — samedi reste ancré tant que non accepté.",
+                      primaryLabel: locale === "en" ? "Open customer handoff card" : "Ouvrir la carte client",
+                      primaryAction: () => setView("client"),
+                    };
 
-  const navTabClass = (active: boolean) =>
-    `min-h-[36px] rounded-[var(--radius-control)] px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+  const navBtn = (active: boolean) =>
+    `min-h-[40px] px-2.5 py-1.5 text-xs font-semibold transition-colors ${
       active
-        ? "bg-[var(--workshop)] text-[var(--ink-on-workshop)]"
-        : "text-[var(--ink-muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)]"
+        ? "border-b-2 border-[var(--masthead-ink)] text-[var(--masthead-ink)]"
+        : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
     }`;
 
   return (
     <div className="min-h-screen bg-[var(--paper)] pb-14">
-      <VentMasthead
-        title={t.brand}
-        subtitle={t.brandSub}
-        navSlot={
-          <div className="flex flex-wrap items-center gap-2">
-            {view !== "landing" ? (
-              <div className="flex items-center gap-1 border-r border-[var(--hairline)] pr-2">
+      {/* FULL-BLEED ASYMMETRIC DEEP-GREEN PRINT MASTHEAD (NO decorative strip) */}
+      <header className="bg-[var(--masthead)] text-[var(--masthead-ink)]">
+        <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--masthead-rule)] pb-3">
+            <p className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[var(--masthead-muted)] uppercase">
+              Brévane · Tableau de relève
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <nav aria-label="Vues" className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setView("dossier")}
-                  aria-current={view === "dossier" ? "page" : undefined}
-                  className={navTabClass(view === "dossier")}
+                  onClick={() => setView("tableau")}
+                  aria-current={view === "tableau" ? "page" : undefined}
+                  className={navBtn(view === "tableau")}
                 >
-                  {t.navPlanif}
+                  {locale === "en" ? "Board" : "Tableau"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setView("terrain")}
                   aria-current={view === "terrain" ? "page" : undefined}
-                  className={navTabClass(view === "terrain")}
+                  className={navBtn(view === "terrain")}
                 >
-                  {t.navTerrain}
+                  {locale === "en" ? "Field" : "Terrain"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setView("client")}
                   aria-current={view === "client" ? "page" : undefined}
-                  className={navTabClass(view === "client")}
+                  className={navBtn(view === "client")}
                 >
-                  {t.navClient}
+                  {locale === "en" ? "Customer" : "Client"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setView("promesses")}
                   aria-current={view === "promesses" ? "page" : undefined}
-                  className={navTabClass(view === "promesses")}
+                  className={navBtn(view === "promesses")}
                 >
-                  {t.navQueue}
+                  {locale === "en" ? "Queue" : "File"}
+                </button>
+              </nav>
+
+              {/* Quiet FR · EN text toggle (44px hit height, no flags) */}
+              <div
+                role="group"
+                aria-label="Langue / Language"
+                className="inline-flex items-center border-l border-[var(--masthead-rule)] pl-3 text-xs"
+              >
+                <button
+                  type="button"
+                  aria-pressed={locale === "fr"}
+                  onClick={() => setLocale("fr")}
+                  className={`min-h-[40px] px-1.5 ${
+                    locale === "fr"
+                      ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
+                      : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
+                  }`}
+                >
+                  FR
+                </button>
+                <span aria-hidden="true" className="px-0.5 text-[var(--masthead-muted)]">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={locale === "en"}
+                  onClick={() => setLocale("en")}
+                  className={`min-h-[40px] px-1.5 ${
+                    locale === "en"
+                      ? "font-bold text-[var(--masthead-ink)] underline underline-offset-4"
+                      : "text-[var(--masthead-muted)] hover:text-[var(--masthead-ink)]"
+                  }`}
+                >
+                  EN
                 </button>
               </div>
-            ) : null}
-
-            {/* Quiet persistent FR / EN text control (no flags, keyboard accessible) */}
-            <div
-              role="group"
-              aria-label={t.langGroupLabel}
-              className="inline-flex items-center rounded-[var(--radius-control)] border border-[var(--hairline)] bg-[var(--paper)] p-0.5 text-xs"
-            >
-              <button
-                type="button"
-                aria-pressed={locale === "fr"}
-                onClick={() => setLocale("fr")}
-                className={`rounded-[2px] px-2 py-1 font-semibold transition-colors ${
-                  locale === "fr"
-                    ? "bg-[var(--sheet)] text-[var(--ink)]"
-                    : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
-                }`}
-              >
-                FR
-              </button>
-              <span aria-hidden="true" className="text-[var(--hairline-strong)]">
-                /
-              </span>
-              <button
-                type="button"
-                aria-pressed={locale === "en"}
-                onClick={() => setLocale("en")}
-                className={`rounded-[2px] px-2 py-1 font-semibold transition-colors ${
-                  locale === "en"
-                    ? "bg-[var(--sheet)] text-[var(--ink)]"
-                    : "text-[var(--ink-subtle)] hover:text-[var(--ink)]"
-                }`}
-              >
-                EN
-              </button>
             </div>
           </div>
-        }
-      />
 
-      <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
-        {/* LANDING VIEW — Commanding Full-Width Editorial Opening */}
-        {view === "landing" ? (
-          <section
-            aria-labelledby="landing-heading"
-            className="border-t-2 border-[var(--workshop)] bg-[var(--sheet)] px-5 py-8 sm:px-10 sm:py-12"
-          >
-            <p className="text-sm font-semibold text-[var(--workshop)]">{t.landingKicker}</p>
-            <h1
-              id="landing-heading"
-              className="mt-3 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-[var(--ink)] sm:text-4xl"
-            >
-              {t.landingH1}
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)]">
-              {t.landingLead}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <ActionButton
-                tone="primary"
-                size="large"
-                onClick={() => setView("dossier")}
-              >
-                {t.landingCta}
-              </ActionButton>
-              <ActionButton
-                tone="secondary"
-                size="large"
-                onClick={() => setView("promesses")}
-              >
-                {t.landingSecondary}
-              </ActionButton>
+          {/* Asymmetric print-style case framing */}
+          <div className="mt-4 flex flex-col justify-between gap-2 md:flex-row md:items-end">
+            <div>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--masthead-ink)] sm:text-4xl">
+                Sushi Kumo Nanterre
+              </h1>
+              <p className="mt-1 text-sm text-[var(--masthead-muted)]">
+                {locale === "en"
+                  ? "Vulcane hood dishwasher down · CT-IDF-0188 Premium · Snapshot 1 Dec 2026, 09:30"
+                  : "Lave-vaisselle à capot à l’arrêt · CT-IDF-0188 Premium · Instantané 1er déc. 09h30"}
+              </p>
             </div>
-            <p className="mt-6 border-t border-[var(--hairline)] pt-4 text-xs leading-relaxed text-[var(--ink-subtle)]">
-              {t.landingFoot}
+            <p className="text-xs text-[var(--masthead-muted)]">
+              {locale === "en"
+                ? "Synthetic sandbox · No real customer contact"
+                : "Démonstration · données fictives · aucun client prévenu"}
             </p>
-          </section>
-        ) : view === "promesses" ? (
-          <ScreenDPromesses onOpenSushiKumo={() => setView("dossier")} />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 sm:px-6">
+        {view === "promesses" ? (
+          <div className="pt-6">
+            <ScreenDPromesses onOpenSushiKumo={() => setView("tableau")} />
+          </div>
         ) : !data ? (
-          <p className="py-10 text-sm text-[var(--ink-muted)]">{t.loading}</p>
+          <p className="py-10 text-sm text-[var(--ink-muted)]">
+            {locale === "en" ? "Loading relay board…" : "Chargement du tableau de relève…"}
+          </p>
         ) : view === "terrain" ? (
-          /* FOCUSED TECHNICIAN VIEW (E064) — 56px controls, single column */
-          <div className="mx-auto max-w-[460px] space-y-4">
+          /* DEDICATED FIELD HANDOFF VIEW (56px controls, same visual grammar) */
+          <div className="mx-auto max-w-[460px] space-y-4 pt-6">
             <div aria-live="polite" aria-atomic="true" className={banner ? "" : "sr-only"}>
               {banner ? (
                 <StatusCallout tone={banner.tone} title={banner.title}>
@@ -573,21 +493,14 @@ export default function ContinuiteWorkspace() {
               onAction={(action) => void dispatchAction(action)}
             />
             <div className="pt-1">
-              <ActionButton tone="quiet" onClick={() => setView("dossier")}>
-                ← {t.backToPlanif}
+              <ActionButton tone="quiet" onClick={() => setView("tableau")}>
+                ← {locale === "en" ? "Back to relay board" : "Retour au tableau de relève"}
               </ActionButton>
             </div>
           </div>
         ) : view === "client" ? (
-          /* FOCUSED CUSTOMER APPOINTMENT CARD — 56px primary button, single column */
-          <div className="mx-auto max-w-[440px] space-y-4">
-            <div aria-live="polite" aria-atomic="true" className={banner ? "" : "sr-only"}>
-              {banner ? (
-                <StatusCallout tone={banner.tone} title={banner.title}>
-                  {banner.text}
-                </StatusCallout>
-              ) : null}
-            </div>
+          /* DEDICATED CUSTOMER HANDOFF VIEW (zero operational banner noise!) */
+          <div className="mx-auto max-w-[440px] space-y-4 pt-6">
             <CustomerAppointmentCard
               evidence={data.evidence}
               state={data.state}
@@ -597,246 +510,156 @@ export default function ContinuiteWorkspace() {
               onAcceptTuesday={() => void dispatchAction("accept_tuesday_offer")}
             />
             <div className="pt-1">
-              <ActionButton tone="quiet" onClick={() => setView("dossier")}>
-                ← {t.backToPlanif}
+              <ActionButton tone="quiet" onClick={() => setView("tableau")}>
+                ← {locale === "en" ? "Back to relay board" : "Retour au tableau de relève"}
               </ActionButton>
             </div>
           </div>
         ) : (
-          /* INDUSTRIAL FRENCH FIELD-SERVICE DOSSIER (PLANIFICATION) */
-          <div className="space-y-6">
-            {/* Persistent live announcement region */}
-            <div aria-live="polite" aria-atomic="true" className={banner ? "" : "sr-only"}>
+          /* TABLEAU DE RELÈVE — DOMINANT PLATE + 3-SEGMENT RAIL + SINGLE ACTION SHELF + RULED LEDGER */
+          <div>
+            {/* 1. DOMINANT APPOINTMENT PLATE + 3-SEGMENT PROOF RAIL */}
+            <ProofRail state={data.state} locale={locale} />
+
+            {/* 2. PROMINENT SINGLE-ACTION SHELF (WHO ACTS NEXT + ONE 56px ACTION) */}
+            {nextShelf ? (
+              <section
+                aria-label={locale === "en" ? "Next action" : "Prochaine action"}
+                className="flex flex-col justify-between gap-4 border-b border-[var(--hairline-strong)] bg-[var(--sheet)] px-4 py-5 sm:px-6 md:flex-row md:items-center"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold tracking-wide text-[var(--workshop)] uppercase">
+                    {nextShelf.who}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink)]">
+                    {nextShelf.prompt}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <ActionButton
+                    tone="primary"
+                    size="large"
+                    aria-disabled={busy}
+                    className="w-full md:w-auto"
+                    onClick={nextShelf.primaryAction}
+                  >
+                    {busy ? "Enregistrement…" : nextShelf.primaryLabel}
+                  </ActionButton>
+                  {nextShelf.secondaryLabel && nextShelf.secondaryAction ? (
+                    <ActionButton
+                      tone="secondary"
+                      size="large"
+                      aria-disabled={busy}
+                      className="w-full md:w-auto"
+                      onClick={nextShelf.secondaryAction}
+                    >
+                      {nextShelf.secondaryLabel}
+                    </ActionButton>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            {/* Live feedback / error strip */}
+            <div aria-live="polite" aria-atomic="true" className={banner ? "mt-4" : "sr-only"}>
               {banner ? (
                 <StatusCallout tone={banner.tone} title={banner.title}>
                   {banner.text}
                 </StatusCallout>
               ) : null}
             </div>
-
             {combinedNetworkError ? (
-              <StatusCallout tone="refusal" title="Connexion interrompue" role="alert">
-                {combinedNetworkError}
-              </StatusCallout>
+              <div className="mt-4">
+                <StatusCallout tone="refusal" title="Connexion interrompue" role="alert">
+                  {combinedNetworkError}
+                </StatusCallout>
+              </div>
             ) : null}
 
-            {/* FIRST VIEWPORT TOP BAND: Problem + ONE Obvious 56px Next Action */}
+            {/* 3. COMPACT RULED PROOF LEDGER (TIED TO SEGMENTS I, II, III — ZERO CARD BOXES!) */}
             <section
-              aria-labelledby="case-title"
-              className="border-t-2 border-[var(--workshop)] border-b border-b-[var(--hairline-strong)] bg-[var(--sheet)] px-5 py-6 sm:px-7"
+              aria-labelledby="ledger-heading"
+              className="mt-6 border-t-2 border-[var(--ink)]"
             >
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--workshop)]">
-                    {data.evidence.target.contratId} · {data.evidence.target.contratFormule} ·{" "}
-                    {data.evidence.target.adresse}
-                  </p>
-                  <h1
-                    id="case-title"
-                    className="mt-1 text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl"
-                  >
-                    {data.evidence.target.clientNom}
-                  </h1>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">
-                    {t.problemLine}
-                  </p>
-                </div>
-
-                {primaryNextAction ? (
-                  <div className="shrink-0">
-                    <ActionButton
-                      tone={primaryNextAction.tone}
-                      size="large"
-                      aria-disabled={busy}
-                      className="w-full md:w-auto"
-                      onClick={primaryNextAction.onClick}
-                    >
-                      {busy ? "Enregistrement…" : primaryNextAction.label}
-                    </ActionButton>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* SIDE-BY-SIDE APPOINTMENT COMPARISON (Desktop 2-col ruled ledger) */}
-              <div className="mt-6 grid grid-cols-1 gap-4 border-t border-[var(--hairline)] pt-5 md:grid-cols-2 md:gap-0 md:divide-x md:divide-[var(--hairline)]">
-                {/* Present Appointment (Saturday) */}
-                <div className="md:pr-6">
-                  <p className="text-xs font-semibold text-[var(--ink-subtle)]">
-                    {t.currentApptLabel}
-                  </p>
-                  <p
-                    className={`mt-1 text-lg font-bold tabular-nums ${
-                      data.state.saturdayStatus === "replaced_by_confirmed_tuesday"
-                        ? "text-[var(--ink-subtle)] line-through"
-                        : "text-[var(--ink)]"
-                    }`}
-                  >
-                    {data.evidence.target.saturdayDateLabelFr} · {data.evidence.target.saturdaySlotFr}
-                  </p>
-                  <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                    {data.state.saturdayStatus === "preserved"
-                      ? t.currentApptKept
-                      : t.currentApptReplaced}
-                  </p>
-                </div>
-
-                {/* Potential Earlier Response (Tuesday) */}
-                <div className="border-t border-[var(--hairline)] pt-4 md:border-t-0 md:pl-6 md:pt-0">
-                  <p className="text-xs font-semibold text-[var(--workshop)]">
-                    {t.earlierApptLabel}
-                  </p>
-                  <p className="mt-1 text-lg font-bold text-[var(--ink)] tabular-nums">
-                    {data.evidence.freeingReturn.dateLabelFr} · {data.evidence.freeingReturn.slotFr}
-                  </p>
-                  <p
-                    className={`mt-1 text-sm font-medium ${
-                      data.state.tuesdayOfferStatus === "incident_dispatch_required"
-                        ? "text-[var(--refusal-ink)]"
-                        : data.state.tuesdayOfferStatus === "invalidated"
-                          ? "text-[var(--caution-ink)]"
-                          : data.state.tuesdayOfferStatus === "offered" ||
-                              data.state.tuesdayOfferStatus === "confirmed"
-                            ? "text-[var(--workshop)]"
-                            : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    {data.state.tuesdayOfferStatus === "incident_dispatch_required"
-                      ? t.earlierIncident
-                      : data.state.tuesdayOfferStatus === "confirmed"
-                        ? t.earlierConfirmed
-                        : data.state.tuesdayOfferStatus === "offered"
-                          ? t.earlierOffered
-                          : data.state.tuesdayOfferStatus === "invalidated"
-                            ? t.earlierInvalidated
-                            : t.earlierWaiting}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* THREE COMPACT EVIDENCE ROWS — Ruled Checklist, Source on Demand */}
-            <section
-              aria-labelledby="checkpoints-heading"
-              className="border border-[var(--hairline)] bg-[var(--sheet)]"
-            >
-              <div className="border-b border-[var(--hairline)] px-5 py-3">
-                <h2
-                  id="checkpoints-heading"
-                  className="text-sm font-bold text-[var(--ink)]"
-                >
-                  {t.checkpointsHeading}
+              <div className="flex items-baseline justify-between border-b border-[var(--hairline-strong)] py-2.5">
+                <h2 id="ledger-heading" className="text-xs font-bold tracking-wider text-[var(--ink)] uppercase">
+                  {locale === "en" ? "Proof ledger by segment" : "Preuves par segment du rail"}
                 </h2>
+                <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-subtle)]">
+                  v{data.state.version}
+                </span>
               </div>
 
               <div className="divide-y divide-[var(--hairline)]">
-                {/* ROW 1: PLAN-2026-0045 (Tech confirm -> Planification release / Recurrence) */}
-                <div className="px-5 py-4">
+                {/* SEGMENT I */}
+                <div className="py-4">
                   <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[var(--ink)]">{t.row1Title}</p>
-                      <p
-                        className={`mt-0.5 text-sm ${
-                          data.state.source0045Status === "released"
-                            ? "font-medium text-[var(--workshop)]"
-                            : data.state.source0045Status === "recurrence_keep"
-                              ? "font-medium text-[var(--refusal-ink)]"
-                              : "text-[var(--ink-muted)]"
-                        }`}
-                      >
-                        {data.state.source0045Status === "released"
-                          ? "Libéré par la planification (E064 disponible mardi 13h30)"
-                          : data.state.source0045Status === "tech_confirmed_resolved"
-                            ? "Résolu confirmé côté terrain — attente libération planification"
-                            : data.state.source0045Status === "recurrence_keep"
-                              ? "Récidive signalée — créneau maintenu chez Collectivia"
-                              : "En attente de confirmation terrain puis libération planification"}
-                      </p>
+                    <div className="flex items-baseline gap-3">
+                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
+                        I
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[var(--ink)]">
+                          Relève Émilie Breton · mardi 13h30
+                        </p>
+                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                          {data.state.source0045Status === "released"
+                            ? "Libérée par la planification."
+                            : data.state.source0045Status === "tech_confirmed_resolved"
+                              ? "Résolu confirmé côté terrain — attente validation planification."
+                              : data.state.source0045Status === "recurrence_keep"
+                                ? "Récidive constatée — créneau maintenu chez Collectivia."
+                                : "En attente de confirmation terrain puis validation planification."}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {data.state.source0045Status !== "tech_confirmed_resolved" &&
-                      data.state.source0045Status !== "released" ? (
-                        <ActionButton
-                          tone="secondary"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("confirm_0045_resolved")}
-                        >
-                          Confirmer résolu
-                        </ActionButton>
-                      ) : null}
-                      {data.state.source0045Status !== "released" ? (
-                        <ActionButton
-                          tone="secondary"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("release_0045")}
-                        >
-                          Libérer mardi
-                        </ActionButton>
-                      ) : null}
+                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
                       <ActionButton
-                        tone="danger"
+                        tone="secondary"
                         aria-disabled={busy}
                         onClick={() => void dispatchAction("recurrence_0045")}
                       >
-                        Récidive
+                        Signaler récidive
                       </ActionButton>
                     </div>
                   </div>
-                  <details className="mt-2.5 text-xs text-[var(--ink-subtle)]">
+                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
                     <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      {t.sourceLabel}
+                      Source (PLAN-2026-0045 → INT-IDF-2026-17983)
                     </summary>
                     <p className="mt-1.5 leading-relaxed">
-                      Revisite{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.freeingReturn.planifId}
-                      </span>{" "}
-                      ({data.evidence.freeingReturn.clientNom}, {data.evidence.freeingReturn.equipementId}).
-                      Résolution préalable{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.freeingReturn.resolvedId}
-                      </span>{" "}
-                      le {data.evidence.freeingReturn.resolvedDate} par {data.evidence.freeingReturn.resolvedTechId} avec{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.freeingReturn.expectedPartRef}
-                      </span>{" "}
-                      : « {data.evidence.freeingReturn.resolvedNoteFr} »
+                      Revisite Collectivia Paris-15e ({data.evidence.freeingReturn.equipementId}).
+                      Résolution {data.evidence.freeingReturn.resolvedId} ({data.evidence.freeingReturn.resolvedDate},
+                      tech {data.evidence.freeingReturn.resolvedTechId}) avec{" "}
+                      {data.evidence.freeingReturn.expectedPartRef} : «{" "}
+                      {data.evidence.freeingReturn.resolvedNoteFr} »
                     </p>
                   </details>
                 </div>
 
-                {/* ROW 2: REGUL-VUL-107 Physical Stock */}
-                <div className="px-5 py-4">
+                {/* SEGMENT II */}
+                <div className="py-4">
                   <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[var(--ink)]">{t.row2Title}</p>
-                      <p
-                        className={`mt-0.5 text-sm ${
-                          data.state.partStatus === "confirmed_in_van"
-                            ? "font-medium text-[var(--workshop)]"
+                    <div className="flex items-baseline gap-3">
+                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
+                        II
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[var(--ink)]">
+                          Pièce REGUL-VUL-107 dans le camion E064
+                        </p>
+                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                          {data.state.partStatus === "confirmed_in_van"
+                            ? "Confirmée physiquement en main."
                             : data.state.partStatus === "missing_removed"
-                              ? "font-medium text-[var(--refusal-ink)]"
-                              : "text-[var(--ink-muted)]"
-                        }`}
-                      >
-                        {data.state.partStatus === "confirmed_in_van"
-                          ? "Pièce confirmée physiquement dans le camion E064"
-                          : data.state.partStatus === "missing_removed"
-                            ? "Pièce retirée ou absente — offre mardi impossible"
-                            : "Stock théorique = 1 (novembre) — vérification physique requise"}
-                      </p>
+                              ? "Pièce retirée ou absente du camion — relève coupée."
+                              : "Stock théorique = 1 (novembre) · dépôt Gennevilliers = 0."}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {data.state.partStatus !== "confirmed_in_van" ? (
-                        <ActionButton
-                          tone="secondary"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("confirm_part_in_van")}
-                        >
-                          Confirmer en main
-                        </ActionButton>
-                      ) : null}
+                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
                       <ActionButton
-                        tone="danger"
+                        tone="secondary"
                         aria-disabled={busy}
                         onClick={() => void dispatchAction("remove_part_from_van")}
                       >
@@ -844,135 +667,90 @@ export default function ContinuiteWorkspace() {
                       </ActionButton>
                     </div>
                   </div>
-                  <details className="mt-2.5 text-xs text-[var(--ink-subtle)]">
+                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
                     <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      {t.sourceLabel}
+                      Source (stock_magasins / stock_vehicules)
                     </summary>
                     <p className="mt-1.5 leading-relaxed">
-                      Pièce{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.target.partRef}
-                      </span>{" "}
-                      ({data.evidence.target.partLibelle}). Stock dépôts Gennevilliers ={" "}
-                      {data.evidence.target.warehouseGennevilliersQty}, Vénissieux ={" "}
-                      {data.evidence.target.warehouseVenissieuxQty}. Inventaire camion{" "}
-                      {data.evidence.freeingReturn.techId} (nov. 2026) :{" "}
-                      {data.evidence.freeingReturn.vanStockDeclaredQty} unité déclarée.
+                      {data.evidence.target.partRef} — {data.evidence.target.partLibelle}. Dépôt
+                      Gennevilliers = {data.evidence.target.warehouseGennevilliersQty}, Vénissieux ={" "}
+                      {data.evidence.target.warehouseVenissieuxQty}. Camion E064 ={" "}
+                      {data.evidence.freeingReturn.vanStockDeclaredQty} unité déclarée en novembre.
                     </p>
                   </details>
                 </div>
 
-                {/* ROW 3: Arrival & Access + 0064 Collision Guard */}
-                <div className="px-5 py-4">
+                {/* SEGMENT III */}
+                <div className="py-4">
                   <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[var(--ink)]">{t.row3Title}</p>
-                      <p
-                        className={`mt-0.5 text-sm ${
-                          data.state.arrivalFeasible && data.state.accessConfirmed
-                            ? "font-medium text-[var(--workshop)]"
-                            : "text-[var(--ink-muted)]"
-                        }`}
-                      >
-                        Trajet : {data.state.arrivalFeasible ? "validé" : "à valider"} · Accès
-                        établissement : {data.state.accessConfirmed ? "confirmé" : "à vérifier"}
-                      </p>
+                    <div className="flex items-baseline gap-3">
+                      <span className="w-6 shrink-0 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--ink)]">
+                        III
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[var(--ink)]">
+                          Trajet et accès établissement (Nanterre · 13h30–15h30)
+                        </p>
+                        <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
+                          Trajet : {data.state.arrivalFeasible ? "validé" : "à valider"} · Accès
+                          établissement : {data.state.accessConfirmed ? "confirmé" : "à vérifier"}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {!data.state.arrivalFeasible ? (
-                        <ActionButton
-                          tone="secondary"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("set_arrival_feasible")}
-                        >
-                          Valider trajet
-                        </ActionButton>
-                      ) : (
-                        <ActionButton
-                          tone="danger"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("set_arrival_infeasible")}
-                        >
-                          Trajet impossible
-                        </ActionButton>
-                      )}
-                      {!data.state.accessConfirmed ? (
-                        <ActionButton
-                          tone="secondary"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("confirm_access")}
-                        >
-                          Confirmer accès
-                        </ActionButton>
-                      ) : (
-                        <ActionButton
-                          tone="danger"
-                          aria-disabled={busy}
-                          onClick={() => void dispatchAction("revoke_access")}
-                        >
-                          Révoquer accès
-                        </ActionButton>
-                      )}
+                    <div className="flex flex-wrap items-center gap-2 pl-9 md:pl-0">
+                      <ActionButton
+                        tone="secondary"
+                        aria-disabled={busy}
+                        onClick={() => void dispatchAction("set_arrival_infeasible")}
+                      >
+                        Trajet impossible
+                      </ActionButton>
+                      <ActionButton
+                        tone="secondary"
+                        aria-disabled={busy}
+                        onClick={() => void dispatchAction("revoke_access")}
+                      >
+                        Accès bloqué
+                      </ActionButton>
                     </div>
                   </div>
-                  <details className="mt-2.5 text-xs text-[var(--ink-subtle)]">
+                  <details className="mt-2 pl-9 text-xs text-[var(--ink-subtle)]">
                     <summary className="cursor-pointer font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                      {t.sourceGuardLabel}
+                      Source &amp; garde-fou chevauchement (PLAN-2026-0064 / 0147)
                     </summary>
                     <p className="mt-1.5 leading-relaxed">
-                      Validation planification requise (aucun temps de trajet dans les exports).
-                      Garde-fou chevauchement vérifié :{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.collisionGuard.planifId}
-                      </span>{" "}
-                      /{" "}
-                      <span className="font-[family-name:var(--font-mono)]">
-                        {data.evidence.collisionGuard.overlapPlanifId}
-                      </span>{" "}
-                      — {data.evidence.collisionGuard.reasonFr}
+                      Aucun temps de trajet dans les exports : validation explicite de la
+                      planification requise. Garde-fou : {data.evidence.collisionGuard.reasonFr}
                     </p>
                   </details>
                 </div>
               </div>
             </section>
 
-            {/* TUCKED DEMO CONTROLS, TECHNICAL METADATA & AUDIT LOG */}
-            <details className="border border-[var(--hairline)] bg-[var(--paper)] px-5 py-3 text-xs text-[var(--ink-muted)]">
-              <summary className="cursor-pointer font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                {t.toolsSummary} (v{data.state.version} · {data.events.length} événements)
+            {/* 4. QUIET TUCKED DEMO TOOLS & AUDIT LOG */}
+            <details className="mt-6 border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-subtle)]">
+              <summary className="cursor-pointer font-medium hover:text-[var(--ink)]">
+                Outils de démo &amp; journal ({data.events.length} entrées · v{data.state.version})
               </summary>
-              <div className="mt-4 space-y-4 border-t border-[var(--hairline)] pt-4">
+              <div className="mt-3 space-y-3 pb-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <ActionButton tone="secondary" onClick={copyLink}>
-                    {copied ? t.shareCopied : t.shareBtn}
+                    {copied ? "Lien copié" : "Partager la session"}
                   </ActionButton>
                   <ActionButton
                     tone="secondary"
                     aria-disabled={busy}
                     onClick={() => void handleReset()}
                   >
-                    {t.resetBtn}
+                    Réinitialiser
                   </ActionButton>
-                  <span className="text-xs text-[var(--ink-subtle)]">
-                    {data.storageMode === "neon_postgres"
-                      ? "Persistance Neon Postgres (sync 1,5 s)"
-                      : "Mode mémoire locale"}
-                  </span>
                 </div>
-
                 {data.events.length > 0 ? (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-1">
                     {data.events.slice(0, 6).map((ev) => (
-                      <li
-                        key={ev.eventId}
-                        className="border-l-2 border-[var(--hairline-strong)] pl-3 py-0.5"
-                      >
-                        <span className="font-semibold text-[var(--ink)] tabular-nums">
-                          {ACTOR_LABELS[locale][ev.actor] ?? ev.actor} · v{ev.version}
-                        </span>
-                        <span className="ml-2 text-[var(--ink-muted)]">
-                          {cleanJournalNote(ev.noteFr)}
-                        </span>
+                      <li key={ev.eventId} className="tabular-nums">
+                        <strong className="text-[var(--ink)]">v{ev.version}</strong> ·{" "}
+                        {cleanJournalNote(ev.noteFr)}
                       </li>
                     ))}
                   </ul>

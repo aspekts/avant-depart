@@ -1,36 +1,42 @@
-/* Brévane Continuité — Industrial French Field-Service Dossier Tokens
- * Warm paper #f5f4eb, evergreen #185444, strong typographic contrast, restrained 1px rules.
- * No gradients, no glass, no glow, no excessive rounding, no texture under controls.
+/* Brévane · Tableau de relève — Industrial Dispatch Instrument Tokens
+ * Deep-green print masthead (#143d32), warm paper (#f5f4eb), evergreen (#185444),
+ * strong condensed tabular numerals, grayscale-legible geometry.
+ * No gradients, no glass, no decorative strips, no card soup.
  */
 
 :root {
+  --masthead: #143d32;
+  --masthead-ink: #f5f4eb;
+  --masthead-muted: #b8cfc7;
+  --masthead-rule: #255a4b;
+
   --paper: #f5f4eb;
   --sheet: #fbfaf4;
-  --inset: #ebe9dc;
-  --hairline: #d4d1c2;
-  --hairline-strong: #9f9c8c;
+  --inset: #eae7da;
+  --hairline: #cfcbb9;
+  --hairline-strong: #8d8a7b;
 
-  --ink: #161917;
-  --ink-muted: #454b45;
-  --ink-subtle: #666c65;
-  --ink-on-workshop: #fbfaf4;
+  --ink: #121614;
+  --ink-muted: #424842;
+  --ink-subtle: #646a63;
+  --ink-on-workshop: #f5f4eb;
 
   --workshop: #185444;
-  --workshop-hover: #113e32;
-  --workshop-wash: #e6f0ec;
-  --workshop-border: #9bc0b4;
+  --workshop-hover: #103b30;
+  --workshop-wash: #e3efe9;
+  --workshop-border: #8ab7a9;
 
-  --caution-ink: #704109;
-  --caution-bg: #f8f0dd;
-  --caution-border: #d7ba84;
+  --caution-ink: #783f04;
+  --caution-bg: #f8eed9;
+  --caution-border: #c99c52;
 
-  --refusal-ink: #7f251e;
-  --refusal-bg: #f8e8e5;
-  --refusal-hover: #f2dad5;
-  --refusal-border: #dba8a0;
+  --refusal-ink: #7f221a;
+  --refusal-bg: #f7e6e2;
+  --refusal-hover: #efd6d0;
+  --refusal-border: #cf968d;
 
-  --radius-sheet: 4px;
-  --radius-control: 4px;
+  --radius-sheet: 2px;
+  --radius-control: 3px;
 }
 
 html,
@@ -38,6 +44,10 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-feature-settings: "tnum" 0;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
 }
 
 .tabular-nums {
@@ -51,8 +61,13 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--workshop);
+  outline: 3px solid var(--workshop);
   outline-offset: 2px;
+}
+
+header button:focus-visible,
+header a:focus-visible {
+  outline-color: var(--masthead-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
