@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { DemoNavigation } from "@/components/ui/ClaspBrand";
@@ -13,9 +14,11 @@ export const metadata: Metadata = {
   description: "Vérifiez les stocks, les plannings et les notes de terrain avant de proposer une nouvelle date.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Set by src/middleware.ts from ?lang; the client keeps it in sync on toggle.
+  const lang = (await headers()).get("x-clasp-locale") === "en" ? "en" : "fr-FR";
   return (
-    <html lang="fr-FR" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang={lang} className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <body><DemoNavigation>{children}</DemoNavigation></body>
     </html>
   );
