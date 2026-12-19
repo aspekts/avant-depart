@@ -1,48 +1,21 @@
-import type { Metadata } from "next";
-import {
-  Instrument_Sans,
-  JetBrains_Mono,
-  Space_Grotesk,
-} from "next/font/google";
+﻿import type { Metadata } from "next";
+import localFont from "next/font/local";
+import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
+const sans = localFont({ src: "./fonts/Switzer-Variable.woff2", weight: "100 900", variable: "--font-ui" });
+const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "--font-case" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-id" });
 
 export const metadata: Metadata = {
-  title: "Brévane · Continuité — Relève Premium",
-  description:
-    "Espace de décision Brévane : vérifier la relève terrain, la pièce en camion et le trajet avant toute proposition anticipée.",
+  title: "Vérification des engagements · Brévane",
+  description: "Vérifier les conditions d’une intervention anticipée avant de la proposer au client.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="fr-FR"
-      className={`${instrumentSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
-    >
-      <body className="min-h-screen bg-[var(--paper)] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased">
-        {children}
-      </body>
+    <html lang="fr-FR" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

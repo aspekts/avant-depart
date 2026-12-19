@@ -79,16 +79,16 @@ export function ScreenDPromesses({
           <p className="text-[11px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
             {isEn ? "Paris & Lyon · Review queue" : "Paris et Lyon · File de revue"}
           </p>
-          <h2
+          <h1
             id="ecran-d-heading"
             className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl"
           >
-            {isEn ? "Promises to recover" : "Promesses à rattraper"}
-          </h2>
+            {isEn ? "Appointments to review" : "Rendez-vous à vérifier"}
+          </h1>
           <p className="mt-1 text-sm leading-snug text-[var(--ink-muted)]">
             {isEn
-              ? "Each case requires physical part verification, slot release, travel and site access before any customer offer."
-              : "Chaque dossier exige confirmation physique de la pièce, libération du créneau, trajet et accès avant toute proposition."}
+              ? "This list shows the original export. Open Sushi Kumo to see the current session."
+              : "Cette liste reprend l’export initial. Ouvrez Sushi Kumo pour voir les vérifications en cours."}
           </p>
         </div>
         <ActionButton
@@ -98,8 +98,8 @@ export function ScreenDPromesses({
           className="w-full shrink-0 sm:w-auto"
         >
           {isEn
-            ? `Open Sushi Kumo (${SUSHI_KUMO_PLAN_ID})`
-            : `Ouvrir Sushi Kumo (${SUSHI_KUMO_PLAN_ID})`}
+            ? "Open Sushi Kumo"
+            : "Ouvrir Sushi Kumo"}
         </ActionButton>
       </header>
 
@@ -179,46 +179,9 @@ function Queue({
 
   return (
     <div className="space-y-6">
-      {/* PINNED HERO CASE ABOVE THE FOLD (SUSHI KUMO PLAN-2026-0094) */}
-      {heroCase ? (
-        <div className="rounded-[6px] border border-[var(--workshop-border)] bg-[var(--workshop-wash)] px-4 py-3.5 sm:px-5">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full bg-[var(--workshop)] px-2 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
-                  {isEn ? "Demo hero · P1 Premium" : "Cas pilote · P1 Premium"}
-                </span>
-                <span className="font-[family-name:var(--font-mono)] font-semibold text-[var(--ink)]">
-                  {heroCase.plan_id}
-                </span>
-                <span className="text-[var(--ink-muted)]">{heroCase.agence}</span>
-                {heroCase.part ? (
-                  <span className="font-[family-name:var(--font-mono)] text-[var(--ink-muted)]">
-                    {heroCase.part}
-                    {heroCase.van_tech ? ` · ${heroCase.van_tech}` : ""}
-                  </span>
-                ) : null}
-              </div>
-              <p className="mt-1 font-display text-base font-bold text-[var(--ink)]">
-                {heroCase.client}
-              </p>
-              <p className="mt-0.5 text-xs leading-snug text-[var(--ink-muted)]">
-                {heroCase.status_reason}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenSushiKumo}
-              className="pressable shrink-0 self-start rounded-[5px] border border-[var(--workshop)] bg-[var(--sheet)] px-3.5 py-2 text-xs font-semibold text-[var(--workshop)] hover:bg-[var(--workshop)] hover:text-[var(--paper)] sm:self-center"
-            >
-              {isEn ? "Open case →" : "Ouvrir le dossier →"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {/* HEADLINE METRICS SUMMARY (9 HEADLINE / 18 INITIAL POOL / 22 OF 95 / 37.5% CALENDAR) */}
-      <div className="border-y border-[var(--hairline)] py-3.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+      <details className="border-b border-[var(--hairline)] pb-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+        <summary>{isEn ? "Export figures and methodology" : "Chiffres et méthode de l’export"}</summary>
         <p className="text-[11px] font-medium text-[var(--ink-subtle)]">
           {isEn ? "Snapshot export" : "Export du"}{" "}
           <time dateTime={payload.generated_at} className="tabular-nums">
@@ -272,19 +235,16 @@ function Queue({
             </>
           ) : null}
         </p>
-      </div>
+      </details>
 
       {/* SECTION 1: THE 9 PARIS CANDIDATES FIRST */}
       <div>
         <div className="flex items-baseline justify-between gap-3 border-b border-[var(--hairline-strong)] pb-2">
-          <h3 className="text-xs font-semibold tracking-wide text-[var(--ink)] uppercase">
+          <h2 className="text-xs font-semibold tracking-wide text-[var(--ink)] uppercase">
             {isEn
               ? `Priority Paris candidates (${candidates.length})`
               : `Candidats Paris à vérifier en priorité (${candidates.length})`}
-          </h3>
-          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--ink-subtle)]">
-            {isEn ? "physical check required" : "vérification terrain requise"}
-          </span>
+          </h2>
         </div>
 
         <ol className="divide-y divide-[var(--hairline)]">
@@ -293,7 +253,7 @@ function Queue({
               item={heroCase}
               position={1}
               isEn={isEn}
-              badgeLabel={isEn ? "Hero" : "Pilote"}
+              badgeLabel={isEn ? "Demo" : "Pilote"}
               onOpen={onOpenSushiKumo}
             />
           ) : null}
@@ -312,11 +272,11 @@ function Queue({
       {otherLeads.length > 0 ? (
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--hairline)] pb-2">
-            <h3 className="text-xs font-semibold tracking-wide text-[var(--ink-subtle)] uppercase">
+            <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-subtle)] uppercase">
               {isEn
                 ? `Other leads to review (${otherLeads.length})`
                 : `Autres pistes à vérifier (${otherLeads.length})`}
-            </h3>
+            </h2>
             <span className="text-[11px] text-[var(--ink-subtle)]">
               {isEn
                 ? "already fixed, other branch van, or shared part"
@@ -372,14 +332,14 @@ function CaseRow({
           >
             {String(position).padStart(2, "0")}
           </span>
-          <h4
+          <h3
             id={headingId}
             className={`text-sm font-semibold break-words ${
               muted ? "text-[var(--ink-muted)]" : "text-[var(--ink)]"
             }`}
           >
             {item.client}
-          </h4>
+          </h3>
           {badgeLabel ? (
             <span className="rounded bg-[var(--workshop-wash)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--workshop)] uppercase">
               {badgeLabel}

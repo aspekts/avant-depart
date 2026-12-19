@@ -1,5 +1,7 @@
 "use client";
 
+import { DecisionPanel } from "./ui/DecisionPanel";
+import { ActionButton } from "./ui/Primitives";
 import React, { useEffect, useId, useRef, useState } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteState, OfferEligibility } from "@/lib/continuite-engine";
@@ -10,7 +12,7 @@ interface CustomerAppointmentCardProps {
   eligibility: OfferEligibility;
   locale?: "fr" | "en";
   busy: boolean;
-  networkError: string | null;
+  networkError: boolean;
   onAcceptTuesday: () => void;
 }
 
@@ -60,62 +62,6 @@ function withdrawnReasons(state: ContinuiteState, isEn: boolean): string[] {
   return reasons;
 }
 
-function PrimaryButton({
-  busy,
-  onClick,
-  children,
-}: {
-  busy: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-disabled={busy}
-      aria-busy={busy}
-      className={`pressable flex min-h-[56px] w-full items-center justify-center rounded-[5px] border border-[var(--workshop)] bg-[var(--workshop)] px-4 text-base font-semibold text-[var(--ink-on-workshop)] hover:bg-[var(--workshop-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--workshop)] ${
-        busy ? "cursor-progress opacity-60" : ""
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SlotRecord({
-  label,
-  day,
-  slot,
-  note,
-  tone = "default",
-}: {
-  label: string;
-  day: string;
-  slot: string;
-  note?: React.ReactNode;
-  tone?: "default" | "workshop" | "retired";
-}) {
-  const labelColor =
-    tone === "workshop" ? "text-[var(--workshop)]" : "text-[var(--ink-subtle)]";
-  const valueColor = tone === "retired" ? "text-[var(--ink-subtle)] line-through" : "text-[var(--ink)]";
-  return (
-    <div>
-      <p className={`text-xs font-semibold ${labelColor}`}>{label}</p>
-      <p className={`mt-1 flex flex-wrap items-baseline justify-between gap-x-3 ${valueColor}`}>
-        <span className="font-display text-lg font-bold leading-snug">{day}</span>
-        <span className="font-[family-name:var(--font-mono)] text-sm font-semibold tabular-nums">
-          {slot}
-        </span>
-      </p>
-      {note ? (
-        <div className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">{note}</div>
-      ) : null}
-    </div>
-  );
-}
-
 export function CustomerAppointmentCard({
   evidence,
   state,
@@ -138,7 +84,7 @@ export function CustomerAppointmentCard({
 
   const saturdayDay = isEn ? "Saturday 5 December" : withoutYear(target.saturdayDateLabelFr);
   const tuesdayDay = isEn ? "Tuesday 1 December" : withoutYear(freeingReturn.dateLabelFr);
-  const techFirstName = freeingReturn.techNom.split(" ")[0];
+
 
   const acceptedHere = useRef(false);
   const confirmationRef = useRef<HTMLDivElement>(null);
@@ -171,229 +117,56 @@ export function CustomerAppointmentCard({
   const pending = pendingBlockers(state, isEn);
   const withdrawn = withdrawnReasons(state, isEn);
 
+  const details = withdrawn.length ? withdrawn.join(" ") : pending.join(" ");
+  const pose = isIncident ? "incident" : isConfirmed ? "confirmed" : isOffered ? "offered"
+    : isInvalidated || pending.length ? "withdrawn" : "awaiting-release";
   return (
-    <section
-      role="region"
-      aria-labelledby={headingId}
-      className="w-full rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)]"
-    >
-      <header className="border-b border-[var(--hairline)] px-5 pb-4 pt-5">
-        <h2
-          id={headingId}
-          className="font-display text-xl font-bold tracking-tight text-[var(--ink)]"
-        >
-          {isEn ? "Your appointment" : "Votre rendez-vous"}
-        </h2>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">
-          {target.clientNom} · {target.equipementType} {target.equipementMarque}
-          <br />
-          {target.adresse}
-        </p>
-      </header>
-
-      {networkError ? (
-        <div
-          role="alert"
-          className="border-b border-[var(--refusal-border)] bg-[var(--refusal-bg)] px-5 py-3 text-sm leading-relaxed text-[var(--refusal-ink)]"
-        >
-          <p className="font-semibold">
-            {isEn ? "Connection interrupted" : "Connexion interrompue"}
-          </p>
-          <p className="mt-0.5">
-            {saturdayHeld
-              ? isEn
-                ? "Your last action may not have been saved. Try again in a moment. Your Saturday appointment stays booked."
-                : "Votre dernière action n'a peut-être pas été enregistrée. Réessayez dans un instant. Votre rendez-vous de samedi reste fixé."
-              : isEn
-                ? "The details below are from the last successful connection."
-                : "Les informations ci-dessous datent de la dernière connexion réussie."}
-          </p>
+    <section className="decision-grid" aria-labelledby={headingId}>
+      <div>
+        <h2 id={headingId}>{isEn ? "Your appointment" : "Votre rendez-vous"}</h2>
+        <div ref={confirmationRef} tabIndex={-1} aria-live="polite"
+          data-booking-confirmed={justConfirmed ? "true" : undefined}
+          className={justConfirmed ? "booking-confirmed-cue" : ""}>
+          <div className="task">
+            <h3>{saturdayHeld ? (isEn ? "Booked" : "Maintenu") : isIncident
+              ? (isEn ? "Booked · under review" : "Réservé · en cours de vérification")
+              : (isEn ? "New appointment confirmed" : "Nouveau rendez-vous confirmé")}</h3>
+            <code>{saturdayHeld ? saturdayDay : tuesdayDay} · {saturdayHeld ? target.saturdaySlotFr : freeingReturn.slotFr}</code>
+            {!saturdayHeld && <p><s>{saturdayDay} · {target.saturdaySlotFr}</s> · {isEn ? "Replaced" : "Remplacé"}</p>}
+          </div>
+          {isOffered && <div className="task">
+            <h3>{isEn ? "Earlier appointment offered" : "Créneau proposé"}</h3>
+            <code>{tuesdayDay} · {freeingReturn.slotFr}</code>
+          </div>}
         </div>
-      ) : null}
-
-      {saturdayHeld ? (
-        <div className="border-b border-[var(--hairline)] px-5 py-4">
-          <SlotRecord
-            label={isEn ? "Scheduled appointment" : "Rendez-vous prévu"}
-            day={saturdayDay}
-            slot={target.saturdaySlotFr}
-            note={
-              isOffered
-                ? isEn
-                  ? "This appointment remains booked. It only changes if you accept Tuesday."
-                  : "Ce rendez-vous reste fixé. Il ne change que si vous acceptez mardi."
-                : isEn
-                  ? "This appointment remains booked."
-                  : "Ce rendez-vous reste fixé."
-            }
-          />
+        <div className="task">
+          <h3>{target.clientNom}</h3>
+          <p>{target.adresse}</p>
+          <p>{isEn ? "Dishwasher" : target.equipementType} · {target.equipementMarque}</p>
+          {(isOffered || isConfirmed) && <p>{freeingReturn.techNom} {isEn
+            ? "will bring the part and diagnose on site. Same-day repair is not guaranteed."
+            : "viendra avec la pièce et fera un diagnostic sur place. La réparation le jour même n’est pas garantie."}</p>}
         </div>
-      ) : null}
-
-      <div aria-live="polite">
-        {isIncident ? (
-          <div className="px-5 py-4">
-            <SlotRecord
-              label={
-                isEn
-                  ? "Confirmed appointment · under review"
-                  : "Rendez-vous confirmé · en cours de vérification"
-              }
-              day={tuesdayDay}
-              slot={freeingReturn.slotFr}
-            />
-            <div className="mt-4 rounded-[5px] border-l-4 border-[var(--safety-orange)] bg-[#fff1ea] p-3.5 text-sm leading-relaxed text-[var(--ink)]">
-              <p className="font-semibold">
-                {isEn
-                  ? "Something changed after your confirmation"
-                  : "Un élément a changé depuis votre confirmation"}
-              </p>
-              {withdrawn.length > 0 ? <p className="mt-1">{withdrawn.join(" ")}</p> : null}
-              <p className="mt-1">
-                {isEn
-                  ? "Your Tuesday appointment will not be cancelled without warning. Brévane's planning team will call you directly."
-                  : "Votre rendez-vous de mardi ne sera pas annulé sans vous prévenir. L'équipe de planification Brévane vous appelle pour convenir d'une solution avec vous."}
-              </p>
-            </div>
-          </div>
-        ) : isConfirmed ? (
-          <div
-            ref={confirmationRef}
-            tabIndex={-1}
-            data-booking-confirmed={justConfirmed ? "true" : undefined}
-            className={`px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--workshop)] ${
-              justConfirmed ? "booking-confirmed-cue" : ""
-            }`}
-          >
-            <SlotRecord
-              tone="workshop"
-              label={isEn ? "New appointment confirmed" : "Nouveau rendez-vous confirmé"}
-              day={tuesdayDay}
-              slot={freeingReturn.slotFr}
-              note={
-                isEn ? (
-                  <>
-                    {freeingReturn.techNom} will bring the required part and run an on-site
-                    diagnosis: same-day repair is not guaranteed.
-                  </>
-                ) : (
-                  <>
-                    {freeingReturn.techNom} viendra avec la pièce nécessaire. Elle fera un
-                    diagnostic sur place&nbsp;: la réparation le jour même n&apos;est pas garantie.
-                  </>
-                )
-              }
-            />
-            <p className="mt-3 border-t border-[var(--hairline)] pt-3 text-sm text-[var(--ink-subtle)]">
-              <span className="line-through">
-                {saturdayDay}, <span className="tabular-nums">{target.saturdaySlotFr}</span>
-              </span>{" "}
-              · {isEn ? "released at your request" : "libéré à votre demande"}
-            </p>
-          </div>
-        ) : isOffered ? (
-          <div className="bg-[var(--workshop-wash)] px-5 py-4">
-            <SlotRecord
-              tone="workshop"
-              label={isEn ? "An earlier visit is available" : "Un passage plus tôt est possible"}
-              day={tuesdayDay}
-              slot={freeingReturn.slotFr}
-              note={
-                isEn ? (
-                  <>
-                    {freeingReturn.techNom} will bring the required part, physically verified in her
-                    van. She will diagnose on site: same-day repair is not guaranteed.
-                  </>
-                ) : (
-                  <>
-                    {freeingReturn.techNom} viendra avec la pièce nécessaire, vérifiée dans son
-                    véhicule. Elle fera un diagnostic sur place&nbsp;: la réparation le jour même
-                    n&apos;est pas garantie.
-                  </>
-                )
-              }
-            />
-            <div className="mt-4">
-              <PrimaryButton busy={busy} onClick={handleAccept}>
-                {busy
-                  ? isEn
-                    ? "Saving…"
-                    : "Enregistrement…"
-                  : isEn
-                    ? `Accept ${tuesdayDay}`
-                    : `Accepter ${lowerFirst(tuesdayDay)}`}
-              </PrimaryButton>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-              {isEn ? (
-                <>
-                  If you do not reply, nothing changes: we will come on {saturdayDay},{" "}
-                  <span className="whitespace-nowrap tabular-nums">{target.saturdaySlotFr}</span>.
-                </>
-              ) : (
-                <>
-                  Sans réponse de votre part, rien ne change&nbsp;: nous venons{" "}
-                  {lowerFirst(saturdayDay)},{" "}
-                  <span className="whitespace-nowrap tabular-nums">{target.saturdaySlotFr}</span>.
-                </>
-              )}
-            </p>
-          </div>
-        ) : isInvalidated ? (
-          <div className="px-5 py-4 text-sm leading-relaxed">
-            <p className="font-semibold text-[var(--caution-ink)]">
-              {isEn
-                ? "Tuesday's visit is no longer available"
-                : "Le passage de mardi n'est plus possible"}
-            </p>
-            {withdrawn.length > 0 ? (
-              <p className="mt-1 text-[var(--ink-muted)]">{withdrawn.join(" ")}</p>
-            ) : null}
-            <p className="mt-1 text-[var(--ink-muted)]">
-              {isEn ? (
-                <>
-                  We will still come as planned on {saturdayDay},{" "}
-                  <span className="whitespace-nowrap tabular-nums">{target.saturdaySlotFr}</span>.
-                </>
-              ) : (
-                <>
-                  Nous venons comme prévu {lowerFirst(saturdayDay)},{" "}
-                  <span className="whitespace-nowrap tabular-nums">{target.saturdaySlotFr}</span>.
-                </>
-              )}
-            </p>
-          </div>
-        ) : pending.length > 0 ? (
-          <div className="px-5 py-4 text-sm leading-relaxed">
-            <p className="font-semibold text-[var(--ink)]">
-              {isEn ? "No earlier visit available" : "Pas de passage plus tôt possible"}
-            </p>
-            <p className="mt-1 text-[var(--ink-muted)]">{pending.join(" ")}</p>
-          </div>
-        ) : (
-          <div className="px-5 py-4 text-sm leading-relaxed">
-            <p className="font-semibold text-[var(--ink)]">
-              {isEn ? "No earlier visit yet" : "Pas de passage plus tôt pour l'instant"}
-            </p>
-            <p className="mt-1 text-[var(--ink-muted)]">
-              {isEn
-                ? `We are checking whether ${techFirstName} can come before Saturday. We will only offer an earlier date once the part is verified in her van, travel is validated, and site access is confirmed.`
-                : `Nous vérifions si ${techFirstName} peut venir avant samedi. Nous ne vous proposerons une autre date qu'une fois la pièce vérifiée dans son véhicule, son arrivée validée et l'accès à votre établissement confirmé.`}
-            </p>
-          </div>
-        )}
       </div>
-
-      <footer className="border-t border-[var(--hairline)] px-5 py-3 text-xs leading-relaxed text-[var(--ink-subtle)]">
-        <p>
-          {isEn
-            ? "Sandbox session: no customer is contacted and Brévane's real schedule is untouched."
-            : "Session d'essai : aucun client n'est prévenu et le planning réel de Brévane n'est pas modifié."}
-        </p>
-        <p className="mt-1 font-[family-name:var(--font-mono)] tabular-nums">
-          {target.planifId} · v{state.version}
-        </p>
-      </footer>
+      <DecisionPanel pose={pose}
+        title={isIncident ? (isEn ? "Under review" : "Vérification en cours")
+          : isConfirmed ? (isEn ? "Tuesday confirmed" : "Mardi confirmé")
+          : isOffered ? (isEn ? "Your choice" : "Votre choix")
+          : (isEn ? "Saturday stays booked" : "Samedi maintenu")}
+        owner={isEn ? "Brévane · Demo" : "Brévane · Simulation"}
+        question={networkError ? (isEn ? "Last known appointment. Refresh to verify." : "Dernier état connu. Actualisez pour vérifier.")
+          : isIncident ? (isEn ? "Tuesday remains booked. Planning must contact you." : "Mardi reste réservé. Le planning doit vous recontacter.")
+          : isConfirmed ? (isEn ? "You accepted Tuesday instead of Saturday." : "Vous avez accepté mardi à la place de samedi.")
+          : isOffered ? (isEn ? "Replace Saturday with Tuesday? If you do nothing, Saturday stays booked."
+            : "Remplacer samedi par mardi ? Sans réponse, votre rendez-vous de samedi reste fixé.")
+          : isInvalidated ? (isEn ? "Tuesday is no longer available." : "Le créneau de mardi a été retiré.")
+          : pending.length ? (isEn ? "No earlier slot available." : "Aucun créneau plus tôt disponible.")
+          : (isEn ? "We’re checking whether an earlier visit is possible." : "Nous vérifions si une intervention plus tôt est possible.")}>
+        {(isIncident || isInvalidated || pending.length > 0) && <p>{isIncident || isInvalidated ? details : pending.join(" ")}</p>}
+        {isOffered && <ActionButton tone="primary" size="large" disabled={busy} onClick={handleAccept}>
+          {isEn ? `Accept ${tuesdayDay}` : `Accepter ${lowerFirst(tuesdayDay)}`}
+        </ActionButton>}
+      </DecisionPanel>
     </section>
   );
 }
