@@ -2,6 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import type { LyonCase, LyonReview, ValidatedLyonAssessment } from "@/lib/lyon-reader";
+import {
+  FIELD_UPDATE_MAX_CHARS,
+  parseFieldUpdate,
+  reviewWithFieldUpdates,
+  type FieldUpdate,
+} from "@/lib/lyon-field-update";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
@@ -33,11 +39,17 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const [loading, setLoading] = useState(false);
   const [assessment, setAssessment] = useState<ValidatedLyonAssessment | null>(null);
   const [decision, setDecision] = useState<ReviewerDecision>("pending");
+  // Session-only preview: kept in memory, never sent or stored.
+  const [updatesByCase, setUpdatesByCase] = useState<Record<string, FieldUpdate[]>>({});
+  const [draft, setDraft] = useState("");
+  const [updateMessage, setUpdateMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
     setAssessment(null);
     setDecision("pending");
+    setDraft("");
+    setUpdateMessage(null);
     fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then(
@@ -99,6 +111,30 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const updates = c ? (updatesByCase[c.planifId] ?? []) : [];
+  const shownReview = review ? reviewWithFieldUpdates(review, updates) : null;
+
+  const addUpdate = () => {
+    if (!c) return;
+    const result = parseFieldUpdate(draft, c, updates);
+    if (!result.accepted) {
+      setUpdateMessage({ ok: false, text: isEn ? result.reasonEn : result.reasonFr });
+      return;
+    }
+    setUpdatesByCase((prev) => ({ ...prev, [c.planifId]: [...(prev[c.planifId] ?? []), result.update] }));
+    setDraft("");
+    setUpdateMessage({
+      ok: true,
+      text: result.update.conflict
+        ? isEn
+          ? "Added, unverified · conflicts with the source slip: to check"
+          : "Ajoutée, non vérifiée · conflit avec le bon source : à vérifier"
+        : isEn
+          ? "Added, unverified · does not change the review"
+          : "Ajoutée, non vérifiée · ne change pas la revue",
+    });
   };
 
   if (!c) {
@@ -214,10 +250,10 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                 ? `Return slip missing from the parts log (pieces_utilisees.csv): the part appears only in the Observations.`
                 : `Bon retour absent du journal des pièces (pieces_utilisees.csv) : la pièce n’apparaît que dans les Observations.`}
           </p>
-          {review ? (
+          {shownReview ? (
             <div className="mt-2 rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs leading-relaxed">
               <p className="font-semibold text-[var(--ink)]">
-                {review.lane === "planner_confirmation"
+                {shownReview.lane === "planner_confirmation"
                   ? isEn
                     ? "Evidence consistent · Vénissieux planning to confirm"
                     : "Preuves concordantes · à confirmer par la planification Vénissieux"
@@ -226,7 +262,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                     : "Revue manuelle requise"}
               </p>
               <ul className="mt-1 list-disc pl-4 text-[var(--ink-muted)]">
-                {(isEn ? review.reasonsEn : review.reasonsFr).map((r) => (
+                {(isEn ? shownReview.reasonsEn : shownReview.reasonsFr).map((r) => (
                   <li key={r}>{r}</li>
                 ))}
               </ul>
@@ -296,6 +332,75 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                 </p>
               ) : null}
             </div>
+          ) : null}
+        </div>
+
+        {/* 2b. NEW FIELD UPDATE · SESSION-ONLY PREVIEW, UNVERIFIED */}
+        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+          <label htmlFor="lyon-field-update" className="text-xs font-semibold text-[var(--ink)]">
+            {isEn ? "New technician update (French text)" : "Nouvelle mise à jour technicien (texte)"}
+          </label>
+          <p className="mt-0.5 text-[11px] text-[var(--ink-subtle)]">
+            {isEn
+              ? `Local preview for this session only: nothing is sent to the server or a model, nothing is kept. ${FIELD_UPDATE_MAX_CHARS} characters max. An update is never verified and cannot confirm a link or move a visit.`
+              : `Aperçu local à cette session : rien n’est envoyé au serveur ni à un modèle, rien n’est conservé. ${FIELD_UPDATE_MAX_CHARS} caractères maximum. Une mise à jour n’est jamais vérifiée et ne peut ni confirmer un lien ni déplacer une visite.`}
+          </p>
+          <textarea
+            id="lyon-field-update"
+            value={draft}
+            maxLength={FIELD_UPDATE_MAX_CHARS}
+            rows={2}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={isEn ? "e.g. Client calls back: still not cooling." : "ex. Le client rappelle : ne refroidit toujours pas."}
+            className="mt-2 w-full rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-xs text-[var(--ink)]"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={addUpdate}
+              disabled={draft.trim().length === 0}
+              className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)] disabled:opacity-50"
+            >
+              {isEn ? "Add to review (local preview)" : "Ajouter à la revue (aperçu local)"}
+            </button>
+            {updateMessage ? (
+              <span
+                role={updateMessage.ok ? "status" : "alert"}
+                className={`text-[11px] ${updateMessage.ok ? "text-[var(--ink-muted)]" : "text-[var(--refusal-ink)]"}`}
+              >
+                {updateMessage.text}
+              </span>
+            ) : null}
+          </div>
+          {updates.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {updates.map((u) => (
+                <li key={u.id} className="rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-[var(--ink-subtle)]">
+                      {isEn ? "Operator entry · unverified" : "Saisie opérateur · non vérifiée"} ·{" "}
+                      {new Intl.DateTimeFormat(isEn ? "en-GB" : "fr-FR", {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(new Date(u.receivedAt))}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        u.conflict
+                          ? "bg-[var(--caution-bg)] text-[var(--caution-ink)]"
+                          : "bg-[var(--inset)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {u.conflict ? (isEn ? "To check · conflict" : "À vérifier · conflit") : isEn ? "To check" : "À vérifier"}
+                    </span>
+                  </div>
+                  <blockquote className="mt-1 font-[family-name:var(--font-mono)] text-[var(--ink)]">« {u.text} »</blockquote>
+                  {u.conflict ? (
+                    <p className="mt-1 text-[var(--ink-muted)]">{(isEn ? u.conflictReasonsEn : u.conflictReasonsFr).join(" ")}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
 

@@ -1,4 +1,7 @@
 import lyonCandidates from "../../public/lyon-candidates.json";
+import { findContradictions } from "./lyon-contradictions";
+
+export { findContradictions };
 
 export type LyonVerdict = "yes" | "no" | "unknown";
 
@@ -162,20 +165,6 @@ function parseIsoDate(value: string): number | null {
 
 function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-/** Wording in a return note that says the fault is not (or not surely) fixed. */
-const CONTRADICTION_PATTERNS: readonly [RegExp, string][] = [
-  [/toujours/, "« toujours »"],
-  [/a revoir|a recontroler|a surveiller/, "« à revoir »"],
-  [/revisite|repasser|nouveau passage/, "« revisite »"],
-  [/a commander|non dispo|pas la piece|en attente/, "pièce non posée"],
-  [/provisoire|intermittent|depannage temporaire/, "réparation provisoire"],
-];
-
-export function findContradictions(observations: string): string[] {
-  const text = fold(observations);
-  return CONTRADICTION_PATTERNS.filter(([re]) => re.test(text)).map(([, label]) => label);
 }
 
 /**
