@@ -82,16 +82,16 @@ export function ScreenDPromesses({
   return (
     <section aria-labelledby="ecran-d-heading" className="w-full pb-6">
       <header className="queue-heading">
-        <h1 id="ecran-d-heading">{isEn ? "Cases" : "Dossiers"}</h1>
-        <p>{isEn ? "Sandbox · No customer contacted or live schedule changed."
-          : "Simulation · Aucun client contacté, aucun planning réel modifié."}</p>
+        <h1 id="ecran-d-heading">{isEn ? "Dispatcher cases" : "Dossiers à planifier"}</h1>
+        <p>{isEn ? "Check which revisits are needed. Offer freed slots without changing bookings until customers agree."
+          : "Vérifiez les retours nécessaires. Proposez un créneau libéré sans déplacer la visite avant l’accord du client."}</p>
       </header>
 
       <section className="active-case">
         <Dispatcher pose={decision?.pose ?? "review"} />
         <div>
-          <p><code>{SUSHI_KUMO_PLAN_ID}</code> · Sushi Kumo · Paris · P1</p>
-          <h2>{isEn ? "Earlier appointment" : "Avancer un rendez-vous"}</h2>
+          <h2>{isEn ? "Review an earlier appointment" : "Avancer un rendez-vous"}</h2>
+          <p className="text-sm text-[var(--ink-muted)]">Sushi Kumo · Paris · P1</p>
           <p
             role="status"
             className={
@@ -137,8 +137,8 @@ export function ScreenDPromesses({
         if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "start" });
       }}>
         <summary>
-          <span>{isEn ? "Lyon · AI review of an archived slip" : "Lyon · Lecture IA du bon archivé"}</span>
-          <span>{isEn ? "You check the link · Local notes · Read-only schedule"
+          <span>{isEn ? "Review an archived slip with AI · Lyon" : "Vérifier un bon archivé avec l’IA · Lyon"}</span>
+          <span>{isEn ? "Dispatcher checks the match · Local notes · Read-only schedule"
             : "Vous vérifiez le lien · Notes locales · Planning en lecture seule"}</span>
         </summary>
         <LyonEvidenceCard locale={locale} />

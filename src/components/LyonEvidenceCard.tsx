@@ -432,7 +432,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
               <p className="font-semibold text-[var(--ink)]">
                 {shownReview.lane === "planner_confirmation"
                   ? isEn
-                    ? "Checks consistent · Planner to confirm"
+                    ? "Checks consistent · Dispatcher to confirm"
                     : "Preuves concordantes · À confirmer"
                   : isEn
                     ? "Manual review required"
@@ -454,8 +454,8 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                     ? "Link rejected in sandbox · Visit stays scheduled"
                     : "Lien rejeté en bac à sable · Visite toujours maintenue"
                   : isEn
-                    ? "Vénissieux · Your decision (simulation)"
-                    : "Vénissieux · Votre avis (simulation)"}
+                    ? "Dispatcher decision · Simulation"
+                    : "Avis du planning · Simulation"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
