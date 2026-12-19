@@ -476,16 +476,16 @@ export default function ContinuiteWorkspace() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 sm:px-6">
-        {/* CLEAN EDITORIAL DOCUMENT TITLE ON PAPER */}
+        {/* CLEAN COMPACT CASE TITLE */}
         {view !== "promesses" ? (
-          <div className="pt-5 pb-4 sm:pt-7 sm:pb-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pt-4 pb-3 sm:pt-5 sm:pb-4">
             <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
               Sushi Kumo Nanterre
             </h1>
-            <p className="mt-1 text-xs text-[var(--ink-muted)] sm:text-sm">
+            <p className="text-xs font-medium text-[var(--ink-muted)] sm:text-sm">
               {locale === "en"
-                ? "Vulcane hood dishwasher down · Premium client · Snapshot 1 Dec 09:30"
-                : "Lave-vaisselle à l’arrêt · client Premium · relevé du 1er déc. 09 h 30"}
+                ? "Dishwasher down · P1 Premium · 1 Dec 09:30"
+                : "Lave-vaisselle à l’arrêt · P1 Premium · 1er déc. 09h30"}
             </p>
           </div>
         ) : null}

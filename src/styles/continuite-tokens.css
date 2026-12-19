@@ -85,6 +85,26 @@
   animation: booking-confirm-settle 200ms var(--ease-out);
 }
 
+.hatch-blocked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(18, 22, 20, 0.08),
+    rgba(18, 22, 20, 0.08) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
+.hatch-withdrawn {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(127, 34, 26, 0.1),
+    rgba(127, 34, 26, 0.1) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+}
+
 .numeral-outlined {
   color: transparent;
   -webkit-text-stroke: 1.7px var(--ink);

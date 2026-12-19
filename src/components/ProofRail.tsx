@@ -16,172 +16,129 @@ interface ProofRailProps {
   actionShelf: ReactNode;
 }
 
-interface SegmentModel {
-  numeral: string;
+interface GateModel {
+  num: string;
   label: string;
   state: SegmentState;
-  statusText: string;
-  summary: string;
+  statusWord: string;
   sourceLines: string[];
   disruptions: Array<{ label: string; action: ContinuiteAction }>;
 }
 
-function buildSegments(
+function buildGates(
   state: ContinuiteState,
   evidence: typeof continuiteEvidence,
   locale: Locale,
-): SegmentModel[] {
+): GateModel[] {
   const isEn = locale === "en";
 
-  let seg1State: SegmentState = "pending";
-  let seg1Status = isEn ? "To verify" : "À vérifier";
-  let seg1Summary = isEn
-    ? "Émilie Breton is scheduled at Collectivia Paris-15e on Tue 13:30–15:30."
-    : "Émilie Breton doit revenir mardi 13h30–15h30 chez Collectivia Paris-15e.";
-
+  let g1: SegmentState = "pending";
+  let g1Word = isEn ? "To check" : "À vérifier";
   if (state.source0045Status === "recurrence_keep") {
-    seg1State = "broken";
-    seg1Status = isEn ? "Withdrawn" : "Retiré";
-    seg1Summary = isEn
-      ? "Fault recurred at Collectivia — technician stays on that visit."
-      : "Récidive constatée chez Collectivia — Émilie reste sur cette visite.";
+    g1 = "broken";
+    g1Word = isEn ? "Recurrence" : "Récidive";
   } else if (state.source0045Status === "released") {
-    seg1State = "ready";
-    seg1Status = isEn ? "Verified" : "Vérifié";
-    seg1Summary = isEn
-      ? "Prior repair confirmed by Émilie; revisit slot released by planning."
-      : "Réparation confirmée par Émilie ; revisite libérée par la planification.";
+    g1 = "ready";
+    g1Word = isEn ? "Released" : "Libéré";
   } else if (state.source0045Status === "tech_confirmed_resolved") {
-    seg1State = "partial";
-    seg1Status = isEn ? "Field confirmed" : "Terrain confirmé";
-    seg1Summary = isEn
-      ? "Émilie confirmed fault resolved. Waiting for planning release."
-      : "Émilie a confirmé la résolution. En attente de libération planification.";
+    g1 = "partial";
+    g1Word = isEn ? "Tech OK" : "Terrain OK";
   }
 
-  let seg2State: SegmentState = "pending";
-  let seg2Status = isEn ? "To verify" : "À vérifier";
-  let seg2Summary = isEn
-    ? "1 declared in Émilie's van (Nov); depot stock is 0. Physical check required."
-    : "1 annoncée dans le camion d'Émilie (nov.) ; dépôt à 0. Contrôle physique requis.";
-
+  let g2: SegmentState = "pending";
+  let g2Word = isEn ? "To check" : "À vérifier";
   if (state.partStatus === "missing_removed") {
-    seg2State = "broken";
-    seg2Status = isEn ? "Withdrawn" : "Retiré";
-    seg2Summary = isEn
-      ? "Part REGUL-VUL-107 missing from van."
-      : "Pièce REGUL-VUL-107 absente du camion.";
+    g2 = "broken";
+    g2Word = isEn ? "Missing" : "Absente";
   } else if (state.partStatus === "confirmed_in_van") {
-    seg2State = "ready";
-    seg2Status = isEn ? "Verified" : "Vérifié";
-    seg2Summary = isEn
-      ? "REGUL-VUL-107 physically confirmed in hand by Émilie."
-      : "Pièce REGUL-VUL-107 confirmée physiquement en main par Émilie.";
+    g2 = "ready";
+    g2Word = isEn ? "In hand" : "En main";
   }
 
-  const bothReady = state.arrivalFeasible && state.accessConfirmed;
-  const oneReady = state.arrivalFeasible !== state.accessConfirmed;
-  const tripLost =
-    !bothReady &&
+  const both3 = state.arrivalFeasible && state.accessConfirmed;
+  const one3 = state.arrivalFeasible !== state.accessConfirmed;
+  const lost3 =
+    !both3 &&
     (state.tuesdayOfferStatus === "invalidated" ||
       state.tuesdayOfferStatus === "incident_dispatch_required");
 
-  let seg3State: SegmentState = "pending";
-  let seg3Status = isEn ? "To verify" : "À vérifier";
-  let seg3Summary = isEn
-    ? "Travel to Nanterre (13:30–15:30) and site access must both be confirmed."
-    : "Trajet vers Nanterre (13h30–15h30) et accès à l'établissement à confirmer.";
-
-  if (bothReady) {
-    seg3State = "ready";
-    seg3Status = isEn ? "Verified" : "Vérifié";
-    seg3Summary = isEn
-      ? "Travel feasible and access confirmed with Stéphane Arnaud."
-      : "Trajet validé et accès confirmé avec Stéphane Arnaud.";
+  let g3: SegmentState = "pending";
+  let g3Word = isEn ? "To check" : "À vérifier";
+  if (both3) {
+    g3 = "ready";
+    g3Word = isEn ? "OK" : "Validés";
   } else if (
-    tripLost &&
+    lost3 &&
     state.source0045Status === "released" &&
     state.partStatus === "confirmed_in_van"
   ) {
-    seg3State = "broken";
-    seg3Status = isEn ? "Withdrawn" : "Retiré";
-    seg3Summary = !state.arrivalFeasible
+    g3 = "broken";
+    g3Word = !state.arrivalFeasible
       ? isEn
-        ? "Travel to Nanterre is no longer feasible."
-        : "Le trajet vers Nanterre n'est plus faisable."
+        ? "No route"
+        : "Trajet KO"
       : isEn
-        ? "Site access is no longer confirmed."
-        : "L'accès à l'établissement n'est plus confirmé.";
-  } else if (oneReady) {
-    seg3State = "partial";
-    seg3Status = state.arrivalFeasible
+        ? "No access"
+        : "Accès KO";
+  } else if (one3) {
+    g3 = "partial";
+    g3Word = state.arrivalFeasible
       ? isEn
-        ? "Access pending"
-        : "Accès à vérifier"
+        ? "Access?"
+        : "Accès ?"
       : isEn
-        ? "Travel pending"
-        : "Trajet à valider";
-    seg3Summary = state.arrivalFeasible
-      ? isEn
-        ? "Travel validated. Site access still pending."
-        : "Trajet validé. Accès à l'établissement encore à confirmer."
-      : isEn
-        ? "Site access confirmed. Travel feasibility still pending."
-        : "Accès confirmé. Faisabilité du trajet encore à valider.";
+        ? "Route?"
+        : "Trajet ?";
   }
 
   return [
     {
-      numeral: "01",
-      label: isEn ? "Technician & prior return" : "Technicienne & ancien retour",
-      state: seg1State,
-      statusText: seg1Status,
-      summary: seg1Summary,
+      num: "1",
+      label: isEn ? "Return" : "Retour",
+      state: g1,
+      statusWord: g1Word,
       sourceLines: [
         `${evidence.freeingReturn.planifId} · Collectivia Paris-15e (${evidence.freeingReturn.equipementId})`,
         `Technicienne : Émilie Breton (${evidence.freeingReturn.techId})`,
-        `Réparation antérieure : ${evidence.freeingReturn.resolvedId} (${evidence.freeingReturn.resolvedDate}, tech ${evidence.freeingReturn.resolvedTechId}, pièce ${evidence.freeingReturn.expectedPartRef})`,
+        `Réparation antérieure : ${evidence.freeingReturn.resolvedId} (${evidence.freeingReturn.resolvedDate}, ${evidence.freeingReturn.resolvedTechId}, ${evidence.freeingReturn.expectedPartRef})`,
         evidence.freeingReturn.resolvedNoteFr,
       ],
       disruptions: [
         {
-          label: isEn ? "Report recurrence" : "Signaler une récidive",
+          label: isEn ? "Report recurrence" : "Signaler récidive",
           action: "recurrence_0045",
         },
       ],
     },
     {
-      numeral: "02",
-      label: isEn ? "Part in van" : "Pièce dans le camion",
-      state: seg2State,
-      statusText: seg2Status,
-      summary: seg2Summary,
+      num: "2",
+      label: isEn ? "Part" : "Pièce",
+      state: g2,
+      statusWord: g2Word,
       sourceLines: [
-        `Pièce requise : ${evidence.target.partRef} — ${evidence.target.partLibelle}`,
-        `Stock déclaré camion (${evidence.freeingReturn.techId}) : ${evidence.freeingReturn.vanStockDeclaredQty} (export novembre)`,
-        `Stock dépôts (Gennevilliers / Vénissieux) : ${evidence.target.warehouseGennevilliersQty} / ${evidence.target.warehouseVenissieuxQty}`,
+        `${evidence.target.partRef} — ${evidence.target.partLibelle}`,
+        `Stock camion (${evidence.freeingReturn.techId}) : ${evidence.freeingReturn.vanStockDeclaredQty} (nov.) · Dépôts : ${evidence.target.warehouseGennevilliersQty}/${evidence.target.warehouseVenissieuxQty}`,
       ],
       disruptions: [
         {
-          label: isEn ? "Remove part from van" : "Signaler pièce absente",
+          label: isEn ? "Part missing" : "Pièce absente",
           action: "remove_part_from_van",
         },
       ],
     },
     {
-      numeral: "03",
-      label: isEn ? "Travel & site access" : "Trajet & accès établissement",
-      state: seg3State,
-      statusText: seg3Status,
-      summary: seg3Summary,
+      num: "3",
+      label: isEn ? "Route + access" : "Trajet + accès",
+      state: g3,
+      statusWord: g3Word,
       sourceLines: [
-        `Établissement : ${evidence.target.clientNom}, ${evidence.target.adresse} (contact : ${evidence.target.contactNom})`,
-        `Contrat : ${evidence.target.contratId} (Premium) · Dossier ${evidence.target.planifId} / ${evidence.target.equipementId}`,
-        `Garde-fou chevauchement : ${evidence.collisionGuard.reasonFr}`,
+        `${evidence.target.clientNom}, ${evidence.target.adresse} (${evidence.target.contactNom})`,
+        `Contrat ${evidence.target.contratId} · Dossier ${evidence.target.planifId} / ${evidence.target.equipementId}`,
+        `Garde-fou : ${evidence.collisionGuard.reasonFr}`,
       ],
       disruptions: [
         {
-          label: isEn ? "Travel infeasible" : "Trajet impossible",
+          label: isEn ? "Route impossible" : "Trajet impossible",
           action: "set_arrival_infeasible",
         },
         {
@@ -193,13 +150,13 @@ function buildSegments(
   ];
 }
 
-function StatusGlyph({ state, changed = false }: { state: SegmentState; changed?: boolean }) {
+function GateGlyph({ state, changed = false }: { state: SegmentState; changed?: boolean }) {
   const cue = changed && (state === "ready" || state === "partial") ? "proof-changed-cue" : "";
   if (state === "ready") {
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--workshop)] text-[10px] font-bold text-[var(--paper)] ${cue}`}
+        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--workshop)] text-[11px] font-bold text-[var(--paper)] ${cue}`}
       >
         ✓
       </span>
@@ -209,7 +166,7 @@ function StatusGlyph({ state, changed = false }: { state: SegmentState; changed?
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--refusal-ink)] text-[10px] font-bold text-[var(--paper)]"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--refusal-ink)] text-[11px] font-bold text-[var(--paper)]"
       >
         ✕
       </span>
@@ -219,17 +176,31 @@ function StatusGlyph({ state, changed = false }: { state: SegmentState; changed?
     return (
       <span
         aria-hidden="true"
-        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[var(--workshop)] bg-[var(--paper)] ${cue}`}
+        className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--paper)] ${cue}`}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--workshop)]" />
+        <span className="h-2 w-2 rounded-full bg-[var(--ink)]" />
       </span>
     );
   }
   return (
     <span
       aria-hidden="true"
-      className="inline-block h-4 w-4 shrink-0 rounded-full border-[1.75px] border-dashed border-[var(--hairline-strong)] bg-transparent"
+      className="inline-block h-5 w-5 shrink-0 rounded-full border-2 border-dashed border-[var(--hairline-strong)]"
     />
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      className="h-4 w-4 shrink-0 text-[var(--ink)]"
+    >
+      <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
   );
 }
 
@@ -242,38 +213,41 @@ export function ProofRail({
   actionShelf,
 }: ProofRailProps) {
   const isEn = locale === "en";
-  const segments = buildSegments(state, evidence, locale);
-  const readyCount = segments.filter((s) => s.state === "ready").length;
+  const gates = buildGates(state, evidence, locale);
 
   const satActive = state.saturdayStatus === "preserved";
   const tueStatus = state.tuesdayOfferStatus;
   const isIncident = tueStatus === "incident_dispatch_required";
   const tueConfirmed = tueStatus === "confirmed";
-  const tueBooked = tueConfirmed || isIncident;
   const tueOffered = tueStatus === "offered";
   const tueWithdrawn = tueStatus === "invalidated";
 
-  // Track authoritative transitions: zero animation on initial render or unchanged polls.
-  const segSig = segments.map((s) => s.state);
-  const prevSegRef = useRef<SegmentState[]>(segSig);
+  // Accurate calendar delta (5 Dec - 1 Dec = 4 days) — shown ONLY after confirmed
+  const targetDay = new Date(`${evidence.target.date}T12:00:00Z`);
+  const earlierDay = new Date(`${evidence.freeingReturn.date}T12:00:00Z`);
+  const daysEarlier = Math.round((targetDay.getTime() - earlierDay.getTime()) / 86_400_000);
+
+  // Authoritative state-change cues (zero animation on initial mount or polling)
+  const gateSig = gates.map((g) => g.state);
+  const prevGateRef = useRef<SegmentState[]>(gateSig);
   const [changedMask, setChangedMask] = useState<[boolean, boolean, boolean]>([false, false, false]);
 
   const prevOfferRef = useRef(tueStatus);
   const [justConfirmed, setJustConfirmed] = useState(false);
 
   useEffect(() => {
-    const prev = prevSegRef.current;
+    const prev = prevGateRef.current;
     const nextMask: [boolean, boolean, boolean] = [
-      prev[0] !== segSig[0] && (segSig[0] === "ready" || segSig[0] === "partial"),
-      prev[1] !== segSig[1] && (segSig[1] === "ready" || segSig[1] === "partial"),
-      prev[2] !== segSig[2] && (segSig[2] === "ready" || segSig[2] === "partial"),
+      prev[0] !== gateSig[0] && (gateSig[0] === "ready" || gateSig[0] === "partial"),
+      prev[1] !== gateSig[1] && (gateSig[1] === "ready" || gateSig[1] === "partial"),
+      prev[2] !== gateSig[2] && (gateSig[2] === "ready" || gateSig[2] === "partial"),
     ];
-    prevSegRef.current = segSig;
+    prevGateRef.current = gateSig;
     if (nextMask[0] || nextMask[1] || nextMask[2]) {
       setChangedMask(nextMask);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segSig[0], segSig[1], segSig[2]]);
+  }, [gateSig[0], gateSig[1], gateSig[2]]);
 
   useEffect(() => {
     const prev = prevOfferRef.current;
@@ -285,356 +259,349 @@ export function ProofRail({
     }
   }, [tueStatus]);
 
-  // Live Tuesday slot ownership label (changes to Sushi Kumo ONLY after confirmed server state)
-  const tuesdayOwnerLine = tueConfirmed
-    ? isEn
-      ? "Assigned to Sushi Kumo Nanterre · Émilie Breton"
-      : "Repris par Sushi Kumo Nanterre · Émilie Breton"
-    : isIncident
+  const withdrawnReasonShort =
+    state.source0045Status === "recurrence_keep"
       ? isEn
-        ? "Held for Sushi Kumo · planner follow-up required"
-        : "Retenu pour Sushi Kumo · reprise planification requise"
-      : tueOffered
+        ? "Recurrence at Collectivia"
+        : "Récidive Collectivia"
+      : state.partStatus === "missing_removed"
         ? isEn
-          ? "Collectivia released → Proposed to Sushi Kumo"
-          : "Collectivia libéré → Proposé à Sushi Kumo"
-        : tueWithdrawn
+          ? "Part missing"
+          : "Pièce absente"
+        : !state.arrivalFeasible
           ? isEn
-            ? "Offer withdrawn — Saturday stays booked"
-            : "Proposition retirée — samedi reste réservé"
-          : state.source0045Status === "recurrence_keep"
-            ? isEn
-              ? "Kept at Collectivia Paris-15e (recurrence)"
-              : "Maintenu chez Collectivia Paris-15e (récidive)"
-            : isEn
-              ? "Currently booked at Collectivia Paris-15e"
-              : "Encore bloqué chez Collectivia Paris-15e";
-
-  // Live narrative stage (Problem -> Workflow -> Solution)
-  const resultCopy = tueConfirmed
-    ? isEn
-      ? "Same Tuesday 13:30–15:30 slot moved to Sushi Kumo (sandbox); same staff, 4 days earlier."
-      : "Même créneau mardi 13h30–15h30 repris par Sushi Kumo (simulation) ; même équipe, 4 jours plus tôt."
-    : isIncident
-      ? isEn
-        ? "Condition changed after confirmation: Tuesday stays reserved; planner contacts Sushi Kumo."
-        : "Incident après confirmation : mardi reste retenu ; la planification contacte Sushi Kumo."
-      : tueWithdrawn
-        ? isEn
-          ? "Condition broken: Tuesday offer withdrawn honestly; Saturday remains booked."
-          : "Condition rompue : proposition mardi retirée ; samedi 5 déc. reste réservé."
-        : tueOffered
-          ? isEn
-            ? "All 3 checks passed: Tuesday 13:30–15:30 ready to offer; Saturday stays until customer confirms."
-            : "3/3 vérifié : mardi 13h30–15h30 prêt à proposer ; samedi reste fixé jusqu'à accord client."
+            ? "Route infeasible"
+            : "Trajet impossible"
           : isEn
-            ? "Once verified, that same afternoon can go to Sushi Kumo; Saturday stays until confirmed."
-            : "Une fois vérifié, ce même créneau peut aller à Sushi Kumo ; samedi reste jusqu'à accord.";
-
-  const activeStage: 1 | 2 | 3 =
-    tueBooked || tueOffered || tueWithdrawn ? 3 : readyCount > 0 || state.source0045Status !== "review_and_keep" ? 2 : 1;
+            ? "Access blocked"
+            : "Accès bloqué";
 
   return (
     <section
-      aria-label={
-        isEn
-          ? "Problem to solution timeline, schedule, and verification checklist"
-          : "Parcours problème, vérifications, résultat et créneaux"
-      }
-      className="space-y-4 sm:space-y-5"
+      aria-label={isEn ? "Dispatch board" : "Tableau de planification"}
+      className="space-y-4"
     >
-      {/* IMMEDIATE POST-COMMIT INCIDENT STRIP */}
+      {/* IMMEDIATE POST-COMMIT INCIDENT BAR */}
       {isIncident ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 border-l-4 border-[var(--safety-orange)] bg-[#fff1ea] px-4 py-3 text-[var(--ink)]"
+          className="flex items-center gap-2.5 bg-[var(--safety-orange)] px-4 py-3 text-[var(--ink)]"
         >
-          <span aria-hidden="true" className="mt-0.5 text-xs font-bold text-[#c23b05]">
+          <span aria-hidden="true" className="text-sm font-bold">
             ▲
           </span>
-          <p className="text-sm font-medium leading-snug">
-            <strong className="font-semibold">
-              {isEn ? "Fact changed after booking." : "Un fait a changé après la réservation."}
-            </strong>{" "}
+          <p className="text-sm font-bold leading-snug">
             {isEn
-              ? "Tuesday remains reserved. A planner takes over — nothing is cancelled automatically."
-              : "Mardi reste réservé. Un responsable reprend le dossier : rien n'est annulé sans lui."}
+              ? "Incident after booking · Tuesday stays reserved · Planner takes over."
+              : "Incident après réservation · Mardi reste retenu · Reprise planification."}
           </p>
         </div>
       ) : null}
 
-      {/* P0: COMPACT STATE-DRIVEN PROBLÈME -> VÉRIFICATIONS -> RÉSULTAT TIMELINE */}
-      <div
-        data-testid="pitch-timeline"
-        className="grid grid-cols-1 gap-2 border-t border-[var(--hairline)] pt-3 sm:grid-cols-3 sm:gap-4"
-      >
+      {/* CONFIRMED-ONLY HEADLINE DELTA BANNER ("4 JOURS PLUS TÔT") */}
+      {tueConfirmed ? (
         <div
-          className={`border-l-2 pl-2.5 ${
-            activeStage === 1 ? "border-[var(--ink)]" : "border-[var(--hairline)]"
+          data-testid="confirmed-delta"
+          className={`flex flex-wrap items-center justify-between gap-2 border-y-2 border-[var(--workshop)] bg-[var(--workshop-wash)] px-4 py-2.5 text-[var(--workshop)] ${
+            justConfirmed ? "booking-confirmed-cue" : ""
           }`}
         >
-          <p className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
-            1 · {isEn ? "Problem" : "Problème"}
-          </p>
-          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">
-            {isEn
-              ? "Collectivia return still holds Émilie's Tue 13:30 slot despite prior repair; Sushi Kumo waits till Sat."
-              : "Un retour bloque encore mardi 13h30 chez Collectivia malgré la réparation ; Sushi Kumo attend samedi."}
-          </p>
-        </div>
-
-        <div
-          className={`border-l-2 pl-2.5 ${
-            activeStage === 2 ? "border-[var(--workshop)]" : "border-[var(--hairline)]"
-          }`}
-        >
-          <p className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
-            2 · {isEn ? "Checks" : "Vérifications"} ({readyCount}/3)
-          </p>
-          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">
-            {isEn
-              ? "Prior repair + planner release, exact part in hand, travel & site access."
-              : "Réparation confirmée + libération, pièce en main, trajet & accès."}
-          </p>
-        </div>
-
-        <div
-          className={`border-l-2 pl-2.5 ${
-            tueWithdrawn
-              ? "border-[var(--refusal-ink)]"
-              : isIncident
-                ? "border-[var(--safety-orange)]"
-                : tueBooked || tueOffered
-                  ? "border-[var(--workshop)]"
-                  : "border-[var(--hairline)]"
-          }`}
-        >
-          <p
-            className={`font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider uppercase ${
-              tueWithdrawn
-                ? "text-[var(--refusal-ink)]"
-                : tueBooked || tueOffered
-                  ? "text-[var(--workshop)]"
-                  : "text-[var(--ink-subtle)]"
-            }`}
-          >
-            3 · {isEn ? "Result" : "Résultat"}
-          </p>
-          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">{resultCopy}</p>
-        </div>
-      </div>
-
-      {/* BEFORE / AFTER SLOT OWNERSHIP STRIP (SAME TUESDAY SLOT VISIBLY CHANGES OWNER ONLY ON CONFIRM) */}
-      <div className="grid grid-cols-2 divide-x divide-[var(--hairline)] border-y border-[var(--hairline)] py-3.5 sm:py-4">
-        {/* LEFT: SATURDAY (BOOKED UNTIL CONFIRMED) */}
-        <div className="pr-3 sm:pr-6">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-[11px] font-medium text-[var(--ink-subtle)] sm:text-xs">
-              {isEn ? "Sushi Kumo · Current" : "Sushi Kumo · Actuel"}
-            </span>
-            {satActive ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--paper)]" />
-                {isEn ? "Kept" : "Maintenu"}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-subtle)]">
-                — {isEn ? "Replaced" : "Remplacé"}
-              </span>
-            )}
-          </div>
-
-          <p
-            className={`mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
-              satActive ? "text-[var(--ink)]" : "text-[var(--ink-subtle)] line-through"
-            }`}
-          >
-            {isEn ? "Sat 5 Dec" : "Sam. 5 déc."}
-          </p>
-          <p
-            className={`mt-0.5 font-[family-name:var(--font-mono)] text-xs tabular-nums sm:text-sm ${
-              satActive ? "text-[var(--ink-muted)]" : "text-[var(--ink-subtle)] line-through"
-            }`}
-          >
-            15h30 – 17h30
-          </p>
-          <p className="mt-1 hidden text-xs text-[var(--ink-subtle)] sm:block">
-            {satActive
-              ? isEn
-                ? "Stays booked until customer accepts Tuesday."
-                : "Reste réservé tant que le client n'accepte pas mardi."
-              : isEn
-                ? "Replaced in sandbox only."
-                : "Remplacé en simulation uniquement."}
-          </p>
-        </div>
-
-        {/* RIGHT: TUESDAY 13h30-15h30 (SAME SLOT: COLLECTIVIA -> SUSHI KUMO ONLY AFTER CONFIRM) */}
-        <div
-          data-booking-confirmed={justConfirmed ? "true" : undefined}
-          className={`pl-3 sm:pl-6 ${justConfirmed ? "booking-confirmed-cue" : ""}`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-[11px] font-medium text-[var(--ink-subtle)] sm:text-xs">
-              {isEn ? "Émilie's Tue slot" : "Créneau mardi · Émilie"}
-            </span>
-            {tueBooked ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--workshop)] px-2 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--paper)]" />
-                {isIncident
-                  ? isEn
-                    ? "Held · incident"
-                    : "Retenu · incident"
-                  : isEn
-                    ? "Sushi Kumo"
-                    : "Sushi Kumo"}
-              </span>
-            ) : tueOffered ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--workshop)] bg-[var(--workshop-wash)] px-2 py-0.5 text-[11px] font-semibold text-[var(--workshop)]">
-                <span aria-hidden="true">◧</span>
-                {isEn ? "Proposed" : "Proposé"}
-              </span>
-            ) : tueWithdrawn ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--refusal-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--refusal-ink)]">
-                ✕ {isEn ? "Withdrawn" : "Retiré"}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--hairline-strong)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
-                ○ {isEn ? "Collectivia" : "Collectivia"}
-              </span>
-            )}
-          </div>
-
-          <p
-            className={`mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
-              tueBooked
-                ? "text-[var(--workshop)]"
-                : tueOffered
-                  ? "text-[var(--ink)]"
-                  : tueWithdrawn
-                    ? "text-[var(--ink-subtle)] line-through"
-                    : "text-[var(--ink-muted)]"
-            }`}
-          >
-            {isEn ? "Tue 1 Dec" : "Mar. 1er déc."}
-          </p>
-          <p
-            className={`mt-0.5 font-[family-name:var(--font-mono)] text-xs tabular-nums sm:text-sm ${
-              tueWithdrawn ? "text-[var(--ink-subtle)] line-through" : "text-[var(--ink-muted)]"
-            }`}
-          >
-            13h30 – 15h30
-          </p>
-          <p
-            className={`mt-1 text-xs leading-snug ${
-              tueConfirmed
-                ? "font-semibold text-[var(--workshop)]"
-                : tueWithdrawn
-                  ? "font-medium text-[var(--refusal-ink)]"
-                  : "text-[var(--ink-subtle)]"
-            }`}
-          >
-            {tuesdayOwnerLine}
-          </p>
-        </div>
-      </div>
-
-      {/* INLINE ACTION ROW (ABOVE THE FOLD ON 390 AND 1440) */}
-      {actionShelf}
-
-      {/* LINEAR-STYLE CHECKLIST ROWS */}
-      <div>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-subtle)] uppercase">
-            {isEn ? "Verification checklist" : "Vérifications avant proposition"}
-          </h2>
-          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--ink-subtle)] tabular-nums">
-            {readyCount}/3
+          <span className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+            ← {daysEarlier} {isEn ? "days earlier" : "jours plus tôt"}
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide">
+            {isEn ? "Same technician · sandbox confirmed" : "Même équipe · confirmé en essai"}
           </span>
         </div>
+      ) : null}
 
-        <ol className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-          {segments.map((seg, idx) => (
-            <li key={seg.numeral} className="py-3.5">
-              <div className="flex items-start gap-3">
-                <div className="mt-0.5">
-                  <StatusGlyph state={seg.state} changed={changedMask[idx]} />
-                </div>
+      {/* ONE LARGE VISUAL 2-DATE DISPATCH BOARD (TUESDAY LEFT -> SATURDAY RIGHT) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_44px_1fr] sm:items-stretch sm:gap-2">
+        {/* LEFT COLUMN: TUESDAY 1 DEC · 13h30–15h30 */}
+        <div className="flex flex-col">
+          <div className="flex items-baseline justify-between border-b-2 border-[var(--ink)] pb-1.5">
+            <span className="font-display text-base font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
+              {isEn ? "Tue 1 Dec" : "Mar. 1er déc."}
+            </span>
+            <span className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--ink-muted)] tabular-nums sm:text-sm">
+              13h30–15h30
+            </span>
+          </div>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <p className="text-sm font-semibold text-[var(--ink)]">
-                      <span className="mr-1.5 font-[family-name:var(--font-mono)] text-xs font-normal text-[var(--ink-subtle)]">
-                        {seg.numeral}
-                      </span>
-                      {seg.label}
-                    </p>
-                    <span
-                      className={`text-xs font-medium ${
-                        seg.state === "ready"
-                          ? "text-[var(--workshop)]"
-                          : seg.state === "broken"
-                            ? "font-semibold text-[var(--refusal-ink)]"
-                            : "text-[var(--ink-subtle)]"
-                      }`}
+          {/* TUESDAY SLOT TILE — VISUALLY TRANSFORMS BY AUTHORITATIVE SERVER STATE */}
+          {tueConfirmed ? (
+            <div
+              data-booking-confirmed={justConfirmed ? "true" : undefined}
+              className={`mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] bg-[var(--workshop)] p-4 text-[var(--paper)] sm:min-h-[196px] sm:p-5 ${
+                justConfirmed ? "booking-confirmed-cue" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded bg-[var(--paper)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--workshop)]">
+                  ■ {isEn ? "Confirmed" : "Confirmé"}
+                </span>
+                <span className="font-[family-name:var(--font-mono)] text-[11px] opacity-85">
+                  P1
+                </span>
+              </div>
+              <div className="my-2">
+                <p className="font-display text-2xl font-bold leading-tight sm:text-3xl">
+                  Sushi Kumo
+                </p>
+                <p className="mt-1 text-xs opacity-90">Émilie Breton · Nanterre</p>
+              </div>
+              <p className="text-[11px] opacity-80 line-through">Collectivia</p>
+            </div>
+          ) : isIncident ? (
+            <div className="mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--safety-orange)] bg-[var(--ink)] p-4 text-[var(--paper)] sm:min-h-[196px] sm:p-5">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded bg-[var(--safety-orange)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--ink)]">
+                ▲ {isEn ? "Held · incident" : "Retenu · incident"}
+              </span>
+              <div className="my-2">
+                <p className="font-display text-2xl font-bold leading-tight sm:text-3xl">
+                  Sushi Kumo
+                </p>
+                <p className="mt-1 text-xs text-[#d6d4cc]">{withdrawnReasonShort}</p>
+              </div>
+              <p className="text-[11px] font-medium text-[#ffb496]">
+                {isEn ? "Planner call required" : "Appel planification requis"}
+              </p>
+            </div>
+          ) : tueOffered ? (
+            <div className="mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] border-2 border-dashed border-[var(--workshop)] bg-[var(--workshop-wash)] p-4 text-[var(--ink)] sm:min-h-[196px] sm:p-5">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded border border-[var(--workshop)] bg-[var(--sheet)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--workshop)]">
+                ◧ {isEn ? "Proposed" : "Proposé"}
+              </span>
+              <div className="my-2">
+                <p className="font-display text-2xl font-bold leading-tight text-[var(--workshop)] sm:text-3xl">
+                  ← Sushi Kumo ?
+                </p>
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  Émilie Breton · {isEn ? "awaiting client" : "attente client"}
+                </p>
+              </div>
+              <p className="text-[11px] text-[var(--ink-subtle)] line-through">Collectivia</p>
+            </div>
+          ) : tueWithdrawn ? (
+            <div className="hatch-withdrawn mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--refusal-ink)] bg-[var(--sheet)] p-4 text-[var(--refusal-ink)] sm:min-h-[196px] sm:p-5">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded bg-[var(--refusal-ink)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--paper)]">
+                ✕ {isEn ? "Withdrawn" : "Retiré"}
+              </span>
+              <div className="my-2">
+                <p className="font-display text-xl font-bold leading-tight sm:text-2xl">
+                  {withdrawnReasonShort}
+                </p>
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                  {isEn ? "Saturday stays booked" : "Samedi reste maintenu"}
+                </p>
+              </div>
+              <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--ink-subtle)]">
+                Émilie Breton
+              </p>
+            </div>
+          ) : (
+            /* WAITING / BLOCKED: HATCHED LOCKED COLLECTIVIA BLOCK */
+            <div className="hatch-blocked mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--ink)] bg-[var(--sheet)] p-4 text-[var(--ink)] sm:min-h-[196px] sm:p-5">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded border border-[var(--ink)] bg-[var(--paper)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--ink)]">
+                  <LockIcon />
+                  {state.source0045Status === "recurrence_keep"
+                    ? isEn
+                      ? "Recurrence"
+                      : "Récidive"
+                    : state.source0045Status === "released"
+                      ? isEn
+                        ? "Slot open"
+                        : "Libre"
+                      : isEn
+                        ? "Return to check"
+                        : "Retour à vérifier"}
+                </span>
+              </div>
+              <div className="my-2">
+                <p
+                  className={`font-display text-2xl font-bold leading-tight sm:text-3xl ${
+                    state.source0045Status === "released"
+                      ? "text-[var(--ink-subtle)] line-through"
+                      : "text-[var(--ink)]"
+                  }`}
+                >
+                  Collectivia
+                </p>
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">Émilie Breton</p>
+              </div>
+              <p className="text-[11px] font-medium text-[var(--ink-subtle)]">
+                {state.source0045Status === "released"
+                  ? isEn
+                    ? "Waiting part / route"
+                    : "Attente pièce / trajet"
+                  : isEn
+                    ? "Blocks Tuesday slot"
+                    : "Bloque mardi"}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* CENTER DIRECTIONAL ARROW (DESKTOP) */}
+        <div
+          aria-hidden="true"
+          className="hidden flex-col items-center justify-center pt-8 sm:flex"
+        >
+          <span
+            className={`font-display text-3xl font-bold leading-none ${
+              tueConfirmed
+                ? "text-[var(--workshop)]"
+                : tueOffered
+                  ? "text-[var(--workshop)]"
+                  : tueWithdrawn
+                    ? "text-[var(--refusal-ink)]"
+                    : "text-[var(--hairline-strong)]"
+            }`}
+          >
+            {tueWithdrawn ? "✕" : "←"}
+          </span>
+          {tueConfirmed ? (
+            <span className="mt-1 font-[family-name:var(--font-mono)] text-[11px] font-bold text-[var(--workshop)]">
+              -{daysEarlier}j
+            </span>
+          ) : null}
+        </div>
+
+        {/* RIGHT COLUMN: SATURDAY 5 DEC · 15h30–17h30 */}
+        <div className="flex flex-col">
+          <div className="flex items-baseline justify-between border-b-2 border-[var(--ink)] pb-1.5">
+            <span className="font-display text-base font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
+              {isEn ? "Sat 5 Dec" : "Sam. 5 déc."}
+            </span>
+            <span className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--ink-muted)] tabular-nums sm:text-sm">
+              15h30–17h30
+            </span>
+          </div>
+
+          {/* SATURDAY TILE: SOLID DARK INK UNTIL CONFIRMED -> GHOST OUTLINE AFTER CONFIRM */}
+          {satActive ? (
+            <div className="mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] bg-[var(--ink)] p-4 text-[var(--paper)] sm:min-h-[196px] sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded bg-[var(--paper)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--ink)]">
+                  ■ {isEn ? "Booked" : "Maintenu"}
+                </span>
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#c8ccc4]">
+                  P1
+                </span>
+              </div>
+              <div className="my-2">
+                <p className="font-display text-2xl font-bold leading-tight sm:text-3xl">
+                  Sushi Kumo
+                </p>
+                <p className="mt-1 text-xs text-[#c8ccc4]">Premium · Nanterre</p>
+              </div>
+              <p className="text-[11px] text-[#c8ccc4]">
+                {tueOffered
+                  ? isEn
+                    ? "Kept until accepted"
+                    : "Fixé jusqu'à accord"
+                  : isEn
+                    ? "Current slot"
+                    : "Créneau actuel"}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-2.5 flex min-h-[168px] flex-1 flex-col justify-between rounded-[6px] border-2 border-dashed border-[var(--hairline-strong)] bg-transparent p-4 text-[var(--ink-subtle)] sm:min-h-[196px] sm:p-5">
+              <span className="inline-flex w-fit items-center gap-1 rounded border border-[var(--hairline-strong)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--ink-subtle)]">
+                — {isEn ? "Replaced" : "Remplacé"}
+              </span>
+              <div className="my-2">
+                <p className="font-display text-2xl font-bold leading-tight line-through sm:text-3xl">
+                  Sushi Kumo
+                </p>
+                <p className="mt-1 text-xs">
+                  {isEn ? "Moved to Tuesday" : "Déplacé au mardi"}
+                </p>
+              </div>
+              <p className="text-[11px]">{isEn ? "Sandbox only" : "Simulation"}</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 3 HIGH-CONTRAST IN-PLACE GATES (ZERO PROSE WALLS) */}
+      <div
+        aria-label={isEn ? "Three verification gates" : "Trois verrous de vérification"}
+        className="grid grid-cols-3 gap-2"
+      >
+        {gates.map((g, idx) => (
+          <div
+            key={g.num}
+            className={`flex items-center gap-2 rounded-[6px] border px-2.5 py-2 sm:px-3.5 sm:py-2.5 ${
+              g.state === "ready"
+                ? "border-[var(--workshop)] bg-[var(--workshop-wash)]"
+                : g.state === "broken"
+                  ? "border-[var(--refusal-ink)] bg-[var(--refusal-bg)]"
+                  : "border-[var(--hairline-strong)] bg-[var(--sheet)]"
+            }`}
+          >
+            <GateGlyph state={g.state} changed={changedMask[idx]} />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold leading-tight text-[var(--ink)] sm:text-sm">
+                {g.num} · {g.label}
+              </p>
+              <p
+                className={`truncate text-[11px] font-semibold leading-tight ${
+                  g.state === "ready"
+                    ? "text-[var(--workshop)]"
+                    : g.state === "broken"
+                      ? "text-[var(--refusal-ink)]"
+                      : "text-[var(--ink-subtle)]"
+                }`}
+              >
+                {g.statusWord}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ONE DOMINANT 56PX ACTION SHELF */}
+      {actionShelf}
+
+      {/* EXPANDABLE DETAILS BELOW THE FOLD: ALL SOURCE PROOFS & DISRUPTION SCENARIOS */}
+      <details className="border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-subtle)]">
+        <summary className="cursor-pointer select-none font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]">
+          {isEn
+            ? "Source proofs & disruption controls (recurrence, missing part, route, access)"
+            : "Preuves sources & scénarios d’échec (récidive, pièce, trajet, accès)"}
+        </summary>
+        <div className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
+          {gates.map((g) => (
+            <div key={g.num} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-[var(--ink)]">
+                  {g.num} · {g.label} — {g.statusWord}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {g.disruptions.map((d) => (
+                    <button
+                      key={d.action}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAction(d.action)}
+                      className="pressable min-h-[36px] cursor-pointer rounded-[4px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--refusal-ink)] hover:text-[var(--refusal-ink)] disabled:opacity-50"
                     >
-                      {seg.statusText}
-                    </span>
-                  </div>
-
-                  <p
-                    className={`mt-1 text-sm leading-snug ${
-                      seg.state === "broken"
-                        ? "font-medium text-[var(--refusal-ink)]"
-                        : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    {seg.summary}
-                  </p>
-
-                  <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1.5">
-                    <details className="text-xs text-[var(--ink-subtle)]">
-                      <summary className="cursor-pointer select-none font-medium hover:text-[var(--ink)]">
-                        + Source
-                      </summary>
-                      <ul className="mt-1.5 space-y-1 border-l-2 border-[var(--hairline-strong)] pl-2.5 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-[var(--ink-muted)]">
-                        {seg.sourceLines.map((line) => (
-                          <li key={line}>{line}</li>
-                        ))}
-                      </ul>
-                    </details>
-
-                    <details className="text-xs text-[var(--ink-subtle)]">
-                      <summary className="cursor-pointer select-none font-medium hover:text-[var(--ink)]">
-                        {isEn ? "Fact changed?" : "Un fait a changé ?"}
-                      </summary>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {seg.disruptions.map((d) => (
-                          <button
-                            key={d.action}
-                            type="button"
-                            disabled={busy}
-                            onClick={() => onAction(d.action)}
-                            className="pressable min-h-[36px] cursor-pointer rounded-[var(--radius-control)] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--refusal-ink)] hover:text-[var(--refusal-ink)] disabled:opacity-50"
-                          >
-                            {d.label}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                  </div>
+                      {d.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </li>
+              <ul className="mt-1.5 space-y-0.5 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                {g.sourceLines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ol>
-
-        <p className="mt-3 border-t border-[var(--hairline)] pt-2.5 text-xs text-[var(--ink-subtle)]">
-          {isEn
-            ? "Same staff, same van: urgent revisit moved earlier without hiring (potential capacity freed, not booked revenue)."
-            : "Même équipe, même camion : une visite urgente avancée sans embauche (capacité libérée potentielle, hors revenu acquis)."}
-        </p>
-      </div>
+        </div>
+      </details>
     </section>
   );
 }
