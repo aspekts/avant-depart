@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import type { LyonCase, LyonReview, ValidatedLyonAssessment } from "@/lib/lyon-reader";
+import type { LyonCase, LyonReview, LyonVerdict, ValidatedLyonAssessment } from "@/lib/lyon-reader";
 import {
   FIELD_UPDATE_MAX_CHARS,
   parseFieldUpdate,
@@ -18,6 +18,7 @@ import {
   type SpeechRecognitionLike,
 } from "@/lib/lyon-dictation";
 import { isSelectedCaseReady, setDraftFor, type LyonLoadState } from "@/lib/lyon-case-selection";
+import { ActionButton } from "./ui/Primitives";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
@@ -36,6 +37,27 @@ function formatVisit(datePrevue: string, creneau: string, isEn: boolean): string
   const slot = isEn ? creneau.replace("-", "–") : creneau.replace(/:/g, "h").replace("-", "–");
   return `${day} · ${slot}`;
 }
+
+// Reader verdicts are shown as words with a glyph, never as the raw model value or by color alone.
+const VERDICT_LABELS: Record<LyonVerdict, { fr: string; en: string; tone: string }> = {
+  yes: {
+    fr: "✓ Lien concordant",
+    en: "✓ Consistent link",
+    tone: "border-[var(--workshop)] bg-[var(--workshop-wash)] text-[var(--workshop)]",
+  },
+  no: {
+    fr: "! Lien non établi",
+    en: "! Link not established",
+    tone: "border-[var(--refusal-ink)] bg-[var(--refusal-bg)] text-[var(--refusal-ink)]",
+  },
+  unknown: {
+    fr: "– Incertain",
+    en: "– Unclear",
+    tone: "border-[var(--caution-ink)] bg-[var(--caution-bg)] text-[var(--caution-ink)]",
+  },
+};
+
+const TAG = "inline-flex items-center rounded-[var(--radius-control)] border px-2 py-0.5 text-xs font-semibold";
 
 export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const isEn = locale === "en";
@@ -266,7 +288,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   if (!c) {
     return (
       <section className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6">
-        <p className="text-xs text-[var(--ink-muted)]">
+        <p className="text-sm text-[var(--ink-muted)]">
           {loadState === "error"
             ? isEn
               ? "Lyon evidence unavailable."
@@ -276,13 +298,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
               : "Chargement des preuves Lyon…"}
         </p>
         {loadState === "error" ? (
-          <button
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="pressable mt-2 min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
-          >
+          <ActionButton onClick={() => setReloadKey((k) => k + 1)} className="mt-2">
             {isEn ? "Retry" : "Réessayer"}
-          </button>
+          </ActionButton>
         ) : null}
       </section>
     );
@@ -294,12 +312,12 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
       className="mt-8 border-t-2 border-[var(--hairline-strong)] pt-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[11px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
+        <p className="text-xs font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
           {isEn
             ? "Lyon (Vénissieux) · Read-only evidence reader"
             : "Lyon (Vénissieux) · Lecteur de preuves en lecture seule"}
         </p>
-        <span className="rounded-full bg-[var(--inset)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+        <span className="text-xs text-[var(--ink-muted)]">
           {isEn
             ? "No validated Lyon slot on this export"
             : "Aucun créneau validé à Lyon sur cet export"}
@@ -307,14 +325,14 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
       </div>
 
       {cases.length > 1 ? (
-        <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--ink-muted)]">
           <span className="font-semibold text-[var(--ink)]">
             {isEn ? `Lyon case (${cases.length} to review)` : `Dossier Lyon (${cases.length} à vérifier)`}
           </span>
           <select
             value={planifId}
             onChange={(e) => setPlanifId(e.target.value)}
-            className="min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2 font-[family-name:var(--font-mono)] text-xs text-[var(--ink)]"
+            className="min-h-[44px] max-w-full rounded-[var(--radius-control)] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2 font-[family-name:var(--font-mono)] text-base text-[var(--ink)]"
           >
             {cases.map((s) => (
               <option key={s.planifId} value={s.planifId}>
@@ -329,7 +347,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         <div
           role={loadState === "error" ? "alert" : "status"}
           aria-busy={loadState === "loading"}
-          className="mt-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-4 py-3.5 text-xs sm:px-5"
+          className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-4 py-3.5 text-sm sm:px-5"
         >
           <p className="text-[var(--ink)]">
             {loadState === "error"
@@ -341,21 +359,17 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                 : `Chargement du dossier ${planifId}…`}
           </p>
           {loadState === "error" ? (
-            <button
-              type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
-              className="pressable mt-2 min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
-            >
+            <ActionButton onClick={() => setReloadKey((k) => k + 1)} className="mt-2">
               {isEn ? "Retry" : "Réessayer"}
-            </button>
+            </ActionButton>
           ) : null}
         </div>
       ) : (
-      <article className="mt-3 rounded-[8px] border border-[var(--hairline-strong)] bg-[var(--sheet)]">
+      <article className="mt-3 rounded-[var(--radius-sheet)] border border-[var(--hairline-strong)] bg-[var(--sheet)]">
         {/* 1. VISITE ENCORE PRÉVUE */}
-        <header className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+        <header className="px-4 py-3.5 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
+            <span className={`${TAG} border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]`}>
               {isEn ? "Visit still scheduled" : "Visite encore prévue"}
             </span>
             <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--ink-muted)]">
@@ -369,13 +383,13 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           >
             {c.clientNom}
           </h3>
-          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+          <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
             {formatVisit(c.datePrevue, c.creneauPrevu, isEn)} ·{" "}
             <span className="font-[family-name:var(--font-mono)]">{c.targetEquipmentId}</span>
             {c.targetEquipmentLabel ? ` (${c.targetEquipmentLabel})` : ""} ·{" "}
             <span className="font-[family-name:var(--font-mono)]">{c.expectedPartSku}</span>
           </p>
-          <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+          <p className="mt-0.5 text-sm text-[var(--ink-muted)]">
             {c.contratId
               ? isEn
                 ? `Contract ${c.contratId}`
@@ -387,9 +401,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </header>
 
         {/* 1b. REVIEW STATUS + FIELD UPDATE ACTIONS (VISIBLE, NO ACCORDION) */}
-        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
           {shownReview ? (
-            <div className="rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs leading-relaxed">
+            <div className="border-l-2 border-[var(--hairline-strong)] pl-3 text-sm leading-relaxed">
               <p className="font-semibold text-[var(--ink)]">
                 {shownReview.lane === "planner_confirmation"
                   ? isEn
@@ -409,51 +423,39 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {dictation === "listening" ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => stopRecognition(false)}
-                  className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
-                >
+                <ActionButton onClick={() => stopRecognition(false)}>
                   {isEn ? "Stop" : "Arrêter"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stopRecognition(true)}
-                  className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline"
-                >
+                </ActionButton>
+                <ActionButton tone="quiet" onClick={() => stopRecognition(true)}>
                   {isEn ? "Cancel" : "Annuler"}
-                </button>
+                </ActionButton>
               </>
             ) : (
-              <button
-                type="button"
+              <ActionButton
                 onClick={() => void startDictation()}
                 disabled={dictation === "checking"}
                 aria-describedby="lyon-dictation-status"
-                className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)] disabled:opacity-50"
               >
                 {isEn ? "Dictate an update" : "Dicter une mise à jour"}
-              </button>
+              </ActionButton>
             )}
-            <button
-              type="button"
+            <ActionButton
               onClick={() => {
                 const box = textareaRef.current;
                 box?.scrollIntoView({ block: "center" });
                 box?.focus();
               }}
-              className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
             >
               {isEn ? "Type a note" : "Saisir une note"}
-            </button>
+            </ActionButton>
           </div>
-          <p className="mt-1.5 text-[11px] text-[var(--ink-subtle)]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-subtle)]">
             {isEn
               ? "Dictation runs on this device when the browser supports French on-device recognition; otherwise use your keyboard’s dictation. Either way the text lands in the note box below for you to check."
               : "La dictée fonctionne sur l’appareil si le navigateur prend en charge la reconnaissance française locale ; sinon, utilisez la dictée du clavier. Dans les deux cas, le texte arrive dans la note ci-dessous pour relecture."}
           </p>
           <p className="mt-1">
-            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-[11px] text-[var(--ink-muted)]">
+            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-xs text-[var(--ink-muted)]">
               {dictation === "listening"
                 ? isEn
                   ? "Listening on this device… speak in French."
@@ -468,27 +470,27 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </div>
 
         {/* 2. SOURCE EVIDENCE EXCERPT (VERBATIM FRENCH) */}
-        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
           <details>
-            <summary className="cursor-pointer text-xs font-semibold text-[var(--ink)]">
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-[var(--ink)]">
               {isEn ? "Source slip and evidence" : "Bon source et preuves"}
             </summary>
             <div className="mt-2">
-          <p className="text-xs font-semibold text-[var(--ink)]">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             {isEn
               ? `Source return slip (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`
               : `Bon retour source (${c.candidateReturnSlip.bonId} · ${c.candidateReturnSlip.dateInterv} · ${c.candidateReturnSlip.type} · ${c.candidateReturnSlip.resultat})`}
           </p>
-          <blockquote className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--ink)]">
+          <blockquote className="mt-2 border-l-2 border-[var(--workshop)] bg-[var(--paper)] px-3 py-2 font-[family-name:var(--font-mono)] text-sm leading-relaxed text-[var(--ink)]">
             Matériel : {c.candidateReturnSlip.materiel ?? "—"}
             <br />« {c.candidateReturnSlip.observations} »
           </blockquote>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--ink-subtle)]">
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-subtle)]">
             {isEn
               ? `Origin slip ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel: "${c.originSlip.materiel ?? "—"}"). Lyon EBP has no origin-link column.`
               : `Bon d’origine ${c.originSlipId} (${c.originSlip.dateInterv}, Matériel : « ${c.originSlip.materiel ?? "—"} »). Pas de colonne intervention_origine dans EBP Lyon.`}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--ink-subtle)]">
+          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-subtle)]">
             {c.piecesLogPresent
               ? isEn
                 ? `Return slip found in the parts log (pieces_utilisees.csv).`
@@ -500,11 +502,10 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
 
           {/* ANTHROPIC BOUNDED READER OR HONEST MANUAL FALLBACK */}
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
+            <ActionButton
               disabled={loading}
               onClick={() => void runReader()}
-              className="pressable min-h-[40px] rounded-[5px] border border-[var(--workshop)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--workshop)] hover:bg-[var(--workshop)] hover:text-[var(--paper)] disabled:opacity-50"
+              className="border-[var(--workshop)]! text-[var(--workshop)]! hover:bg-[var(--workshop-wash)]!"
             >
               {loading
                 ? isEn
@@ -513,8 +514,8 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                 : isEn
                   ? "Check link against allowed equipment"
                   : "Vérifier le lien sur l’extrait source"}
-            </button>
-            <span className="text-[11px] text-[var(--ink-subtle)]">
+            </ActionButton>
+            <span className="text-xs text-[var(--ink-subtle)]">
               {anthropicConfigured === true
                 ? isEn
                   ? "Anthropic server check ready · read-only, server-validated IDs & quotes"
@@ -528,7 +529,7 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
           {assessment ? (
             <div
               role="status"
-              className="mt-3 rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3.5 py-2.5 text-xs leading-relaxed"
+              className="mt-3 border-t border-[var(--hairline)] pt-3 text-sm leading-relaxed"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink)]">
@@ -541,22 +542,14 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                       : "Preuve manuelle uniquement (aucune analyse modèle)"}
                 </span>
                 {assessment.verdict ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold uppercase ${
-                      assessment.verdict === "yes"
-                        ? "bg-[var(--workshop-wash)] text-[var(--workshop)]"
-                        : assessment.verdict === "no"
-                          ? "bg-[var(--refusal-bg)] text-[var(--refusal-ink)]"
-                          : "bg-[var(--caution-bg)] text-[var(--caution-ink)]"
-                    }`}
-                  >
-                    {assessment.verdict}
+                  <span className={`${TAG} ${VERDICT_LABELS[assessment.verdict].tone}`}>
+                    {isEn ? VERDICT_LABELS[assessment.verdict].en : VERDICT_LABELS[assessment.verdict].fr}
                   </span>
                 ) : null}
               </div>
               <p className="mt-1 text-[var(--ink-muted)]">{assessment.reasonFr}</p>
               {assessment.exactQuote ? (
-                <p className="mt-1 font-[family-name:var(--font-mono)] text-[11px] text-[var(--workshop)]">
+                <p className="mt-1 font-[family-name:var(--font-mono)] text-xs text-[var(--workshop)]">
                   {assessment.matchedEquipmentId} · « {assessment.exactQuote} »
                 </p>
               ) : null}
@@ -567,11 +560,11 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </div>
 
         {/* 2b. NEW FIELD UPDATE · SESSION-ONLY PREVIEW, UNVERIFIED */}
-        <div className="border-b border-[var(--hairline)] px-4 py-3.5 sm:px-5">
-          <label htmlFor="lyon-field-update" className="text-xs font-semibold text-[var(--ink)]">
+        <div className="border-t border-[var(--hairline)] px-4 py-3.5 sm:px-5">
+          <label htmlFor="lyon-field-update" className="text-sm font-semibold text-[var(--ink)]">
             {isEn ? "New technician update (French text)" : "Nouvelle mise à jour technicien (texte)"}
           </label>
-          <p className="mt-0.5 text-[11px] text-[var(--ink-subtle)]">
+          <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-subtle)]">
             {isEn
               ? `Local preview for this session only: nothing is sent to the server or a model, nothing is kept. ${FIELD_UPDATE_MAX_CHARS} characters max. An update is never verified and cannot confirm a link or move a visit.`
               : `Aperçu local à cette session : rien n’est envoyé au serveur ni à un modèle, rien n’est conservé. ${FIELD_UPDATE_MAX_CHARS} caractères maximum. Une mise à jour n’est jamais vérifiée et ne peut ni confirmer un lien ni déplacer une visite.`}
@@ -584,32 +577,27 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             rows={2}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={isEn ? "e.g. Client calls back: still not cooling." : "ex. Le client rappelle : ne refroidit toujours pas."}
-            className="mt-2 w-full rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-xs text-[var(--ink)]"
+            className="mt-2 w-full rounded-[var(--radius-control)] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-base text-[var(--ink)]"
           />
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={addUpdate}
-              disabled={draft.trim().length === 0}
-              className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)] disabled:opacity-50"
-            >
+            <ActionButton onClick={addUpdate} disabled={draft.trim().length === 0}>
               {isEn ? "Add to review (local preview)" : "Ajouter à la revue (aperçu local)"}
-            </button>
+            </ActionButton>
             {updateMessage ? (
               <span
                 role={updateMessage.ok ? "status" : "alert"}
-                className={`text-[11px] ${updateMessage.ok ? "text-[var(--ink-muted)]" : "text-[var(--refusal-ink)]"}`}
+                className={`text-xs ${updateMessage.ok ? "text-[var(--ink-muted)]" : "text-[var(--refusal-ink)]"}`}
               >
                 {updateMessage.text}
               </span>
             ) : null}
           </div>
           {updates.length > 0 ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
               {updates.map((u) => (
-                <li key={u.id} className="rounded-[5px] border border-[var(--hairline)] bg-[var(--paper)] px-3 py-2 text-xs">
+                <li key={u.id} className="py-2.5 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] text-[var(--ink-subtle)]">
+                    <span className="text-xs text-[var(--ink-subtle)]">
                       {isEn ? "Operator entry · unverified" : "Saisie opérateur · non vérifiée"} ·{" "}
                       {new Intl.DateTimeFormat(isEn ? "en-GB" : "fr-FR", {
                         dateStyle: "short",
@@ -617,13 +605,13 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                       }).format(new Date(u.receivedAt))}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      className={`${TAG} ${
                         u.conflict
-                          ? "bg-[var(--caution-bg)] text-[var(--caution-ink)]"
-                          : "bg-[var(--inset)] text-[var(--ink-muted)]"
+                          ? "border-[var(--caution-ink)] bg-[var(--caution-bg)] text-[var(--caution-ink)]"
+                          : "border-[var(--hairline-strong)] bg-[var(--inset)] text-[var(--ink-muted)]"
                       }`}
                     >
-                      {u.conflict ? (isEn ? "To check · conflict" : "À vérifier · conflit") : isEn ? "To check" : "À vérifier"}
+                      {u.conflict ? (isEn ? "! To check · conflict" : "! À vérifier · conflit") : isEn ? "To check" : "À vérifier"}
                     </span>
                   </div>
                   <blockquote className="mt-1 font-[family-name:var(--font-mono)] text-[var(--ink)]">« {u.text} »</blockquote>
@@ -637,9 +625,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
         </div>
 
         {/* 3. LIEN À CONFIRMER · PLANIFICATION VÉNISSIEUX (ISOLATED SANDBOX ONLY, NO SLOT WRITE) */}
-        <footer className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+        <footer className="flex flex-col justify-between gap-3 border-t border-[var(--hairline)] px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
           <div>
-            <p className="text-xs font-semibold text-[var(--ink)]">
+            <p className="text-sm font-semibold text-[var(--ink)]">
               {decision === "confirmed_link"
                 ? isEn
                   ? "Link noted in sandbox · Visit stays scheduled"
@@ -652,37 +640,27 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
                     ? "Link to confirm · Vénissieux planning"
                     : "Lien à confirmer · Planification Vénissieux"}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--ink-subtle)]">
+            <p className="mt-0.5 text-xs text-[var(--ink-subtle)]">
               {isEn
                 ? `Read-only review: confirming never cancels ${c.planifId} or frees a slot.`
                 : "Revue isolée : aucune annulation ni libération automatique de créneau."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <ActionButton
+              tone={decision === "confirmed_link" ? "primary" : "secondary"}
               aria-pressed={decision === "confirmed_link"}
               onClick={() => setDecision("confirmed_link")}
-              className={`pressable min-h-[38px] rounded-[5px] border px-3 py-1.5 text-xs font-semibold ${
-                decision === "confirmed_link"
-                  ? "border-[var(--workshop)] bg-[var(--workshop)] text-[var(--paper)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--sheet)] text-[var(--ink)] hover:bg-[var(--inset)]"
-              }`}
             >
               {isEn ? "Confirm link" : "Confirmer le lien"}
-            </button>
-            <button
-              type="button"
+            </ActionButton>
+            <ActionButton
+              tone={decision === "rejected_link" ? "danger" : "secondary"}
               aria-pressed={decision === "rejected_link"}
               onClick={() => setDecision("rejected_link")}
-              className={`pressable min-h-[38px] rounded-[5px] border px-3 py-1.5 text-xs font-semibold ${
-                decision === "rejected_link"
-                  ? "border-[var(--refusal-ink)] bg-[var(--refusal-bg)] text-[var(--refusal-ink)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--sheet)] text-[var(--ink)] hover:bg-[var(--inset)]"
-              }`}
             >
               {isEn ? "Reject" : "Rejeter"}
-            </button>
+            </ActionButton>
           </div>
         </footer>
       </article>
