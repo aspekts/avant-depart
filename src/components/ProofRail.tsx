@@ -98,7 +98,11 @@ function buildSegments(
     seg3Summary = isEn
       ? "Travel feasible and access confirmed with Stéphane Arnaud."
       : "Trajet validé et accès confirmé avec Stéphane Arnaud.";
-  } else if (tripLost && state.source0045Status === "released" && state.partStatus === "confirmed_in_van") {
+  } else if (
+    tripLost &&
+    state.source0045Status === "released" &&
+    state.partStatus === "confirmed_in_van"
+  ) {
     seg3State = "broken";
     seg3Status = isEn ? "Withdrawn" : "Retiré";
     seg3Summary = !state.arrivalFeasible
@@ -239,11 +243,13 @@ export function ProofRail({
 }: ProofRailProps) {
   const isEn = locale === "en";
   const segments = buildSegments(state, evidence, locale);
+  const readyCount = segments.filter((s) => s.state === "ready").length;
 
   const satActive = state.saturdayStatus === "preserved";
   const tueStatus = state.tuesdayOfferStatus;
   const isIncident = tueStatus === "incident_dispatch_required";
-  const tueBooked = tueStatus === "confirmed" || isIncident;
+  const tueConfirmed = tueStatus === "confirmed";
+  const tueBooked = tueConfirmed || isIncident;
   const tueOffered = tueStatus === "offered";
   const tueWithdrawn = tueStatus === "invalidated";
 
@@ -279,10 +285,63 @@ export function ProofRail({
     }
   }, [tueStatus]);
 
+  // Live Tuesday slot ownership label (changes to Sushi Kumo ONLY after confirmed server state)
+  const tuesdayOwnerLine = tueConfirmed
+    ? isEn
+      ? "Assigned to Sushi Kumo Nanterre · Émilie Breton"
+      : "Repris par Sushi Kumo Nanterre · Émilie Breton"
+    : isIncident
+      ? isEn
+        ? "Held for Sushi Kumo · planner follow-up required"
+        : "Retenu pour Sushi Kumo · reprise planification requise"
+      : tueOffered
+        ? isEn
+          ? "Collectivia released → Proposed to Sushi Kumo"
+          : "Collectivia libéré → Proposé à Sushi Kumo"
+        : tueWithdrawn
+          ? isEn
+            ? "Offer withdrawn — Saturday stays booked"
+            : "Proposition retirée — samedi reste réservé"
+          : state.source0045Status === "recurrence_keep"
+            ? isEn
+              ? "Kept at Collectivia Paris-15e (recurrence)"
+              : "Maintenu chez Collectivia Paris-15e (récidive)"
+            : isEn
+              ? "Currently booked at Collectivia Paris-15e"
+              : "Encore bloqué chez Collectivia Paris-15e";
+
+  // Live narrative stage (Problem -> Workflow -> Solution)
+  const resultCopy = tueConfirmed
+    ? isEn
+      ? "Same Tuesday 13:30–15:30 slot moved to Sushi Kumo (sandbox); same staff, 4 days earlier."
+      : "Même créneau mardi 13h30–15h30 repris par Sushi Kumo (simulation) ; même équipe, 4 jours plus tôt."
+    : isIncident
+      ? isEn
+        ? "Condition changed after confirmation: Tuesday stays reserved; planner contacts Sushi Kumo."
+        : "Incident après confirmation : mardi reste retenu ; la planification contacte Sushi Kumo."
+      : tueWithdrawn
+        ? isEn
+          ? "Condition broken: Tuesday offer withdrawn honestly; Saturday remains booked."
+          : "Condition rompue : proposition mardi retirée ; samedi 5 déc. reste réservé."
+        : tueOffered
+          ? isEn
+            ? "All 3 checks passed: Tuesday 13:30–15:30 ready to offer; Saturday stays until customer confirms."
+            : "3/3 vérifié : mardi 13h30–15h30 prêt à proposer ; samedi reste fixé jusqu'à accord client."
+          : isEn
+            ? "Once verified, that same afternoon can go to Sushi Kumo; Saturday stays until confirmed."
+            : "Une fois vérifié, ce même créneau peut aller à Sushi Kumo ; samedi reste jusqu'à accord.";
+
+  const activeStage: 1 | 2 | 3 =
+    tueBooked || tueOffered || tueWithdrawn ? 3 : readyCount > 0 || state.source0045Status !== "review_and_keep" ? 2 : 1;
+
   return (
     <section
-      aria-label={isEn ? "Appointment schedule and verification checklist" : "Créneaux et vérifications de relève"}
-      className="space-y-6"
+      aria-label={
+        isEn
+          ? "Problem to solution timeline, schedule, and verification checklist"
+          : "Parcours problème, vérifications, résultat et créneaux"
+      }
+      className="space-y-4 sm:space-y-5"
     >
       {/* IMMEDIATE POST-COMMIT INCIDENT STRIP */}
       {isIncident ? (
@@ -304,13 +363,74 @@ export function ProofRail({
         </div>
       ) : null}
 
-      {/* LINEAR / NOTION SCHEDULE COMPARISON STRIP (NO SQUARE BENTO BOXES) */}
-      <div className="grid grid-cols-2 divide-x divide-[var(--hairline)] border-y border-[var(--hairline)] py-4 sm:py-5">
-        {/* LEFT: BOOKED SATURDAY */}
+      {/* P0: COMPACT STATE-DRIVEN PROBLÈME -> VÉRIFICATIONS -> RÉSULTAT TIMELINE */}
+      <div
+        data-testid="pitch-timeline"
+        className="grid grid-cols-1 gap-2 border-t border-[var(--hairline)] pt-3 sm:grid-cols-3 sm:gap-4"
+      >
+        <div
+          className={`border-l-2 pl-2.5 ${
+            activeStage === 1 ? "border-[var(--ink)]" : "border-[var(--hairline)]"
+          }`}
+        >
+          <p className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
+            1 · {isEn ? "Problem" : "Problème"}
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">
+            {isEn
+              ? "Collectivia return still holds Émilie's Tue 13:30 slot despite prior repair; Sushi Kumo waits till Sat."
+              : "Un retour bloque encore mardi 13h30 chez Collectivia malgré la réparation ; Sushi Kumo attend samedi."}
+          </p>
+        </div>
+
+        <div
+          className={`border-l-2 pl-2.5 ${
+            activeStage === 2 ? "border-[var(--workshop)]" : "border-[var(--hairline)]"
+          }`}
+        >
+          <p className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider text-[var(--ink-subtle)] uppercase">
+            2 · {isEn ? "Checks" : "Vérifications"} ({readyCount}/3)
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">
+            {isEn
+              ? "Prior repair + planner release, exact part in hand, travel & site access."
+              : "Réparation confirmée + libération, pièce en main, trajet & accès."}
+          </p>
+        </div>
+
+        <div
+          className={`border-l-2 pl-2.5 ${
+            tueWithdrawn
+              ? "border-[var(--refusal-ink)]"
+              : isIncident
+                ? "border-[var(--safety-orange)]"
+                : tueBooked || tueOffered
+                  ? "border-[var(--workshop)]"
+                  : "border-[var(--hairline)]"
+          }`}
+        >
+          <p
+            className={`font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider uppercase ${
+              tueWithdrawn
+                ? "text-[var(--refusal-ink)]"
+                : tueBooked || tueOffered
+                  ? "text-[var(--workshop)]"
+                  : "text-[var(--ink-subtle)]"
+            }`}
+          >
+            3 · {isEn ? "Result" : "Résultat"}
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-[var(--ink)]">{resultCopy}</p>
+        </div>
+      </div>
+
+      {/* BEFORE / AFTER SLOT OWNERSHIP STRIP (SAME TUESDAY SLOT VISIBLY CHANGES OWNER ONLY ON CONFIRM) */}
+      <div className="grid grid-cols-2 divide-x divide-[var(--hairline)] border-y border-[var(--hairline)] py-3.5 sm:py-4">
+        {/* LEFT: SATURDAY (BOOKED UNTIL CONFIRMED) */}
         <div className="pr-3 sm:pr-6">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-medium text-[var(--ink-subtle)] sm:text-xs">
-              {isEn ? "Current booking" : "Créneau réservé"}
+              {isEn ? "Sushi Kumo · Current" : "Sushi Kumo · Actuel"}
             </span>
             {satActive ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink)] px-2 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
@@ -325,7 +445,7 @@ export function ProofRail({
           </div>
 
           <p
-            className={`mt-2 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
+            className={`mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
               satActive ? "text-[var(--ink)]" : "text-[var(--ink-subtle)] line-through"
             }`}
           >
@@ -338,25 +458,25 @@ export function ProofRail({
           >
             15h30 – 17h30
           </p>
-          <p className="mt-1.5 hidden text-xs text-[var(--ink-subtle)] sm:block">
+          <p className="mt-1 hidden text-xs text-[var(--ink-subtle)] sm:block">
             {satActive
               ? isEn
-                ? "Remains anchored until Tuesday is confirmed."
-                : "Reste ancré tant que mardi n'est pas confirmé."
+                ? "Stays booked until customer accepts Tuesday."
+                : "Reste réservé tant que le client n'accepte pas mardi."
               : isEn
                 ? "Replaced in sandbox only."
                 : "Remplacé en simulation uniquement."}
           </p>
         </div>
 
-        {/* RIGHT: EARLIER CANDIDATE TUESDAY */}
+        {/* RIGHT: TUESDAY 13h30-15h30 (SAME SLOT: COLLECTIVIA -> SUSHI KUMO ONLY AFTER CONFIRM) */}
         <div
           data-booking-confirmed={justConfirmed ? "true" : undefined}
           className={`pl-3 sm:pl-6 ${justConfirmed ? "booking-confirmed-cue" : ""}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-medium text-[var(--ink-subtle)] sm:text-xs">
-              {isEn ? "Earlier option · Émilie" : "Passage plus tôt · Émilie"}
+              {isEn ? "Émilie's Tue slot" : "Créneau mardi · Émilie"}
             </span>
             {tueBooked ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--workshop)] px-2 py-0.5 text-[11px] font-semibold text-[var(--paper)]">
@@ -364,10 +484,10 @@ export function ProofRail({
                 {isIncident
                   ? isEn
                     ? "Held · incident"
-                    : "Maintenu · incident"
+                    : "Retenu · incident"
                   : isEn
-                    ? "Confirmed"
-                    : "Confirmé"}
+                    ? "Sushi Kumo"
+                    : "Sushi Kumo"}
               </span>
             ) : tueOffered ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--workshop)] bg-[var(--workshop-wash)] px-2 py-0.5 text-[11px] font-semibold text-[var(--workshop)]">
@@ -380,13 +500,13 @@ export function ProofRail({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--hairline-strong)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
-                ○ {isEn ? "To verify" : "À vérifier"}
+                ○ {isEn ? "Collectivia" : "Collectivia"}
               </span>
             )}
           </div>
 
           <p
-            className={`mt-2 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
+            className={`mt-1.5 font-display text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
               tueBooked
                 ? "text-[var(--workshop)]"
                 : tueOffered
@@ -405,22 +525,16 @@ export function ProofRail({
           >
             13h30 – 15h30
           </p>
-          <p className="mt-1.5 hidden text-xs text-[var(--ink-subtle)] sm:block">
-            {tueBooked
-              ? isEn
-                ? "Émilie Breton · Nanterre"
-                : "Émilie Breton · Nanterre"
-              : tueOffered
-                ? isEn
-                  ? "All 3 checks verified — awaiting customer."
-                  : "3 vérifications validées — en attente du client."
+          <p
+            className={`mt-1 text-xs leading-snug ${
+              tueConfirmed
+                ? "font-semibold text-[var(--workshop)]"
                 : tueWithdrawn
-                  ? isEn
-                    ? "Condition broken — Saturday remains booked."
-                    : "Condition rompue — samedi reste réservé."
-                  : isEn
-                    ? "Requires 3 human checks below."
-                    : "Requiert les 3 vérifications ci-dessous."}
+                  ? "font-medium text-[var(--refusal-ink)]"
+                  : "text-[var(--ink-subtle)]"
+            }`}
+          >
+            {tuesdayOwnerLine}
           </p>
         </div>
       </div>
@@ -428,14 +542,14 @@ export function ProofRail({
       {/* INLINE ACTION ROW (ABOVE THE FOLD ON 390 AND 1440) */}
       {actionShelf}
 
-      {/* LINEAR-STYLE CHECKLIST ROWS (SINGLE CLEAN FLOW ON BOTH DESKTOP & MOBILE) */}
+      {/* LINEAR-STYLE CHECKLIST ROWS */}
       <div>
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="text-xs font-semibold tracking-wide text-[var(--ink-subtle)] uppercase">
             {isEn ? "Verification checklist" : "Vérifications avant proposition"}
           </h2>
           <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--ink-subtle)] tabular-nums">
-            {segments.filter((s) => s.state === "ready").length}/3
+            {readyCount}/3
           </span>
         </div>
 
@@ -514,6 +628,12 @@ export function ProofRail({
             </li>
           ))}
         </ol>
+
+        <p className="mt-3 border-t border-[var(--hairline)] pt-2.5 text-xs text-[var(--ink-subtle)]">
+          {isEn
+            ? "Same staff, same van: urgent revisit moved earlier without hiring (potential capacity freed, not booked revenue)."
+            : "Même équipe, même camion : une visite urgente avancée sans embauche (capacité libérée potentielle, hors revenu acquis)."}
+        </p>
       </div>
     </section>
   );
