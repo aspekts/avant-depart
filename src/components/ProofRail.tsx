@@ -190,150 +190,6 @@ function GateGlyph({ state, changed = false }: { state: SegmentState; changed?: 
   );
 }
 
-/**
- * Chunky one-color evergreen workshop silhouette: perforated ghost-shaped service ticket
- * with sparse ordered-dot pattern (purely decorative, DOM text carries all meaning).
- */
-function GhostTicketMark({ released = false }: { released?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 56 64"
-      fill="none"
-      className={`h-12 w-11 shrink-0 sm:h-14 sm:w-12 ${
-        released ? "opacity-35" : "text-[var(--workshop)]"
-      }`}
-    >
-      <defs>
-        <pattern id="brevane-ghost-dots" width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r="0.85" fill="currentColor" opacity="0.28" />
-        </pattern>
-      </defs>
-      {/* Ghost-ticket body with scalloped bottom hem */}
-      <path
-        d="M6 18C6 9.5 13 4 28 4C43 4 50 9.5 50 18V56L43 50.5L36 56L28 50.5L20 56L13 50.5L6 56V18Z"
-        fill="url(#brevane-ghost-dots)"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinejoin="round"
-      />
-      {/* Top ticket perforation line */}
-      <line
-        x1="9"
-        y1="20"
-        x2="47"
-        y2="20"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeDasharray="3 3"
-      />
-      {/* Two workshop punch-holes (subtle ghost eyes) */}
-      <circle cx="20.5" cy="31" r="2.6" fill="currentColor" />
-      <circle cx="35.5" cy="31" r="2.6" fill="currentColor" />
-      {/* Printed ticket line */}
-      <line x1="16" y1="41" x2="40" y2="41" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/**
- * Chunky one-color evergreen dithered service van (side/rear view) with open rear doors
- * revealing the regulator REGUL-VUL-107 in ink outline. Never a CTA, never replaces text.
- */
-function ServiceVanMark({ partStatus }: { partStatus: ContinuiteState["partStatus"] }) {
-  const isMissing = partStatus === "missing_removed";
-  const isConfirmed = partStatus === "confirmed_in_van";
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 84 44"
-      fill="none"
-      className={`h-9 w-[68px] shrink-0 sm:h-10 sm:w-[76px] ${
-        isMissing ? "text-[var(--refusal-ink)]" : "text-[var(--workshop)]"
-      }`}
-    >
-      <defs>
-        <pattern id="brevane-van-dots" width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r="0.85" fill="currentColor" opacity="0.24" />
-        </pattern>
-      </defs>
-      {/* Utility van body (side/cab left + open rear bay right) */}
-      <path
-        d="M4 33V20L12 10H48V33H4Z"
-        fill="url(#brevane-van-dots)"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinejoin="round"
-      />
-      {/* Cab window */}
-      <path d="M13 13H23V20H9L13 13Z" fill="var(--paper)" stroke="currentColor" strokeWidth="1.6" />
-      {/* Open rear cargo bay frame */}
-      <rect
-        x="48"
-        y="10"
-        width="26"
-        height="23"
-        fill="var(--paper)"
-        stroke="currentColor"
-        strokeWidth="2.2"
-      />
-      {/* Swung-open rear door leaf */}
-      <path d="M74 10L81 7V36L74 33" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      {/* Wheels */}
-      <circle cx="18" cy="35" r="5" fill="var(--paper)" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="18" cy="35" r="1.5" fill="currentColor" />
-      <circle cx="56" cy="35" r="5" fill="var(--paper)" stroke="currentColor" strokeWidth="2.2" />
-      <circle cx="56" cy="35" r="1.5" fill="currentColor" />
-
-      {/* Regulator REGUL-VUL-107 inside rear bay */}
-      {isMissing ? (
-        <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-          <line x1="54" y1="15" x2="68" y2="28" />
-          <line x1="68" y1="15" x2="54" y2="28" />
-        </g>
-      ) : isConfirmed ? (
-        <g>
-          <rect
-            x="53"
-            y="14"
-            width="16"
-            height="14"
-            rx="1.5"
-            fill="currentColor"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <path
-            d="M57 21.5L60 24.5L65.5 18"
-            stroke="var(--paper)"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      ) : (
-        <g>
-          {/* Dashed outline regulator: awaiting physical verification */}
-          <rect
-            x="53"
-            y="14"
-            width="16"
-            height="14"
-            rx="1.5"
-            fill="var(--paper)"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeDasharray="3 2"
-          />
-          <circle cx="58" cy="21" r="1.8" stroke="currentColor" strokeWidth="1.4" />
-          <line x1="62" y1="19" x2="66" y2="19" stroke="currentColor" strokeWidth="1.4" />
-          <line x1="62" y1="23" x2="66" y2="23" stroke="currentColor" strokeWidth="1.4" />
-        </g>
-      )}
-    </svg>
-  );
-}
-
 export function ProofRail({
   state,
   evidence,
@@ -409,7 +265,7 @@ export function ProofRail({
   return (
     <section
       aria-label={isEn ? "Dispatch board" : "Tableau de planification"}
-      className="space-y-4"
+      className="space-y-3 sm:space-y-4"
     >
       {/* IMMEDIATE POST-COMMIT INCIDENT BAR (AS-IS) */}
       {isIncident ? (
@@ -432,7 +288,7 @@ export function ProofRail({
       {tueConfirmed ? (
         <div
           data-testid="confirmed-delta"
-          className={`flex flex-wrap items-center justify-between gap-3 py-1 ${
+          className={`flex flex-wrap items-center justify-between gap-1 py-1 sm:gap-3 ${
             justConfirmed ? "booking-confirmed-cue" : ""
           }`}
         >
@@ -451,8 +307,8 @@ export function ProofRail({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_44px_1fr] sm:items-stretch sm:gap-2">
         {/* LEFT COLUMN: TUESDAY 1 DEC · 13h30–15h30 */}
         <div className="flex flex-col">
-          <div className="flex items-baseline justify-between border-b-2 border-[var(--ink)] pb-1.5">
-            <span className="font-display text-base font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
+          <div className="flex flex-col items-baseline justify-between sm:flex-row border-b-2 border-[var(--ink)] pb-1.5">
+            <span className="font-display text-lg font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
               {isEn ? "Tue 1 Dec" : "Mar. 1er déc."}
             </span>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--ink-muted)] tabular-nums sm:text-sm">
@@ -515,7 +371,7 @@ export function ProofRail({
               <p className="text-[11px] text-[var(--ink-subtle)] line-through">Collectivia</p>
             </div>
           ) : tueWithdrawn ? (
-            <div className="hatch-withdrawn mt-2.5 flex min-h-[172px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--refusal-ink)] bg-[var(--sheet)] p-4 text-[var(--refusal-ink)] sm:min-h-[196px] sm:p-5">
+            <div className="mt-2.5 flex min-h-[172px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--refusal-ink)] bg-[var(--sheet)] p-4 text-[var(--refusal-ink)] sm:min-h-[196px] sm:p-5">
               <span className="inline-flex w-fit items-center gap-1.5 rounded bg-[var(--refusal-ink)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--paper)]">
                 ✕ {isEn ? "Withdrawn" : "Retiré"}
               </span>
@@ -532,51 +388,30 @@ export function ProofRail({
               </p>
             </div>
           ) : (
-            /* WAITING / BLOCKED: PERFORATED GHOST-SHAPED SERVICE TICKET (EVERGREEN INK ON CREAM) */
             <div
-              data-testid="ghost-service-ticket"
-              className="workshop-dots mt-2.5 flex min-h-[172px] flex-1 flex-col justify-between rounded-[6px] border-2 border-[var(--workshop)] bg-[var(--sheet)] p-3.5 text-[var(--ink)] sm:min-h-[196px] sm:p-5"
+              data-testid={state.source0045Status === "released" ? undefined : "ghost-service-ticket"}
+              className={`mt-2.5 flex min-h-[172px] flex-1 flex-col items-center justify-center gap-1 text-center sm:min-h-[196px] ${
+                state.source0045Status === "released"
+                  ? "border-2 border-dashed border-[var(--workshop)]"
+                  : "return-ticket"
+              }`}
             >
-              {/* Perforated ticket stub header */}
-              <div className="flex items-start justify-between gap-2 border-b border-dashed border-[var(--workshop)] pb-2">
-                <span className="inline-flex items-center gap-1.5 rounded border border-[var(--workshop)] bg-[var(--paper)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[var(--workshop)]">
-                  {state.source0045Status === "recurrence_keep"
-                    ? isEn
-                      ? "Recurrence"
-                      : "Récidive"
-                    : state.source0045Status === "released"
-                      ? isEn
-                        ? "Slot open"
-                        : "Libre"
-                      : isEn
-                        ? "Return to check"
-                        : "Retour à vérifier"}
-                </span>
-                <GhostTicketMark released={state.source0045Status === "released"} />
-              </div>
-
-              <div className="my-1.5">
-                <p
-                  className={`font-display text-2xl font-bold leading-tight sm:text-3xl ${
-                    state.source0045Status === "released"
-                      ? "text-[var(--ink-subtle)] line-through"
-                      : "text-[var(--ink)]"
-                  }`}
-                >
-                  Collectivia
-                </p>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">Émilie Breton</p>
-              </div>
-
-              <p className="font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--workshop)]">
+              <p className="text-xs font-bold text-[var(--workshop)] sm:text-base">
                 {state.source0045Status === "released"
-                  ? isEn
-                    ? "Waiting part / route"
-                    : "Attente pièce / trajet"
-                  : isEn
-                    ? "Ghost return · blocks Tue"
-                    : "Retour fantôme · bloque mardi"}
+                  ? isEn ? "Slot open" : "Libre"
+                  : state.source0045Status === "recurrence_keep"
+                    ? isEn ? "Recurrence" : "Récidive"
+                    : isEn ? "Return to check" : "Retour à vérifier"}
               </p>
+              <p className={`font-display text-[clamp(1rem,5.6vw,2rem)] font-bold leading-tight ${
+                state.source0045Status === "released" ? "line-through" : ""
+              }`}>
+                Collectivia
+              </p>
+              <p className="text-xs text-[var(--ink-muted)] sm:text-sm">Émilie Breton</p>
+              {state.source0045Status === "released" && (
+                <p className="text-xs">{isEn ? "Waiting part / route" : "Attente pièce / trajet"}</p>
+              )}
             </div>
           )}
         </div>
@@ -608,8 +443,8 @@ export function ProofRail({
 
         {/* RIGHT COLUMN: SATURDAY 5 DEC · 15h30–17h30 */}
         <div className="flex flex-col">
-          <div className="flex items-baseline justify-between border-b-2 border-[var(--ink)] pb-1.5">
-            <span className="font-display text-base font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
+          <div className="flex flex-col items-baseline justify-between sm:flex-row border-b-2 border-[var(--ink)] pb-1.5">
+            <span className="font-display text-lg font-bold uppercase tracking-tight text-[var(--ink)] sm:text-xl">
               {isEn ? "Sat 5 Dec" : "Sam. 5 déc."}
             </span>
             <span className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--ink-muted)] tabular-nums sm:text-sm">
@@ -666,27 +501,18 @@ export function ProofRail({
       {/* 3 HIGH-CONTRAST IN-PLACE GATES (WITH DITHERED SERVICE VAN + REGUL-VUL-107 IN GATE 2) */}
       <div
         aria-label={isEn ? "Three verification gates" : "Trois verrous de vérification"}
-        className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.45fr_1fr]"
+        className="proof-ledger"
       >
         {gates.map((g, idx) => (
-          <div
-            key={g.num}
-            className={`flex items-center justify-between gap-2.5 rounded-[6px] border px-3 py-2 sm:px-3.5 sm:py-2.5 ${
-              g.state === "ready"
-                ? "border-[var(--workshop)] bg-[var(--workshop-wash)]"
-                : g.state === "broken"
-                  ? "border-[var(--refusal-ink)] bg-[var(--refusal-bg)]"
-                  : "border-[var(--hairline-strong)] bg-[var(--sheet)]"
-            }`}
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div key={g.num} className="proof-entry">
+            <div className="flex min-w-0 items-center gap-2">
               <GateGlyph state={g.state} changed={changedMask[idx]} />
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold leading-tight text-[var(--ink)] sm:text-sm">
+                <p className="text-xs font-bold leading-tight text-[var(--ink)] sm:text-sm">
                   {g.num} · {g.label}
                 </p>
                 <p
-                  className={`truncate text-[11px] font-semibold leading-tight ${
+                  className={`text-xs font-semibold leading-tight ${
                     g.state === "ready"
                       ? "text-[var(--workshop)]"
                       : g.state === "broken"
@@ -695,11 +521,13 @@ export function ProofRail({
                   }`}
                 >
                   {g.statusWord}
-                  {g.num === "2" ? ` · ${evidence.target.partRef}` : ""}
+                  {g.num === "2" ? <span className="block font-mono text-[11px]">{evidence.target.partRef}</span> : null}
                 </p>
               </div>
             </div>
-            {g.num === "2" ? <ServiceVanMark partStatus={state.partStatus} /> : null}
+            {g.num === "2" && (
+              <span aria-hidden="true" className="service-van" data-missing={g.state === "broken"} />
+            )}
           </div>
         ))}
       </div>
