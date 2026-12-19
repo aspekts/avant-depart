@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { DemoNavigation } from "@/components/ui/ClaspBrand";
 import "./globals.css";
 
 const sans = localFont({ src: "./fonts/Switzer-Variable.woff2", weight: "100 900", variable: "--font-ui" });
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr-FR" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body><DemoNavigation>{children}</DemoNavigation></body>
     </html>
   );
 }

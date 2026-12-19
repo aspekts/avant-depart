@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type {
@@ -10,7 +11,7 @@ import type {
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
 import { decisionFor } from "@/lib/decision-view";
-import { LanguagePicker, useLocale, Wordmark, type Locale } from "./ui/ClaspBrand";
+import { LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
 import { DecisionPanel } from "./ui/DecisionPanel";
 import { ProofRail } from "./ProofRail";
 import { ScreenDPromesses } from "./ScreenDPromesses";
@@ -41,8 +42,11 @@ function makeClientSessionId(): string {
 }
 
 export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?: Locale }) {
-  const [view, setView] = useState<WorkspaceView>("tableau");
-  const { locale, switchLanguage } = useLocale(initialLocale);
+  const { locale, switchLanguage, setPosition, home, search } = useDemoNavigation(initialLocale);
+  const selected = search.get("view");
+  const view: WorkspaceView = selected === "terrain" || selected === "client" || selected === "promesses"
+    ? selected : "tableau";
+  const currentCase = search.get("case") || "sushi-kumo";
   const [sessionId, setSessionId] = useState<string>("");
   const [data, setData] = useState<ContinuiteApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
@@ -66,9 +70,13 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
     }
     const fresh = makeClientSessionId();
     url.searchParams.set("s", fresh);
-    window.history.replaceState(window.history.state, "", url.toString());
+    window.history.replaceState(null, "", url);
     setSessionId(fresh);
   }, []);
+
+  useEffect(() => {
+    if (sessionId) setPosition({ s: sessionId, view, case: currentCase });
+  }, [sessionId, view, currentCase, setPosition]);
 
   const loadSession = useCallback(async (sid: string) => {
     if (!sid) return;
@@ -221,17 +229,24 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
   ] as const;
   const main = useRef<HTMLElement>(null);
   function navigate(next: WorkspaceView) {
-    setBanner(null);
-    setView(next);
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
+    if (view === next) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", next);
+    url.searchParams.set("case", currentCase);
+    window.history.pushState(null, "", url);
   }
+  useEffect(() => {
+    setBanner(null);
+    window.scrollTo(0, 0);
+    const frame = requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
   const blocked = busy || !!combinedNetworkError;
   return (
     <div className="workspace">
       <header className="app-bar">
         <div className="frame">
-          <Wordmark locale={locale} sessionId={sessionId} />
+          <Wordmark locale={locale} home={home} />
           <nav aria-label={en ? "Views" : "Vues"}>
             {tabs.map(([id, title]) => (
               <button key={id} aria-current={view === id ? "page" : undefined}
@@ -242,11 +257,20 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
         </div>
       </header>
       <main ref={main} tabIndex={-1} className="frame" aria-label={tabs.find(([id]) => id === view)?.[1]}>
+        {view === "promesses" ? (
+          <Link href={home} className="view-back" prefetch={false}>
+            <span aria-hidden="true">←</span>{en ? "Back to home" : "Retour à l’accueil"}
+          </Link>
+        ) : (
+          <button type="button" className="view-back"
+            onClick={() => navigate(view === "tableau" ? "promesses" : "tableau")}>
+            <span aria-hidden="true">←</span>
+            {view === "tableau" ? (en ? "Back to cases" : "Retour aux dossiers")
+              : (en ? "Back to overview" : "Retour à la vue d’ensemble")}
+          </button>
+        )}
         {view !== "promesses" && (
           <header className="case-heading">
-            <p className="eyebrow">{view === "terrain" ? (en ? "Field" : "Terrain")
-              : view === "client" ? (en ? "Customer" : "Client")
-              : (en ? "Promise verification" : "Vérification des engagements")}</p>
             <h1>{view === "terrain" ? (en ? "Field checks" : "Contrôles terrain") : "Sushi Kumo Nanterre"}</h1>
             <p>{view === "terrain" ? (en ? "Émilie Breton · Tuesday 1 December" : "Émilie Breton · Mardi 1er décembre")
               : en ? "Brévane  /  Dishwasher down · P1 Premium" : "Brévane  /  Lave-vaisselle à l’arrêt · P1 Premium"}</p>
@@ -268,7 +292,7 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
           <StatusCallout tone={banner.tone} title={banner.title} role="alert">{banner.text}</StatusCallout>
         )}
         {view === "promesses" ? (
-          <div className="pt-6">
+          <div className="pt-1">
             <ScreenDPromesses onOpenSushiKumo={() => navigate("tableau")} locale={locale} />
           </div>
         ) : !data || !decision ? (

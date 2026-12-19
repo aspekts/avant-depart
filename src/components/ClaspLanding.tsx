@@ -2,11 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LanguagePicker, useLocale, Wordmark, type Locale } from "./ui/ClaspBrand";
+import { LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
 import { Dispatcher } from "./ui/DecisionPanel";
 
 export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale; resume?: string }) {
-  const { locale, switchLanguage } = useLocale(initialLocale);
+  const { locale, switchLanguage, position, search } = useDemoNavigation(initialLocale);
+  const last = position ?? (resume ? {
+    s: resume,
+    view: search.get("view") || "tableau",
+    case: search.get("resumeCase") || undefined,
+  } : undefined);
   const en = locale === "en";
   const steps = [
     {
@@ -50,9 +55,9 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
                 : "Avec Clasp, vos équipes vérifient qu’une intervention peut être avancée. Le rendez-vous initial reste réservé jusqu’à l’accord du client."}
             </p>
             <Link className="demo-link pressable" href={{
-              pathname: "/tableau", query: { lang: locale, ...(resume ? { s: resume } : {}) },
+              pathname: "/tableau", query: { lang: locale, ...last },
             }}>
-              {resume ? (en ? "Resume demo" : "Reprendre la démo")
+              {last ? (en ? "Resume demo" : "Reprendre la démo")
                 : (en ? "Try the Brévane demo" : "Essayer la démo Brévane")}
               <span aria-hidden="true">→</span>
             </Link>

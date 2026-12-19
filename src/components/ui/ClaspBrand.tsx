@@ -2,40 +2,67 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Locale = "fr" | "en";
 
-export function useLocale(initialLocale?: Locale) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? "fr");
+type DemoPosition = { s: string; view: string; case?: string };
+type NavigationState = {
+  language?: Locale;
+  setLanguage: (language: Locale) => void;
+  position?: DemoPosition;
+  setPosition: (position: DemoPosition) => void;
+};
+
+const NavigationContext = createContext<NavigationState | null>(null);
+
+// One tab, one place to resume, even when Back restores the original landing URL.
+// A freshly opened shared link always takes its initial state from its own URL.
+export function DemoNavigation({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<Locale>();
+  const [position, setPosition] = useState<DemoPosition>();
+  return (
+    <NavigationContext.Provider value={{ language, setLanguage, position, setPosition }}>
+      {children}
+    </NavigationContext.Provider>
+  );
+}
+
+export function useDemoNavigation(initialLocale?: Locale) {
+  const { language, setLanguage, position, setPosition } = useContext(NavigationContext)!;
+  const locale = language ?? initialLocale ?? "fr";
+  const search = useSearchParams();
 
   useEffect(() => {
-    if (initialLocale) return;
-    try {
-      const saved = window.localStorage.getItem("brevane_locale");
-      if (saved === "fr" || saved === "en") setLocale(saved);
-    } catch {
-      // Browsers can block persistent storage.
+    if (!language) {
+      let preferred = initialLocale;
+      try {
+        const saved = window.localStorage.getItem("brevane_locale");
+        if (!preferred && (saved === "fr" || saved === "en")) preferred = saved;
+      } catch {
+        // Language still works without persistent storage.
+      }
+      setLanguage(preferred ?? "fr");
+      return;
     }
-  }, [initialLocale]);
-
-  useEffect(() => {
-    document.documentElement.lang = locale === "fr" ? "fr-FR" : "en";
+    document.documentElement.lang = language === "fr" ? "fr-FR" : "en";
     try {
-      window.localStorage.setItem("brevane_locale", locale);
+      window.localStorage.setItem("brevane_locale", language);
     } catch {
       // The URL also carries the current language.
     }
-  }, [locale]);
-
-  function switchLanguage(lang: Locale) {
-    setLocale(lang);
     const url = new URL(window.location.href);
-    url.searchParams.set("lang", lang);
-    window.history.replaceState(window.history.state, "", url);
-  }
+    if (url.searchParams.get("lang") !== language) {
+      url.searchParams.set("lang", language);
+      window.history.replaceState(null, "", url);
+    }
+  }, [initialLocale, language, search, setLanguage]);
 
-  return { locale, switchLanguage };
+  const home = { pathname: "/", query: {
+    lang: locale, resume: position?.s, view: position?.view, resumeCase: position?.case,
+  } };
+  return { locale, switchLanguage: setLanguage, position, setPosition, home, search };
 }
 
 export function LanguagePicker({ locale, onChange, demo = false }: {
@@ -54,11 +81,11 @@ export function LanguagePicker({ locale, onChange, demo = false }: {
   );
 }
 
-export function Wordmark({ locale, sessionId }: { locale: Locale; sessionId?: string }) {
+export function Wordmark({ locale, home }: { locale: Locale; home?: ReturnType<typeof useDemoNavigation>["home"] }) {
   const mark = <Image src="/clasp/clasp-small.svg" width={120} height={52} alt="Clasp" unoptimized priority />;
-  if (sessionId === undefined) return <div className="wordmark">{mark}</div>;
+  if (!home) return <div className="wordmark">{mark}</div>;
   return (
-    <Link className="wordmark" href={{ pathname: "/", query: { lang: locale, resume: sessionId } }}
+    <Link className="wordmark" href={home}
       aria-label={locale === "en" ? "Clasp home" : "Accueil Clasp"} prefetch={false}>
       {mark}
     </Link>
