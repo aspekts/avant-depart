@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { LyonCase, LyonReview, ValidatedLyonAssessment } from "@/lib/lyon-reader";
 import {
   FIELD_UPDATE_MAX_CHARS,
@@ -8,6 +8,14 @@ import {
   reviewWithFieldUpdates,
   type FieldUpdate,
 } from "@/lib/lyon-field-update";
+import {
+  DICTATION_LANG,
+  detectOnDeviceDictation,
+  dictationMessage,
+  failureFromError,
+  mergeTranscript,
+  type SpeechRecognitionLike,
+} from "@/lib/lyon-dictation";
 
 type ReviewerDecision = "pending" | "confirmed_link" | "rejected_link";
 
@@ -43,6 +51,72 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
   const [updatesByCase, setUpdatesByCase] = useState<Record<string, FieldUpdate[]>>({});
   const [draft, setDraft] = useState("");
   const [updateMessage, setUpdateMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Optional on-device dictation: fills the textbox only, never submits, never records.
+  const [dictation, setDictation] = useState<"idle" | "checking" | "listening">("idle");
+  const [dictationNote, setDictationNote] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const cancelledRef = useRef(false);
+
+  const stopRecognition = (cancel: boolean) => {
+    cancelledRef.current = cancel;
+    const rec = recognitionRef.current;
+    if (!rec) return;
+    if (cancel) rec.abort();
+    else rec.stop();
+  };
+
+  const startDictation = async () => {
+    setDictationNote(null);
+    setDictation("checking");
+    const { support, ctor } = await detectOnDeviceDictation(
+      typeof window === "undefined" ? undefined : (window as unknown as { SpeechRecognition?: unknown }),
+    );
+    if (support !== "on_device" || !ctor) {
+      setDictation("idle");
+      setDictationNote(dictationMessage(support, isEn));
+      return;
+    }
+    const rec = new ctor();
+    rec.lang = DICTATION_LANG;
+    rec.processLocally = true;
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    cancelledRef.current = false;
+    rec.onresult = (event) => {
+      if (cancelledRef.current) return;
+      const transcript = Array.from(event.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ");
+      if (!transcript.trim()) return;
+      setDraft((prev) => mergeTranscript(prev, transcript, FIELD_UPDATE_MAX_CHARS));
+      setDictationNote(
+        isEn
+          ? "Transcript added to the text. Read and edit it, then tap “Add to review”."
+          : "Transcription ajoutée au texte. Relisez-la et corrigez-la, puis touchez « Ajouter à la revue »."
+      );
+    };
+    rec.onerror = (event) => {
+      if (cancelledRef.current || event.error === "aborted") return;
+      setDictationNote(dictationMessage(failureFromError(event.error), isEn));
+    };
+    rec.onend = () => {
+      recognitionRef.current = null;
+      setDictation("idle");
+      if (cancelledRef.current) {
+        setDictationNote(isEn ? "Dictation cancelled. Nothing was added." : "Dictée annulée. Rien n’a été ajouté.");
+      }
+    };
+    recognitionRef.current = rec;
+    try {
+      rec.start();
+      setDictation("listening");
+    } catch {
+      recognitionRef.current = null;
+      setDictation("idle");
+      setDictationNote(dictationMessage("error", isEn));
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -50,6 +124,9 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
     setDecision("pending");
     setDraft("");
     setUpdateMessage(null);
+    setDictationNote(null);
+    cancelledRef.current = true;
+    recognitionRef.current?.abort();
     fetch(`/api/lyon-evidence?planifId=${encodeURIComponent(planifId)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then(
@@ -354,6 +431,47 @@ export function LyonEvidenceCard({ locale = "fr" }: { locale?: "fr" | "en" }) {
             placeholder={isEn ? "e.g. Client calls back: still not cooling." : "ex. Le client rappelle : ne refroidit toujours pas."}
             className="mt-2 w-full rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-2 text-xs text-[var(--ink)]"
           />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {dictation === "listening" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(false)}
+                  className="pressable min-h-[40px] rounded-[5px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--inset)]"
+                >
+                  {isEn ? "Stop" : "Arrêter"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopRecognition(true)}
+                  className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline"
+                >
+                  {isEn ? "Cancel" : "Annuler"}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startDictation()}
+                disabled={dictation === "checking"}
+                aria-describedby="lyon-dictation-status"
+                className="pressable min-h-[40px] rounded-[5px] px-3 py-1.5 text-xs text-[var(--ink-muted)] underline-offset-2 hover:underline disabled:opacity-50"
+              >
+                {isEn ? "Dictate (French)" : "Dicter"}
+              </button>
+            )}
+            <span id="lyon-dictation-status" role="status" aria-live="polite" className="text-[11px] text-[var(--ink-muted)]">
+              {dictation === "listening"
+                ? isEn
+                  ? "Listening on this device… speak in French."
+                  : "Écoute sur l’appareil… parlez en français."
+                : dictation === "checking"
+                  ? isEn
+                    ? "Checking on-device dictation…"
+                    : "Vérification de la dictée sur l’appareil…"
+                  : dictationNote ?? ""}
+            </span>
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
             <button
               type="button"
