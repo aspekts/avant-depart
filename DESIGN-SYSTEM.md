@@ -1,4 +1,4 @@
-﻿# Promise verification
+# Clasp · Promise verification
 
 A person opening a case should be able to answer three questions in five seconds.
 
@@ -7,6 +7,13 @@ A person opening a case should be able to answer three questions in five seconds
 3. Who checks what next?
 
 Test this with a new person in each role. Show the initial board for five seconds, hide it, and ask those questions without hints. Expect Saturday for Sushi Kumo, the Collectivia return blocking Tuesday, and Émilie checking the repair. Record each answer separately. A layout check alone cannot establish comprehension.
+
+## Identity and entry points
+
+- Use the clean Fraunces Italic wordmark for navigation. Keep the dithered mechanical clasp large enough to read on the landing page. Use the flat stepped mark at favicon scale.
+- White is the working surface. Ink carries essential information. Green highlights primary actions and verified states. A label and an icon must still communicate the state without colour.
+- The landing page explains the change a customer could accept. Open `/tableau` to begin the case. Session links should bypass the landing page. Returning home from the workspace must preserve a path back to that session.
+- Keep the dispatcher with the decision it illustrates. Keep the full mechanical hero off the working screens so the dates and next action lead.
 
 ## Role and handoff
 

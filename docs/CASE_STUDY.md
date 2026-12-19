@@ -6,7 +6,7 @@
 |---|---|
 | **Team Name** | Lafayette |
 | **Builders (2)** | Marcus Kamuntu ([GitHub @aspekts](https://github.com/aspekts)) · Pedro Fernandes ([GitHub @PedroMarkFernandes](https://github.com/PedroMarkFernandes)) |
-| **Live Frontend / App URL (1-Click Testable)** | **[https://avant-depart.vercel.app](https://avant-depart.vercel.app)** |
+| **Live Frontend / App URL (1-Click Testable)** | **[Clasp · Open the case](https://avant-depart.vercel.app/tableau)** · [Product overview](https://avant-depart.vercel.app/) |
 | **Demo Link** | **[DEMO_VIDEO_URL — not recorded yet]** *(planned: 2-min screen recording, English voice-over, French UI)* |
 | **AI Agent Orchestration Chart** | **Draft in Section 5 below** *(AI-WORKFLOW.md not written or uploaded yet)* |
 
@@ -40,8 +40,8 @@
 
 ## 3. Live Proof & How to Test in 60 Seconds
 
-1. **Click:** open [the live app](https://avant-depart.vercel.app). The Sushi Kumo case (PLAN-2026-0094, real Brévane records) loads in **Tableau**.
-2. **Try:** go to **Terrain** and answer Émilie's checks. **Tableau** then shows Tuesday as proposed; in **Client**, tap **« Accepter mardi »**. Back in **Terrain**, tap **« La pièce n'est plus dans le camion »**.
+1. **Click:** open [the live Clasp case](https://avant-depart.vercel.app/tableau). The Sushi Kumo case (PLAN-2026-0094, real Brévane records) loads in **Tableau**.
+2. **Try:** go to **Terrain** and confirm the repair and part. In **Tableau**, confirm travel, confirm access and release Tuesday’s slot. In **Client**, accept Tuesday. Back in **Terrain**, tap **« Signaler la disparition de la pièce »**.
 3. **Verify:** before the customer accepts, losing the part withdraws the offer and Saturday stays booked. After acceptance, Tuesday is kept and the case is flagged for a person, never cancelled silently. The reason is shown each time. Open **Liste** to see the computed cases. Every number comes from `public/metrics.json`, generated from the organiser data by `scripts/generate_metrics.py`.
 
 ---

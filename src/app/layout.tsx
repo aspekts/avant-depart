@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -8,8 +8,8 @@ const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "-
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-id" });
 
 export const metadata: Metadata = {
-  title: "Vérification des engagements · Brévane",
-  description: "Vérifier les conditions d’une intervention anticipée avant de la proposer au client.",
+  title: "Clasp · Planification des interventions",
+  description: "Avancez une intervention tout en préservant le rendez-vous initial jusqu’à l’accord du client.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

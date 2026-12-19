@@ -1,6 +1,20 @@
-# Avant Départ — Brévane 2.0
+# Clasp · Brévane
 
-French-first pre-departure verification for **Brévane Froid & Cuisine** (Kaoly Hackathon Paris, 19 Dec 2026 · hard submission cutoff **17:30 Paris** / internal buffer **17:00**).
+[Clasp](https://avant-depart.vercel.app/) helps a dispatcher decide whether an earlier appointment is possible. [Open the French demo](https://avant-depart.vercel.app/tableau) or [open it in English](https://avant-depart.vercel.app/tableau?lang=en).
+
+## Try the Sushi Kumo case
+
+1. **Tableau** shows Saturday’s booking and the Tuesday slot currently held for Collectivia.
+2. **Terrain** asks Émilie to verify the repair and physically check the part in her van. A stock record alone cannot release the slot.
+3. **Tableau** asks planning to check travel and access, then explicitly release the Collectivia visit.
+4. **Client** lets Sushi Kumo accept Tuesday. Until then, Saturday stays booked. Revoke a check before acceptance to see the offer withdrawn, or after acceptance to see an incident that requires human intervention.
+5. **Liste** shows the original export and Lyon’s read-only evidence reader. See [metrics and limitations](docs/metrics.md).
+
+This is a simulation. It sends no customer messages and makes no production scheduling changes. Old links with `?s=` or `?case=` still open the workspace. The Clasp wordmark returns to the landing page with a link to resume the same session.
+
+The live demo uses `/api/continuite`. The [design system](DESIGN-SYSTEM.md) covers the handoffs, and the [case study](docs/CASE_STUDY.md) covers the business context. The earlier Avant Départ verification flow is documented below for reference.
+
+## Original verification engine
 
 Before a technician departs on a scheduled revisit (`revisite`), **Avant Départ** checks whether a subsequent completed intervention already resolved the same fault with the exact expected part—and enforces strict human-in-the-loop governance:
 
@@ -15,7 +29,7 @@ Before a technician departs on a scheduled revisit (`revisite`), **Avant Départ
 
 Reproduced offline from the public organizer repository (`https://github.com/abhinxx/kaoly-hackathon-2026`). Raw organizer CSVs are **never** committed or parsed at runtime.
 
-- **Hero verified case (`PLAN-2026-0064`, `verified_brevane`):**
+- **Original verification case (`PLAN-2026-0064`, `verified_brevane`):**
   - Scheduled revisit `PLAN-2026-0064` (`2026-12-01 08:00-10:00`, Gennevilliers, `CLI-15806` *Le Saigon Bis 8*, `EQ-171743` Polarys ice machine, expected part `ELECV-POL-107`, tech `E085` Mathieu Chevalier, origin `INT-IDF-2026-17830`).
   - Completed visit `INT-IDF-2026-17831` (`2026-11-23 11:40`, tech `E063`, `statut=terminee`, `resultat=resolu`) already installed `ELECV-POL-107` (`pieces_utilisees.csv`).
   - Active slot overlap: `E085` is simultaneously `en_cours` on `PLAN-2026-0147` (*Snack Burger Station*, P1, `08:00-10:00`).

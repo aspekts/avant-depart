@@ -10,6 +10,7 @@ import type {
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
 import { decisionFor } from "@/lib/decision-view";
+import { LanguagePicker, useLocale, Wordmark, type Locale } from "./ui/ClaspBrand";
 import { DecisionPanel } from "./ui/DecisionPanel";
 import { ProofRail } from "./ProofRail";
 import { ScreenDPromesses } from "./ScreenDPromesses";
@@ -17,7 +18,6 @@ import { TerrainTaskView } from "./TerrainTaskView";
 import { ActionButton, StatusCallout } from "./ui/Primitives";
 
 type WorkspaceView = "tableau" | "terrain" | "client" | "promesses";
-type Locale = "fr" | "en";
 
 interface ContinuiteApiResponse {
   storageMode: "neon_postgres" | "memory_sandbox";
@@ -40,9 +40,9 @@ function makeClientSessionId(): string {
     .replace(/=+$/, "");
 }
 
-export default function ContinuiteWorkspace() {
+export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?: Locale }) {
   const [view, setView] = useState<WorkspaceView>("tableau");
-  const [locale, setLocale] = useState<Locale>("fr");
+  const { locale, switchLanguage } = useLocale(initialLocale);
   const [sessionId, setSessionId] = useState<string>("");
   const [data, setData] = useState<ContinuiteApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
@@ -57,32 +57,6 @@ export default function ContinuiteWorkspace() {
   const pollFailuresRef = useRef<number>(0);
   const latestVersionRef = useRef<number>(0);
 
-  // ?lang=en wins, then localStorage, default fr-FR
-  useEffect(() => {
-    const urlLang = new URL(window.location.href).searchParams.get("lang");
-    if (urlLang === "en" || urlLang === "fr") {
-      setLocale(urlLang);
-      return;
-    }
-    try {
-      const saved = window.localStorage.getItem("brevane_locale");
-      if (saved === "fr" || saved === "en") {
-        setLocale(saved);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.lang = locale === "fr" ? "fr-FR" : "en";
-    try {
-      window.localStorage.setItem("brevane_locale", locale);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [locale]);
-
   useEffect(() => {
     const url = new URL(window.location.href);
     const existing = url.searchParams.get("s");
@@ -92,7 +66,7 @@ export default function ContinuiteWorkspace() {
     }
     const fresh = makeClientSessionId();
     url.searchParams.set("s", fresh);
-    window.history.replaceState({}, "", url.toString());
+    window.history.replaceState(window.history.state, "", url.toString());
     setSessionId(fresh);
   }, []);
 
@@ -252,30 +226,19 @@ export default function ContinuiteWorkspace() {
     window.scrollTo(0, 0);
     requestAnimationFrame(() => main.current?.focus({ preventScroll: true }));
   }
-  function switchLanguage(lang: Locale) {
-    setLocale(lang);
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang", lang);
-    window.history.replaceState({}, "", url);
-  }
   const blocked = busy || !!combinedNetworkError;
   return (
     <div className="workspace">
       <header className="app-bar">
         <div className="frame">
+          <Wordmark locale={locale} sessionId={sessionId} />
           <nav aria-label={en ? "Views" : "Vues"}>
             {tabs.map(([id, title]) => (
               <button key={id} aria-current={view === id ? "page" : undefined}
                 onClick={() => navigate(id)}>{title}</button>
             ))}
           </nav>
-          <div className="languages" role="group" aria-label="Langue / Language">
-            <span>{en ? "Demo" : "Essai"}</span>
-            {(["fr", "en"] as const).map(lang => (
-              <button key={lang} aria-pressed={locale === lang}
-                onClick={() => switchLanguage(lang)}>{lang.toUpperCase()}</button>
-            ))}
-          </div>
+          <LanguagePicker locale={locale} onChange={switchLanguage} demo />
         </div>
       </header>
       <main ref={main} tabIndex={-1} className="frame" aria-label={tabs.find(([id]) => id === view)?.[1]}>
