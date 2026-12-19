@@ -1,0 +1,30 @@
+/* Mobile polish for the workspace views. Loaded after clasp.css. */
+
+/* Tableau: on phones, pin the decision panel's own action row to the bottom of the
+   screen. It is the same button (same handler, same decision-view label, same
+   disabled state), only repositioned, so there is no second control to keep in sync. */
+@media (max-width: 760px) {
+  .board .decision-actions {
+    --action-bar-pad: 10px;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    margin: 0;
+    padding: var(--action-bar-pad) max(16px, env(safe-area-inset-right))
+      calc(var(--action-bar-pad) + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--paper);
+    border-top: 1px solid var(--hairline);
+    box-shadow: 0 -6px 16px rgb(0 0 0 / .06);
+  }
+  .board .decision-actions button { width: 100%; min-height: 56px; }
+
+  /* Reserve room under the last content (footer) so nothing sits behind the bar:
+     56px button + 2 x 10px padding + 1px border, plus the home-indicator inset. */
+  .workspace:has(.board .decision-actions:not(:empty)) {
+    padding-bottom: calc(77px + env(safe-area-inset-bottom));
+  }
+  /* Keyboard focus and find-in-page scrolling should stop above the bar too. */
+  html:has(.board .decision-actions:not(:empty)) {
+    scroll-padding-bottom: calc(77px + 12px + env(safe-area-inset-bottom));
+  }
+}
