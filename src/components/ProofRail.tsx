@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Slot } from "./ui/DecisionPanel";
 import type continuiteEvidence from "@/data/continuite-evidence.json";
 import type { ContinuiteAction, ContinuiteState } from "@/lib/continuite-engine";
@@ -22,6 +22,7 @@ interface GateModel {
   label: string;
   state: SegmentState;
   statusWord: string;
+  topic: string;
   sourceRows: Array<{ label: string; value: ReactNode }>;
   disruptions: Array<{ label: string; action: ContinuiteAction }>;
 }
@@ -100,6 +101,7 @@ function buildGates(
   return [
     {
       num: "1",
+      topic: "Collectivia",
       label: isEn ? "Collectivia return" : "Retour chez Collectivia",
       state: g1,
       statusWord: g1Word,
@@ -118,6 +120,7 @@ function buildGates(
     },
     {
       num: "2",
+      topic: isEn ? "Part" : "Pièce",
       label: isEn ? "Part in the van" : "Pièce dans le véhicule",
       state: g2,
       statusWord: g2Word,
@@ -135,6 +138,7 @@ function buildGates(
     },
     {
       num: "3",
+      topic: isEn ? "Route & access" : "Trajet et accès",
       label: isEn ? "Route + access" : "Trajet + accès",
       state: g3,
       statusWord: g3Word,
@@ -160,6 +164,7 @@ function buildGates(
 export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf }: ProofRailProps) {
   const isEn = locale === "en";
   const gates = buildGates(state, evidence, locale);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const status = state.tuesdayOfferStatus;
   const incident = status === "incident_dispatch_required";
   const confirmed = status === "confirmed";
@@ -186,6 +191,55 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
     : released ? (isEn ? "Pending" : "En attente") : (isEn ? "Blocked" : "Bloqué");
   return (
     <section>
+      <div role="group" aria-labelledby="sources-heading" className="border-y border-[var(--hairline)] text-xs text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3 pt-1 sm:pt-0">
+          <span id="sources-heading">{isEn ? "Sources and disruption scenarios" : "Sources et scénarios de perturbation"}</span>
+          <div className="flex flex-wrap gap-x-1">
+            {gates.map((gate) => (
+              <button
+                key={gate.num}
+                type="button"
+                aria-expanded={expanded === gate.num}
+                aria-controls={`source-${gate.num}`}
+                onClick={() => setExpanded(expanded === gate.num ? null : gate.num)}
+                className="min-h-[44px] min-w-[44px] rounded px-1.5 font-medium underline underline-offset-4 hover:text-[var(--ink)] aria-expanded:bg-[var(--inset)]"
+              >
+                {gate.topic}
+              </button>
+            ))}
+          </div>
+        </div>
+        {gates.map((g) => (
+          <div key={g.num} hidden={expanded !== g.num} id={`source-${g.num}`} className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-[var(--ink)]">
+                {g.num} · {g.label} — {g.statusWord}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {g.disruptions.map((d) => (
+                  <button
+                    key={d.action}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAction(d.action)}
+                    className="pressable min-h-[44px] cursor-pointer rounded-[4px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--refusal-ink)] hover:text-[var(--refusal-ink)] disabled:opacity-50"
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <dl className="evidence-rows">
+              {g.sourceRows.map((row) => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
       <div className="decision-grid">
         <div className="schedule">
           <div className="schedule-title">
@@ -225,7 +279,7 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
             {gates.map(g => (
               <li key={g.num} data-state={g.state}>
                 <span aria-hidden="true">{g.state === "ready" ? "✓" : g.state === "broken" ? "!" : g.state === "partial" ? "–" : ""}</span>
-                <div>{g.label} {g.num === "2" && <code>{target.partRef}</code>}</div>
+                <div>{g.label}</div>
                 <strong>{g.statusWord}</strong>
               </li>
             ))}
@@ -233,46 +287,6 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
         </div>
         {actionShelf}
       </div>
-      {/* EXPANDABLE DETAILS BELOW THE FOLD: ALL SOURCE PROOFS & DISRUPTION SCENARIOS */}
-      <details className="border-t border-[var(--hairline)] pt-3 text-xs text-[var(--ink-subtle)]">
-        <summary className="cursor-pointer select-none font-medium text-[var(--ink-subtle)] hover:text-[var(--ink)]">
-          {isEn
-            ? "Sources & disruption scenarios"
-            : "Preuves sources & scénarios d’échec"}
-        </summary>
-        <div className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-          {gates.map((g) => (
-            <div key={g.num} className="py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-[var(--ink)]">
-                  {g.num} · {g.label} — {g.statusWord}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {g.disruptions.map((d) => (
-                    <button
-                      key={d.action}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onAction(d.action)}
-                      className="pressable min-h-[36px] cursor-pointer rounded-[4px] border border-[var(--hairline-strong)] bg-[var(--sheet)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] hover:border-[var(--refusal-ink)] hover:text-[var(--refusal-ink)] disabled:opacity-50"
-                    >
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <dl className="evidence-rows">
-                {g.sourceRows.map((row) => (
-                  <div key={row.label}>
-                    <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ))}
-        </div>
-      </details>
     </section>
   );
 }
