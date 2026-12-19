@@ -2,36 +2,21 @@
 
 import Link from "next/link";
 import { ClaspHeader, ClaspLock, useDemoNavigation, type Locale } from "./ui/ClaspBrand";
-import { Dispatcher } from "./ui/DecisionPanel";
 
 export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale; resume?: string }) {
-  const { locale, switchLanguage, position, search } = useDemoNavigation(initialLocale);
-  const last = position ?? (resume ? {
-    s: resume,
-    view: search.get("view") || "tableau",
-    case: search.get("resumeCase") || undefined,
-  } : undefined);
+  const { locale, switchLanguage, position } = useDemoNavigation(initialLocale);
+  const last = position?.s ?? resume;
   const en = locale === "en";
-  const steps = [
-    {
-      pose: "inventory",
-      actor: en ? "Check resources" : "Vérifier les ressources",
-      text: en ? "Confirm that the stock on record is actually available."
-        : "Vérifiez que le stock annoncé est bien disponible.",
-    },
-    {
-      pose: "route",
-      actor: en ? "Check the schedule" : "Valider le créneau",
-      text: en ? "Check capacity, travel time and access before offering a new date."
-        : "Confirmez les disponibilités, le trajet et l’accès avant de proposer une date.",
-    },
-    {
-      pose: "offered",
-      actor: en ? "Get approval" : "Obtenir l’accord",
-      text: en ? "Keep the original date until the customer accepts the new one."
-        : "Gardez la date initiale jusqu’à ce que le client accepte la nouvelle.",
-    },
-  ] as const;
+  const session = last ? { s: last } : {};
+  const steps = en ? [
+    "A customer is waiting for a part",
+    "Clasp finds an earlier slot and a part already in stock",
+    "The right person confirms each fact before anyone makes a promise",
+  ] : [
+    "Un client attend une pi?ce",
+    "Clasp rep?re un cr?neau et une pi?ce d?j? disponibles",
+    "Chaque fait est confirm? par la bonne personne avant toute promesse",
+  ];
 
   return (
     <div className="landing">
@@ -40,37 +25,44 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
         <section className="frame introduction" aria-labelledby="clasp-title">
           <div className="intro-copy">
             <h1 id="clasp-title">
-              {en ? "Offer an earlier date." : "Avancer la date."}
+              {en ? "Arrive sooner." : "Intervenir plus t?t."}{" "}
               <span>{en ? "Keep your word." : "Tenir parole."}</span>
             </h1>
-            <p className="intro-description">
-              {en ? "Clasp helps your team check stock, schedules and job notes before promising a customer an earlier date."
-                : "Avec Clasp, votre équipe vérifie les stocks, les plannings et les notes de terrain avant de promettre une date plus proche à un client."}
-            </p>
-            <Link className="demo-link pressable" href={{
-              pathname: "/tableau", query: { lang: locale, view: "promesses", ...last },
-            }}>
-              {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
-                : (en ? "Open demo workspace" : "Ouvrir l’espace de démo")}
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-          <ClaspLock />
-        </section>
-        <section className="scenario" aria-labelledby="scenario-title">
-          <div className="frame">
-            <h2 id="scenario-title">
-              {en ? "Before you change a commitment" : "Avant de modifier un engagement"}
-            </h2>
-            <ol>
-              {steps.map(({ pose, actor, text }) => (
-                <li key={pose}>
-                  <Dispatcher pose={pose} />
-                  <div><h3>{actor}</h3><p>{text}</p></div>
+            <ol className="intro-description grid gap-3" role="list">
+              {steps.map((step, i) => (
+                <li key={i} className="flex items-baseline gap-3">
+                  <span aria-hidden="true" className="font-[family-name:var(--font-mono)] text-sm text-[var(--workshop)]">
+                    0{i + 1}
+                  </span>
+                  {step}
                 </li>
               ))}
             </ol>
+            <article className="mt-6 flex flex-col gap-4 bg-[var(--workshop-wash)] p-5 xl:flex-row xl:items-center">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--workshop)]">
+                  {en ? "Case from the demo dataset" : "Cas du jeu de donn?es"}
+                </h2>
+                <p className="mt-1 text-base leading-snug text-balance">
+                  <strong>Sushi Kumo</strong>{en
+                    ? " reported a dishwasher breakdown on 26 Nov. The appointment is on Saturday."
+                    : ", lave-vaisselle ? l?arr?t, panne signal?e le 26 nov., rendez-vous samedi"}
+                </p>
+              </div>
+              <Link className="case-link pressable inline-flex min-h-12 shrink-0 items-center justify-center gap-4 rounded-[var(--radius-control)] bg-[var(--workshop)] px-5 font-semibold text-[var(--ink-on-workshop)] hover:bg-[var(--workshop-hover)]"
+                href={{ pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } }}>
+                {en ? "View case" : "Voir le cas"}<span aria-hidden="true">?</span>
+              </Link>
+            </article>
+            <Link className="demo-link pressable" style={{
+              background: "transparent", color: "var(--workshop)", padding: 0, marginTop: 10,
+              minHeight: 44, fontSize: 16, textDecoration: "underline", textUnderlineOffset: 4,
+            }} href={{ pathname: "/tableau", query: { lang: locale, view: "promesses", ...session } }}>
+              {last ? (en ? "Resume demo workspace" : "Reprendre la d?mo")
+                : (en ? "Open demo workspace" : "Ouvrir l?espace de d?mo")}
+            </Link>
           </div>
+          <ClaspLock />
         </section>
       </main>
     </div>
