@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Raw organizer datasets / transcripts / local DuckDB files (never commit!)
+/data/
+/raw-data/
+*.csv
+*.jsonl
+*.duckdb
+*.parquet
+transcript*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
