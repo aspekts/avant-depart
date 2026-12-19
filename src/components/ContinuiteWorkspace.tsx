@@ -10,7 +10,6 @@ import type {
 } from "@/lib/continuite-engine";
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
-import { SUSHI_KUMO_PLAN_ID } from "@/lib/metrics-adapter";
 import { decisionFor } from "@/lib/decision-view";
 import { ClaspHeader, useDemoNavigation, type Locale } from "./ui/ClaspBrand";
 import { DecisionPanel } from "./ui/DecisionPanel";
@@ -291,9 +290,12 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
         )}
         {view !== "promesses" && (
           <header className="case-heading">
-            <h1>{view === "terrain" ? (en ? "Field checks" : "Contrôles terrain") : "Sushi Kumo Nanterre"}</h1>
-            <p>{view === "terrain" ? (en ? "Émilie Breton · Tuesday 1 December" : "Émilie Breton · Mardi 1er décembre")
-              : <><code>{SUSHI_KUMO_PLAN_ID}</code> · {en ? "Dishwasher down" : "Lave-vaisselle à l’arrêt"} · P1 Premium</>}</p>
+            <h1>{view === "terrain" ? (en ? "Technician checks" : "Contrôles terrain")
+              : view === "client" ? (en ? "Customer view" : "Vue client")
+              : (en ? "Dispatch board" : "Tableau de planification")}</h1>
+            <p>{view === "terrain"
+              ? (en ? "Repair and van stock · Émilie Breton" : "Technicienne · Émilie Breton · Réparation et stock à bord")
+              : <>Sushi Kumo Nanterre · {en ? "Dishwasher down" : "Lave-vaisselle à l’arrêt"} · P1 Premium</>}</p>
             {view === "tableau" && <time dateTime="2026-12-01T09:30">{en ? "1 Dec 09:30" : "1er déc. 09h30"}</time>}
           </header>
         )}
@@ -392,7 +394,16 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
           </div>
         )}
       </main>
-      <footer className="frame demo-note">{en ? "Demo · No customer contacted or live schedule changed" : "Simulation · Aucun client contacté, aucun planning réel modifié"}</footer>
+      <footer className="frame demo-note">
+        <p>{en ? "Brévane demo workspace · Preloaded data. No customer is contacted and no live schedule changes."
+          : "Espace de démonstration Brévane · Données préchargées. Aucun client contacté, aucun planning réel modifié."}</p>
+        <details>
+          <summary>{en ? "What would another data source require?" : "Comment préparer une autre source de données ?"}</summary>
+          <p>{en
+            ? "A dispatcher would first map the new export’s visits, service slips and equipment, then check the matches before testing any scheduling rules."
+            : "L’équipe de planification devrait d’abord relier les visites, les bons et les équipements du nouvel export, puis vérifier les correspondances avant de tester les règles de planning."}</p>
+        </details>
+      </footer>
     </div>
   );
 }
