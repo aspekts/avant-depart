@@ -5,8 +5,16 @@
   flex: none;
 }
 
-.wordmark img { width: 96px; height: auto; }
-.workspace .wordmark img { width: 78px; }
+.wordmark img { width: 84px; height: auto; }
+.brand-context { display: flex; align-items: center; gap: 20px; }
+.workspace-name {
+  padding-left: 20px;
+  border-left: 1px solid var(--hairline-strong);
+  color: var(--workshop);
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .workspace .app-bar nav { margin-inline: var(--space) auto; }
 .landing .app-bar .frame { min-height: 80px; }
 .landing .languages button { width: 44px; }
@@ -26,8 +34,8 @@
 }
 
 .intro-copy h1 {
-  margin-block: 22px 26px;
-  font: 400 clamp(58px, 7.3vw, 99px)/.99 var(--font-case), serif;
+  margin-bottom: 26px;
+  font: 400 clamp(48px, 6.3vw, 89px)/.99 var(--font-case), serif;
   letter-spacing: -.035em;
 }
 
@@ -95,7 +103,7 @@
   .landing .app-bar .frame { min-height: 66px; }
   .introduction { padding-block: 36px; }
   .clasp-hero { width: min(100%, 430px); }
-  .intro-copy h1 { font-size: clamp(58px, 6.6vw, 86px); margin-block: 14px 20px; }
+  .intro-copy h1 { font-size: clamp(58px, 6.6vw, 86px); margin-bottom: 20px; }
   .scenario { padding-block: 28px; }
   .scenario ol { margin-top: 20px; }
 }
@@ -109,7 +117,7 @@
   .landing .app-bar .frame { min-height: 62px; }
   .landing .wordmark img { width: 80px; }
   .introduction { grid-template-columns: 1fr; gap: 28px; padding-block: 32px; }
-  .intro-copy h1 { margin-block: 14px 18px; font-size: clamp(46px, 13vw, 75px); }
+  .intro-copy h1 { margin-bottom: 18px; font-size: clamp(36px, 11.5vw, 75px); }
   .intro-copy .eyebrow { font-size: 13px; }
   .intro-description { font-size: 16px; }
   .demo-link { margin-top: 22px; font-size: 16px; }
@@ -121,15 +129,71 @@
   .workspace .wordmark img { width: 67px; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 820px) {
   .workspace .app-bar .frame { display: grid; grid-template-columns: 1fr auto; gap: 0; }
   .workspace .app-bar nav { grid-column: 1 / -1; grid-row: 2; margin: 0; }
   .workspace .app-bar nav button { height: 44px; }
-  .workspace .languages span { display: block; }
+  .workspace .app-bar nav { gap: 12px; }
+  .brand-context { gap: 12px; }
+  .workspace-name { font-size: 14px; padding-left: 12px; }
   .workspace .languages button { width: 44px; }
-  .demo-link { width: 100%; }
 }
 
+@media (max-width: 520px) {
+  .demo-link { width: 100%; gap: 16px; }
+  .workspace .app-bar nav button { font-size: 14px; }
+}
+
+.queue-heading { margin-bottom: 20px; }
+.queue-heading h1 { font: 400 var(--title)/1.05 var(--font-case), serif; }
+.queue-heading p, .active-case p:first-child, .lyon-review > summary span + span {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink-subtle);
+}
+.queue-heading p { margin-top: 8px; }
+.active-case {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 20px 24px;
+  background: var(--workshop-wash);
+}
+.active-case .dispatcher { width: 92px; grid-area: 1 / 1; }
+.active-case h2 { margin-block: 2px; font-size: var(--section); font-weight: 600; }
+.active-case [role=status] { font-size: 16px; color: var(--workshop); font-weight: 550; }
+.lyon-review { border-bottom: 1px solid var(--hairline); }
+.lyon-review > summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr 12px;
+  gap: 24px;
+  list-style: none;
+  min-height: 68px;
+}
+.lyon-review > summary span:first-child { font-weight: 600; }
+.lyon-review > summary::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: rotate(45deg);
+}
+.lyon-review[open] > summary::after { transform: rotate(225deg); }
+.lyon-review > summary::-webkit-details-marker { display: none; }
+.lyon-review[open] { padding-bottom: 20px; }
+@media (max-width: 760px) {
+  .queue-heading { margin-bottom: 16px; }
+  .queue-heading p, .active-case p:first-child, .lyon-review > summary span + span { font-size: 14px; }
+  .active-case { padding: 16px; grid-template-columns: 1fr auto; gap: 12px; }
+  .active-case .dispatcher { grid-area: 1 / 2; width: clamp(48px, 16vw, 84px); }
+  .active-case h2 { line-height: 1.2; margin-block: 5px; }
+  .open-case { grid-column: 1 / -1; }
+  .lyon-review > summary { grid-template-columns: 1fr 12px; gap: 4px 12px; }
+  .lyon-review > summary::after { grid-area: 1 / 2 / 3; }
+}
 .workspace select { min-width: 0; max-width: 100%; }
 
 .view-back {

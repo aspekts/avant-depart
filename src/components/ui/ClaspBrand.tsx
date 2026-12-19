@@ -67,14 +67,32 @@ export function useDemoNavigation(initialLocale?: Locale) {
   return { locale, switchLanguage: setLanguage, position, setPosition, home, search };
 }
 
-export function LanguagePicker({ locale, onChange, demo = false }: {
+export function ClaspHeader({ locale, onChange, home, children }: {
   locale: Locale;
   onChange: (locale: Locale) => void;
-  demo?: boolean;
+  home?: ReturnType<typeof useDemoNavigation>["home"];
+  children?: ReactNode;
+}) {
+  return (
+    <header className="app-bar">
+      <div className="frame">
+        <div className="brand-context">
+          <Wordmark locale={locale} home={home} />
+          {home && <span className="workspace-name">Brévane · {locale === "en" ? "Demo" : "Démo"}</span>}
+        </div>
+        {children}
+        <LanguagePicker locale={locale} onChange={onChange} />
+      </div>
+    </header>
+  );
+}
+
+function LanguagePicker({ locale, onChange }: {
+  locale: Locale;
+  onChange: (locale: Locale) => void;
 }) {
   return (
     <div className="languages" role="group" aria-label="Langue / Language">
-      {demo && <span>{locale === "en" ? "Demo" : "Essai"}</span>}
       {(["fr", "en"] as const).map(lang => (
         <button key={lang} type="button" lang={lang} aria-pressed={locale === lang}
           onClick={() => onChange(lang)}>{lang.toUpperCase()}</button>
@@ -83,7 +101,7 @@ export function LanguagePicker({ locale, onChange, demo = false }: {
   );
 }
 
-export function Wordmark({ locale, home }: { locale: Locale; home?: ReturnType<typeof useDemoNavigation>["home"] }) {
+function Wordmark({ locale, home }: { locale: Locale; home?: ReturnType<typeof useDemoNavigation>["home"] }) {
   const mark = <Image src="/clasp/clasp-small.svg" width={120} height={52} alt="Clasp" unoptimized priority />;
   if (!home) return <div className="wordmark">{mark}</div>;
   return (

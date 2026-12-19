@@ -9,8 +9,8 @@ const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "-
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-id" });
 
 export const metadata: Metadata = {
-  title: "Clasp · Planification des interventions",
-  description: "Avancez une intervention tout en préservant le rendez-vous initial jusqu’à l’accord du client.",
+  title: "Clasp · Vérification des engagements",
+  description: "Vérifiez les stocks, les plannings et les notes de terrain avant de proposer une nouvelle date.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

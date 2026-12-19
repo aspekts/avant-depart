@@ -10,8 +10,9 @@ import type {
 } from "@/lib/continuite-engine";
 import type { ContinuiteEventRecord } from "@/lib/continuite-store";
 import { CustomerAppointmentCard } from "./CustomerAppointmentCard";
+import { SUSHI_KUMO_PLAN_ID } from "@/lib/metrics-adapter";
 import { decisionFor } from "@/lib/decision-view";
-import { LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
+import { ClaspHeader, useDemoNavigation, type Locale } from "./ui/ClaspBrand";
 import { DecisionPanel } from "./ui/DecisionPanel";
 import { ProofRail } from "./ProofRail";
 import { ScreenDPromesses } from "./ScreenDPromesses";
@@ -222,10 +223,10 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
   const en = locale === "en";
   const decision = data && decisionFor(data.state, locale);
   const tabs = [
+    ["promesses", en ? "Cases" : "Dossiers"],
     ["tableau", en ? "Board" : "Tableau"],
     ["terrain", en ? "Field" : "Terrain"],
     ["client", en ? "Customer" : "Client"],
-    ["promesses", en ? "List" : "Liste"],
   ] as const;
   const main = useRef<HTMLElement>(null);
   function navigate(next: WorkspaceView) {
@@ -244,18 +245,14 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
   const blocked = busy || !!combinedNetworkError;
   return (
     <div className="workspace">
-      <header className="app-bar">
-        <div className="frame">
-          <Wordmark locale={locale} home={home} />
+      <ClaspHeader locale={locale} onChange={switchLanguage} home={home}>
           <nav aria-label={en ? "Views" : "Vues"}>
             {tabs.map(([id, title]) => (
               <button key={id} aria-current={view === id ? "page" : undefined}
                 onClick={() => navigate(id)}>{title}</button>
             ))}
           </nav>
-          <LanguagePicker locale={locale} onChange={switchLanguage} demo />
-        </div>
-      </header>
+      </ClaspHeader>
       <main ref={main} tabIndex={-1} className="frame" aria-label={tabs.find(([id]) => id === view)?.[1]}>
         {view === "promesses" ? (
           <Link href={home} className="view-back" prefetch={false}>
@@ -273,7 +270,7 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
           <header className="case-heading">
             <h1>{view === "terrain" ? (en ? "Field checks" : "Contrôles terrain") : "Sushi Kumo Nanterre"}</h1>
             <p>{view === "terrain" ? (en ? "Émilie Breton · Tuesday 1 December" : "Émilie Breton · Mardi 1er décembre")
-              : en ? "Brévane  /  Dishwasher down · P1 Premium" : "Brévane  /  Lave-vaisselle à l’arrêt · P1 Premium"}</p>
+              : <><code>{SUSHI_KUMO_PLAN_ID}</code> · {en ? "Dishwasher down" : "Lave-vaisselle à l’arrêt"} · P1 Premium</>}</p>
             {view === "tableau" && <time dateTime="2026-12-01T09:30">{en ? "1 Dec 09:30" : "1er déc. 09h30"}</time>}
           </header>
         )}
@@ -293,7 +290,8 @@ export default function ContinuiteWorkspace({ initialLocale }: { initialLocale?:
         )}
         {view === "promesses" ? (
           <div className="pt-1">
-            <ScreenDPromesses onOpenSushiKumo={() => navigate("tableau")} locale={locale} />
+            <ScreenDPromesses onOpenSushiKumo={() => navigate("tableau")} locale={locale}
+              decision={combinedNetworkError ? null : decision} offline={combinedNetworkError} />
           </div>
         ) : !data || !decision ? (
           !combinedNetworkError && <p role="status" className="py-8">{en ? "Loading…" : "Chargement…"}</p>

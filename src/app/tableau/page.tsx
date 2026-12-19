@@ -1,6 +1,6 @@
 import ContinuiteWorkspace from "@/components/ContinuiteWorkspace";
 
-export const metadata = { title: "Clasp · Brévane" };
+export const metadata = { title: "Clasp · Brévane · Démo" };
 
 export default async function TableauPage({
   searchParams,

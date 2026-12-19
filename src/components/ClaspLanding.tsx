@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClaspLock, LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
+import { ClaspHeader, ClaspLock, useDemoNavigation, type Locale } from "./ui/ClaspBrand";
 import { Dispatcher } from "./ui/DecisionPanel";
 
 export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale; resume?: string }) {
@@ -15,49 +15,43 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
   const steps = [
     {
       pose: "inventory",
-      actor: en ? "Field" : "Terrain",
-      text: en ? "Émilie checks the previous repair and the part in her van."
-        : "Émilie vérifie la réparation précédente et la pièce dans son véhicule.",
+      actor: en ? "Check resources" : "Vérifier les ressources",
+      text: en ? "Confirm that the stock on record is actually available."
+        : "Vérifiez que le stock annoncé est bien disponible.",
     },
     {
       pose: "route",
-      actor: en ? "Planning" : "Planification",
-      text: en ? "The planner checks travel and site access before releasing Tuesday."
-        : "Le planning valide le trajet et l’accès avant de libérer mardi.",
+      actor: en ? "Check the schedule" : "Valider le créneau",
+      text: en ? "Check capacity, travel time and access before offering a new date."
+        : "Confirmez les disponibilités, le trajet et l’accès avant de proposer une date.",
     },
     {
       pose: "offered",
-      actor: en ? "Customer" : "Client",
-      text: en ? "Sushi Kumo decides whether to replace Saturday with Tuesday."
-        : "Sushi Kumo décide de remplacer ou non samedi par mardi.",
+      actor: en ? "Get approval" : "Obtenir l’accord",
+      text: en ? "Keep the original date until the customer accepts the new one."
+        : "Gardez la date initiale jusqu’à ce que le client accepte la nouvelle.",
     },
   ] as const;
 
   return (
     <div className="landing">
-      <header className="app-bar">
-        <div className="frame">
-          <Wordmark locale={locale} />
-          <LanguagePicker locale={locale} onChange={switchLanguage} />
-        </div>
-      </header>
+      <ClaspHeader locale={locale} onChange={switchLanguage} />
       <main>
         <section className="frame introduction" aria-labelledby="clasp-title">
           <div className="intro-copy">
-            <p className="eyebrow">{en ? "Appointment scheduling" : "Planification des interventions"}</p>
             <h1 id="clasp-title">
-              {en ? "Arrive sooner." : "Intervenir plus tôt."}
+              {en ? "Offer an earlier date." : "Avancer la date."}
               <span>{en ? "Keep your word." : "Tenir parole."}</span>
             </h1>
             <p className="intro-description">
-              {en ? "Clasp helps your team check that an earlier visit is possible. The original appointment stays booked until the customer agrees."
-                : "Avec Clasp, vos équipes vérifient qu’une intervention peut être avancée. Le rendez-vous initial reste réservé jusqu’à l’accord du client."}
+              {en ? "Clasp helps your team check stock, schedules and job notes before promising a customer an earlier date."
+                : "Avec Clasp, votre équipe vérifie les stocks, les plannings et les notes de terrain avant de promettre une date plus proche à un client."}
             </p>
             <Link className="demo-link pressable" href={{
-              pathname: "/tableau", query: { lang: locale, ...last },
+              pathname: "/tableau", query: { lang: locale, view: "promesses", ...last },
             }}>
-              {last ? (en ? "Resume demo" : "Reprendre la démo")
-                : (en ? "Try the Brévane demo" : "Essayer la démo Brévane")}
+              {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
+                : (en ? "Open demo workspace" : "Ouvrir l’espace de démo")}
               <span aria-hidden="true">→</span>
             </Link>
           </div>
@@ -66,8 +60,7 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
         <section className="scenario" aria-labelledby="scenario-title">
           <div className="frame">
             <h2 id="scenario-title">
-              {en ? "Can Brévane visit Sushi Kumo on Tuesday instead of Saturday?"
-                : "Brévane peut-elle intervenir chez Sushi Kumo mardi au lieu de samedi ?"}
+              {en ? "Before you change a commitment" : "Avant de modifier un engagement"}
             </h2>
             <ol>
               {steps.map(({ pose, actor, text }) => (
