@@ -41,7 +41,7 @@ export function decisionFor(s: ContinuiteState, locale: "fr" | "en"): Decision {
   const recurring = s.source0045Status === "recurrence_keep";
   if (recurring || s.source0045Status === "review_and_keep") return {
     pose: recurring ? "withdrawn" : "review", owner: field, next: "terrain",
-    label: en ? "Check the return visit" : "Vérifier le retour",
+    label: en ? "Check the Collectivia return visit" : "Vérifier le retour Collectivia",
     question: recurring
       ? en ? "The fault returned. Keep the Collectivia visit until a new check." : "La panne est revenue. Maintenez Collectivia jusqu’au prochain contrôle."
       : en ? "Is a return visit to Collectivia Paris-15e still needed?" : "Faut-il encore retourner chez Collectivia Paris‑15e ?",

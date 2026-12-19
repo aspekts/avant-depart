@@ -1,3 +1,6 @@
 @import "tailwindcss";
 @import "../styles/continuite-tokens.css";
 @import "../styles/clasp.css";
+@import "../styles/polish-landing.css";
+@import "../styles/polish-workspace.css";
+@import "../styles/polish-qa.css";

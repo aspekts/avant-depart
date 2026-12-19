@@ -41,12 +41,13 @@ export function DecisionPanel({ pose, title, owner, technician, question, childr
   );
 }
 
-export function Slot({ date, time, name, status, note, mark }: {
-  date: string; time: string; name: string; status: string; note: string;
+export function Slot({ caption, date, time, name, status, note, mark }: {
+  caption?: string; date: string; time: string; name: string; status: string; note: string;
   mark: "blocked" | "held" | "offered" | "removed" | "pending";
 }) {
   return (
     <article className="slot" data-mark={mark}>
+      {caption && <p className="slot-caption">{caption}</p>}
       <h3>{date}</h3>
       <p className="slot-time">{time.replace(/\s/g, "")}</p>
       <div className="slot-party">

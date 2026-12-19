@@ -22,8 +22,13 @@ interface GateModel {
   label: string;
   state: SegmentState;
   statusWord: string;
-  sourceLines: string[];
+  sourceRows: Array<{ label: string; value: ReactNode }>;
   disruptions: Array<{ label: string; action: ContinuiteAction }>;
+}
+
+/** Record identifiers (PLAN-…, INT-…, E0xx, part refs) use the ID typeface; prose does not. */
+function Id({ children }: { children: ReactNode }) {
+  return <code className="evidence-id">{children}</code>;
 }
 
 function buildGates(
@@ -98,11 +103,11 @@ function buildGates(
       label: isEn ? "Collectivia return" : "Retour chez Collectivia",
       state: g1,
       statusWord: g1Word,
-      sourceLines: [
-        `${evidence.freeingReturn.planifId} · Collectivia Paris-15e (${evidence.freeingReturn.equipementId})`,
-        `Technicienne : Émilie Breton (${evidence.freeingReturn.techId})`,
-        `Réparation antérieure : ${evidence.freeingReturn.resolvedId} (${evidence.freeingReturn.resolvedDate}, ${evidence.freeingReturn.resolvedTechId}, ${evidence.freeingReturn.expectedPartRef})`,
-        evidence.freeingReturn.resolvedNoteFr,
+      sourceRows: [
+        { label: isEn ? "Visit" : "Visite", value: <><Id>{evidence.freeingReturn.planifId}</Id> · Collectivia Paris-15e (<Id>{evidence.freeingReturn.equipementId}</Id>)</> },
+        { label: isEn ? "Technician" : "Technicienne", value: <>Émilie Breton (<Id>{evidence.freeingReturn.techId}</Id>)</> },
+        { label: isEn ? "Repair" : "Réparation", value: <><Id>{evidence.freeingReturn.resolvedId}</Id> · {evidence.freeingReturn.resolvedDate} · <Id>{evidence.freeingReturn.resolvedTechId}</Id> · <Id>{evidence.freeingReturn.expectedPartRef}</Id></> },
+        { label: isEn ? "Note (FR)" : "Note", value: evidence.freeingReturn.resolvedNoteFr },
       ],
       disruptions: [
         {
@@ -116,9 +121,10 @@ function buildGates(
       label: isEn ? "Part in the van" : "Pièce dans le véhicule",
       state: g2,
       statusWord: g2Word,
-      sourceLines: [
-        `${evidence.target.partRef} — ${evidence.target.partLibelle}`,
-        `Stock camion (${evidence.freeingReturn.techId}) : ${evidence.freeingReturn.vanStockDeclaredQty} (nov.) · Dépôts : ${evidence.target.warehouseGennevilliersQty}/${evidence.target.warehouseVenissieuxQty}`,
+      sourceRows: [
+        { label: isEn ? "Part" : "Pièce", value: <><Id>{evidence.target.partRef}</Id> — {evidence.target.partLibelle}</> },
+        { label: isEn ? "Van stock" : "Stock camion", value: <>{evidence.freeingReturn.vanStockDeclaredQty} ({isEn ? "Nov." : "nov."}) · <Id>{evidence.freeingReturn.techId}</Id></> },
+        { label: isEn ? "Depots" : "Dépôts", value: `Gennevilliers ${evidence.target.warehouseGennevilliersQty} · Vénissieux ${evidence.target.warehouseVenissieuxQty}` },
       ],
       disruptions: [
         {
@@ -132,10 +138,10 @@ function buildGates(
       label: isEn ? "Route + access" : "Trajet + accès",
       state: g3,
       statusWord: g3Word,
-      sourceLines: [
-        `${evidence.target.clientNom}, ${evidence.target.adresse} (${evidence.target.contactNom})`,
-        `Contrat ${evidence.target.contratId} · Dossier ${evidence.target.planifId} / ${evidence.target.equipementId}`,
-        `Garde-fou : ${evidence.collisionGuard.reasonFr}`,
+      sourceRows: [
+        { label: isEn ? "Customer" : "Client", value: `${evidence.target.clientNom}, ${evidence.target.adresse} (${evidence.target.contactNom})` },
+        { label: isEn ? "Contract" : "Contrat", value: <><Id>{evidence.target.contratId}</Id> · <Id>{evidence.target.planifId}</Id> / <Id>{evidence.target.equipementId}</Id></> },
+        { label: isEn ? "Safeguard (FR)" : "Garde-fou", value: evidence.collisionGuard.reasonFr },
       ],
       disruptions: [
         {
@@ -163,6 +169,8 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
   const released = state.source0045Status === "released";
   const recurring = state.source0045Status === "recurrence_keep";
   const { target, freeingReturn } = evidence;
+  // Collectivia (a different customer) still holds Tuesday until its return visit is released.
+  const collectiviaBlocks = !released && !reserved && !offered;
   const days = (Date.parse(target.date) - Date.parse(freeingReturn.date)) / 86400000;
   const reason = recurring ? (isEn ? "Fault reported again" : "Récidive signalée")
     : state.partStatus === "missing_removed" ? (isEn ? "Part missing" : "Pièce absente")
@@ -190,21 +198,24 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
               {days} {isEn ? "days earlier" : "jours plus tôt"}
             </span>}
           </div>
-          {!released && !reserved && !offered && (
-            <p className="slot-blocker">{isEn
-              ? "Collectivia’s return visit blocks the earlier slot."
-              : "Le retour chez Collectivia bloque ce créneau."}</p>
-          )}
           <div className="slot-pair" aria-live="polite" aria-atomic="true">
-            <Slot date={isEn ? "Tue 1 Dec" : "Mar. 1er déc."} time={freeingReturn.slotFr}
+            <Slot caption={reserved ? (isEn ? "Sushi Kumo’s new booking" : "Nouveau rendez-vous de Sushi Kumo")
+                : offered ? (isEn ? "Earlier slot offered to Sushi Kumo" : "Créneau proposé à Sushi Kumo")
+                : (isEn ? "Possible earlier slot for Sushi Kumo" : "Créneau possible pour Sushi Kumo")}
+              date={isEn ? "Tue 1 Dec" : "Mar. 1er déc."} time={freeingReturn.slotFr}
               name={reserved || offered ? "Sushi Kumo" : released ? (isEn ? "Open slot" : "Créneau libre") : "Collectivia"}
               status={tueLabel}
               mark={reserved ? "held" : offered ? "offered" : withdrawn ? "removed" : released ? "pending" : "blocked"}
               note={incident ? (isEn ? "Planning review required" : "Reprise par le planning")
-                : confirmed ? freeingReturn.techNom : offered ? (isEn ? "Awaiting customer" : "Accord client attendu") : reason} />
-            <Slot date={isEn ? "Sat 5 Dec" : "Sam. 5 déc."} time={target.saturdaySlotFr}
+                : confirmed ? freeingReturn.techNom : offered ? (isEn ? "Awaiting customer" : "Accord client attendu")
+                : collectiviaBlocks ? (isEn ? "Blocked by a return visit for Collectivia, a different customer."
+                  : "Bloqué par une visite de retour chez Collectivia, un autre client.")
+                : reason} />
+            <Slot caption={reserved ? (isEn ? "Sushi Kumo’s previous booking" : "Ancien rendez-vous de Sushi Kumo")
+                : (isEn ? "Sushi Kumo’s current booking" : "Rendez-vous actuel de Sushi Kumo")}
+              date={isEn ? "Sat 5 Dec" : "Sam. 5 déc."} time={target.saturdaySlotFr}
               name="Sushi Kumo" status={reserved ? (isEn ? "Replaced" : "Remplacé") : (isEn ? "Kept" : "Maintenu")}
-              note={reserved ? (isEn ? "Moved to Tuesday" : "Déplacé au mardi") : (isEn ? "Current appointment" : "Rendez-vous actuel")}
+              note={reserved ? (isEn ? "Moved to Tuesday" : "Déplacé au mardi") : (isEn ? "Kept until accepted" : "Conservé jusqu’à l’acceptation")}
               mark={reserved ? "removed" : "held"} />
           </div>
           <h2>{incident ? (isEn ? "Incident after booking" : "Incident après réservation")
@@ -250,11 +261,14 @@ export function ProofRail({ state, evidence, locale, busy, onAction, actionShelf
                   ))}
                 </div>
               </div>
-              <ul className="mt-1.5 space-y-0.5 font-[family-name:var(--font-mono)] text-xs break-words leading-relaxed text-[var(--ink-muted)]">
-                {g.sourceLines.map((line) => (
-                  <li key={line}>{line}</li>
+              <dl className="evidence-rows">
+                {g.sourceRows.map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
             </div>
           ))}
         </div>
