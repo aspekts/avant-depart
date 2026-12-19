@@ -1,5 +1,6 @@
 "use client";
 
+import { Dispatcher } from "./ui/DecisionPanel";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ClaspHeader, ClaspLock, useDemoNavigation, type Locale } from "./ui/ClaspBrand";
@@ -41,50 +42,76 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
   return (
     <div className="landing">
       <ClaspHeader locale={locale} onChange={switchLanguage} />
-      <main className="frame introduction" aria-labelledby="clasp-title">
-        <div className="intro-copy">
-          <h1 id="clasp-title">
-            {en ? "Recover repair capacity." : "Libérez des créneaux."}{" "}
-            <span>{en ? "Keep your word." : "Tenez parole."}</span>
-          </h1>
-          <p className="intro-description">{en
-            ? "Clasp helps field service teams spot unnecessary return visits and offer earlier appointments without risking existing bookings."
-            : "Avec Clasp, les équipes de maintenance repèrent les déplacements inutiles et proposent des visites plus tôt sans compromettre les rendez-vous confirmés."}</p>
-          <Link className="demo-link pressable" href={workspaceHref}>
-            {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
-              : (en ? "Explore the demo workspace" : "Explorer l’espace de démo")}<span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        <ClaspLock />
-        <ol className="landing-flow" aria-label={en ? "How Clasp works" : "Comment fonctionne Clasp"}>
-          <li>
-            <h2>{en ? "Field update" : "Retour du terrain"}</h2>
-            <p>{en ? "A technician reports the fault is back." : "Le technicien signale que la panne est revenue."}</p>
-          </li>
-          <li>
-            <h2>{en ? "Evidence checked" : "Vérification des preuves"}</h2>
-            <p>{en ? "Clasp flags a conflict with a slip marked “resolved”." : "Clasp signale un écart avec le bon marqué « résolu »."}</p>
-          </li>
-          <li>
-            <h2>{en ? "Dispatcher decides" : "Le planning décide"}</h2>
-            <p>{en ? "Keep the visit until the repair is confirmed." : "La visite reste prévue jusqu’à confirmation de la réparation."}</p>
-          </li>
-        </ol>
+      <main className="frame landing-showcase" aria-labelledby="clasp-title">
+        <section className="landing-hero">
+          <div className="intro-copy">
+            <h1 id="clasp-title">
+              {en ? "Recover repair capacity." : "Libérez des créneaux."}{" "}
+              <span>{en ? "Keep your word." : "Tenez parole."}</span>
+            </h1>
+            <p className="intro-description">{en
+              ? "Clasp helps field service teams spot avoidable return visits. Check the repair with the technician before offering that time to another customer."
+              : "Avec Clasp, repérez les retours sur site qui pourraient être évités. Vérifiez la réparation avec le technicien avant de proposer le créneau à un autre client."}</p>
+            <Link className="demo-link pressable" href={workspaceHref}>
+              {last ? (en ? "Resume demo workspace" : "Reprendre la démo")
+                : (en ? "Explore the demo workspace" : "Explorer l’espace de démo")}
+              <Arrow />
+            </Link>
+          </div>
+          <figure className="landing-flow">
+            <figcaption>{en ? "Example · Return visit" : "Exemple · Retour sur site"}</figcaption>
+            <ClaspLock />
+            <ol>
+              <li>
+                <h2>{en ? "Technician’s note" : "Note du technicien"}</h2>
+                <blockquote>{en ? "“The display case stopped cooling again.”" : "« La vitrine ne refroidit plus. »"}</blockquote>
+              </li>
+              <li>
+                <h2>{en ? "Clasp flags a conflict" : "Clasp signale un écart"}</h2>
+                <p>{en ? "The repair slip says “resolved”." : "Le bon indique « panne résolue »."}</p>
+              </li>
+              <li>
+                <h2>{en ? "Dispatcher’s decision" : "Décision du planning"}</h2>
+                <p>{en ? "Keep the visit on the schedule." : "Maintenir le rendez-vous."}</p>
+              </li>
+            </ol>
+          </figure>
+        </section>
+
         <section className="landing-sandbox" aria-labelledby="sandbox-title">
-          <h2 id="sandbox-title">Brévane Sandbox</h2>
-          <p>{en ? "Explore two cases in a sample service account." : "Explorez deux dossiers dans un compte de démonstration."}</p>
           <div>
+            <h2 id="sandbox-title">Brévane Sandbox</h2>
+            <p>{en ? "Try two cases in a demo account. No customers are contacted and the real schedule stays untouched."
+              : "Testez deux dossiers dans un compte de démo. Aucun client contacté, aucun changement sur le planning réel."}</p>
+          </div>
+          <div className="landing-cases">
             <Link href={{ pathname: "/", query: { ...home.query, lyon: "0006" } }}>
-              <span>{en ? "Lyon · AI evidence review" : "Lyon · Lecture du bon par l’IA"} <span aria-hidden="true">→</span></span>
-              {en ? "Review the source slip. New notes are checked locally." : "Vérifiez le bon source. Les nouvelles notes sont contrôlées localement."}
+              <Dispatcher pose="review" />
+              <div>
+                <h3>{en ? "Lyon · AI evidence review" : "Lyon · Lecture du bon par l’IA"}</h3>
+                <p>{en ? "Review the original slip. New notes are checked locally." : "Vérifiez le bon d’origine. Les nouvelles notes sont contrôlées localement."}</p>
+              </div>
+              <Arrow />
             </Link>
             <Link href={{ pathname: "/tableau", query: { case: "0094", view: "tableau", lang: locale, ...session } }}>
-              <span>{en ? "Sushi Kumo · Scheduling" : "Sushi Kumo · Planification"} <span aria-hidden="true">→</span></span>
-              {en ? "Can Tuesday replace Saturday without losing the booking?" : "Peut-on avancer la visite à mardi tout en gardant le créneau du samedi ?"}
+              <Dispatcher pose="offered" />
+              <div>
+                <h3>{en ? "Sushi Kumo · Scheduling" : "Sushi Kumo · Planification"}</h3>
+                <p>{en ? "Offer Tuesday while holding Saturday until the customer accepts." : "Proposez mardi et gardez le créneau du samedi jusqu’à l’accord du client."}</p>
+              </div>
+              <Arrow />
             </Link>
           </div>
         </section>
       </main>
     </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M3 12h17m-7-7 7 7-7 7" />
+    </svg>
   );
 }
