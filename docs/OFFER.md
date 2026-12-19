@@ -1,10 +1,10 @@
-# Brévane Continuité: offer and business model
+# Clasp: offer and business model
 
 > Replaces the earlier legal-style contract draft. The organisers asked for a **clear, justifiable business model**, not legal structure. Figures marked *(data)* are computed from the organiser files. Figures marked *(assumption)* are ours, stated openly.
 
 ## The offer in one line
 
-> **Free to start. Brévane pays 25% of the value Continuité verifiably frees up, and never more than €25 per technician per month.**
+> **Free to start. Brévane pays 25% of the value Clasp verifiably frees up, and never more than €25 per technician per month.**
 
 ## 1. Who pays, for what
 
@@ -39,7 +39,7 @@ Every decision is already logged in the app, and confirmed by the technician and
 ## 5. How the pilot works
 
 1. **Week 0:** read-only exports from both sites. Agree the baseline: return-visit wait (median 4 days), share of returns to already-fixed faults, and stranded parts.
-2. **Weeks 1–8:** dispatchers use Continuité on urgent and Premium cases first. Technicians confirm in taps. Lyon cases come from the sheet reader, with a person confirming each.
+2. **Weeks 1–8:** dispatchers use Clasp on urgent and Premium cases first. Technicians confirm in taps. Lyon cases come from the sheet reader, with a person confirming each, and Lyon technicians can type or dictate their end-of-job update on their phone so it is linked the same day.
 3. **Every week:** a one-page report with reused slots, earlier visits, the value at the agreed rates, and the fee (25%, capped).
 4. **Week 8:** decide. Either move to the subscription (with the value cap) and take it to the administrator with the pilot evidence, or stop with no further cost.
 

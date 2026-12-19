@@ -1,12 +1,14 @@
-# Brévane Continuité — Brévane 2.0
+# Clasp — Brévane 2.0
 
-> **One-line pitch:** Customers whose machine is still down after a first visit wait days for the return visit, sometimes while the part sits in another van. Continuité finds an earlier return visit Brévane could keep with the technicians, parts and time it already has, and only offers it once the people involved confirm.
+*(Built as “Brévane Continuité”; renamed Clasp. The repo and URL keep the old name.)*
+
+> **One-line pitch:** Customers whose machine is still down after a first visit wait days for the return visit, sometimes while the part sits in another van. Clasp finds an earlier return visit Brévane could keep with the technicians, parts and time it already has, and only offers it once the people involved confirm.
 
 | Field | Details |
 |---|---|
 | **Team Name** | Lafayette |
 | **Builders (2)** | Marcus Kamuntu ([GitHub @aspekts](https://github.com/aspekts)) · Pedro Fernandes ([GitHub @PedroMarkFernandes](https://github.com/PedroMarkFernandes)) |
-| **Live Frontend / App URL (1-Click Testable)** | **[Clasp · Open the case](https://avant-depart.vercel.app/tableau)** · [Product overview](https://avant-depart.vercel.app/) |
+| **Live Frontend / App URL (1-Click Testable)** | **[https://tryclasp.vercel.app](https://tryclasp.vercel.app)** |
 | **Demo Link** | **[DEMO_VIDEO_URL — not recorded yet]** *(planned: 2-min screen recording, English voice-over, French UI)* |
 | **AI Agent Orchestration Chart** | **Draft in Section 5 below** *(AI-WORKFLOW.md not written or uploaded yet)* |
 
@@ -18,8 +20,8 @@
 
 - **Target Human Users:** the **dispatcher** at Gennevilliers deciding who goes where today, and the **van technician** (*Émilie Breton, professional-kitchen technician since 2002*) who has to confirm on her phone, in French, in seconds. The buyer is the **CEO under court safeguard**, who asked: *"Tell me where we're losing money, with a number, and what to do on Monday."*
 - **What We Discovered in Brévane's Data** (all computed in `scripts/generate_metrics.py`, definitions in `docs/metrics.md`):
-  - **Premium contracts promise a technician within 4 hours for urgent breakdowns. Brévane keeps it 48% of the time even counting only working hours** (37.5% in calendar hours; customers with no contract get 33.7%). This measures the first response to a breakdown call; Continuité works on a different clock, the return visit after a part is ordered, and does not change this figure.
-  - **Customers left waiting for a part wait a median of 4 days for the return visit** (90th percentile: 11 days), about 4,200 times a year across both sites. **Premium customers wait just as long as customers with no contract** (4.2 vs 4.0 days). This is the clock Continuité works on.
+  - **Premium contracts promise a technician within 4 hours for urgent breakdowns. Brévane keeps it 48% of the time even counting only working hours** (37.5% in calendar hours; customers with no contract get 33.7%). This measures the first response to a breakdown call; Clasp works on a different clock, the return visit after a part is ordered, and does not change this figure.
+  - **Customers left waiting for a part wait a median of 4 days for the return visit** (90th percentile: 11 days), about 4,200 times a year across both sites. **Premium customers wait just as long as customers with no contract** (4.2 vs 4.0 days). This is the clock Clasp works on.
   - **22 of 95 booked return visits go to faults already recorded as fixed**, with the expected part installed before the planned date. **18** of them would free a usable slot.
   - **9 customers waiting for a part are candidates to be seen sooner**: van stock records show the part in a van at their own branch (6 urgent P1). Van stock is a record, not a check: each one needs the technician to confirm the part is physically there, plus a free slot. Example: **Sushi Kumo Nanterre** (Premium), dishwasher down since 26 Nov, booked for **Saturday 5 Dec**. Van stock records the board it needs (REGUL-VUL-107, warehouse stock 0) in **Émilie's van**, and her Tuesday afternoon is booked to revisit a fridge that was fixed on 25 Nov.
   - **Lyon can't be checked from its exports alone:** for 10 of Lyon's 20 booked return visits, a later finished return sheet for the same customer says *résolu* and names the expected part (7 of them on the exact planned machine). For 5 of the 10, the part appears only in the typed-up notes, not in the parts log, and Lyon sheets are typed up a median of 8 days after the visit. None is confirmed yet: a Lyon planner must check each one, and they are not counted in the 22 or the 9 above.
@@ -40,8 +42,8 @@
 
 ## 3. Live Proof & How to Test in 60 Seconds
 
-1. **Click:** open [the live Clasp case](https://avant-depart.vercel.app/tableau). The Sushi Kumo case (PLAN-2026-0094, real Brévane records) loads in **Tableau**.
-2. **Try:** go to **Terrain** and confirm the repair and part. In **Tableau**, confirm travel, confirm access and release Tuesday’s slot. In **Client**, accept Tuesday. Back in **Terrain**, tap **« Signaler la disparition de la pièce »**.
+1. **Click:** open [the live app](https://tryclasp.vercel.app). The Sushi Kumo case (PLAN-2026-0094, real Brévane records) loads in **Tableau**.
+2. **Try:** go to **Terrain** and answer Émilie's checks. **Tableau** then shows Tuesday as proposed; in **Client**, tap **« Accepter mardi »**. Back in **Terrain**, tap **« La pièce n'est plus dans le camion »**.
 3. **Verify:** before the customer accepts, losing the part withdraws the offer and Saturday stays booked. After acceptance, Tuesday is kept and the case is flagged for a person, never cancelled silently. The reason is shown each time. Open **Liste** to see the computed cases. Every number comes from `public/metrics.json`, generated from the organiser data by `scripts/generate_metrics.py`.
 
 ---
@@ -49,8 +51,8 @@
 ## 4. Business Value & Bigger Vision
 
 - **Immediate Impact for Brévane 2.0:** customers already waiting for a part can be offered an earlier return visit, once the technician confirms. It can free technician slots now wasted on ghost returns (22 in one week of schedule, plus 10 Lyon candidates), and it puts to use parts that van stock records already show on the road, all with **the same 150 people, vans and stock**.
-- **Business model (proposed, not signed):** *free to start*. An **8-week pilot (Paris + Lyon) where Brévane pays 25% of the value Continuité verifiably frees up**, capped at **€9,500**, under the €10k court-approval limit, so no cash is needed upfront. Verified value is counted from the app's own decision log at agreed rates: **€150 per freed slot that gets reused** (below the rate card's €79 call-out + €92/h) and **€100 per customer seen earlier**. After the pilot: **€25 per technician per month** (62 technicians = €1,550/month), **never more than 25% of verified value in a quarter**. That's cheaper than the €39 per-technician field app Lyon couldn't fund, and it breaks even at about 10 reused slots a month. Details in `docs/OFFER.md`.
-- **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Continuité is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. The same per-technician, value-capped pricing works for any field-service SMB with 50–500 staff. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
+- **Business model (proposed, not signed):** *free to start*. An **8-week pilot (Paris + Lyon) where Brévane pays 25% of the value Clasp verifiably frees up**, capped at **€9,500**, under the €10k court-approval limit, so no cash is needed upfront. Verified value is counted from the app's own decision log at agreed rates: **€150 per freed slot that gets reused** (below the rate card's €79 call-out + €92/h) and **€100 per customer seen earlier**. After the pilot: **€25 per technician per month** (62 technicians = €1,550/month), **never more than 25% of verified value in a quarter**. That's cheaper than the €39 per-technician field app Lyon couldn't fund, and it breaks even at about 10 reused slots a month. Details in `docs/OFFER.md`.
+- **Beyond Brévane (Kaoly / Real SMB Scale):** every field-service SMB has the same split between schedule, notes, stock and contracts. Clasp is a first working piece of Kaoly's *Living Company Brain*: one service record per repair, built from the company's own exports, read-only, with humans approving every change. The same per-technician, value-capped pricing works for any field-service SMB with 50–500 staff. Next: the same record feeds billing, warranty claims and Lyon's job sheets.
 
 ---
 
@@ -68,7 +70,7 @@ flowchart TD
         RAW --> R1 & R2 & R3
     end
     subgraph S["2 · Decide (10:45–11:30)"]
-        H["Humans: persona, hero case, scope cuts<br/>Avant Départ → Continuité pivot"]
+        H["Humans: persona, hero case, scope cuts<br/>Continuite → Clasp pivot"]
     end
     R1 & R2 & R3 --> H
     subgraph B["3 · Parallel agent lanes (11:30–15:30)"]
