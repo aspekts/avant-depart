@@ -1,0 +1,66 @@
+/* Brévane Continuité — Shared Design System Tokens
+ * Warm paper, workshop green, crisp type.
+ * No gradients, no glass, no glow, no texture under interactive controls.
+ */
+
+:root {
+  --paper: #f5f4eb;
+  --sheet: #fbfaf5;
+  --inset: #eceae0;
+  --hairline: #d6d3c4;
+  --hairline-strong: #bbb7a4;
+
+  --ink: #1a1d1a;
+  --ink-muted: #494f49;
+  --ink-subtle: #6b716a;
+  --ink-on-workshop: #fbfaf5;
+
+  --workshop: #185444;
+  --workshop-hover: #123f33;
+  --workshop-wash: #e5f0ec;
+  --workshop-border: #a7c9be;
+
+  --caution-ink: #7a470d;
+  --caution-bg: #faf2e1;
+  --caution-border: #dec291;
+
+  --refusal-ink: #882a22;
+  --refusal-bg: #faece9;
+  --refusal-hover: #f5ded9;
+  --refusal-border: #e1b2aa;
+
+  --radius-sheet: 12px;
+  --radius-control: 8px;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-feature-settings: "tnum" 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--workshop);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

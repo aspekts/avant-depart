@@ -103,9 +103,9 @@
       "overlapClientNom": null,
       "overlapCreneau": null,
       "overlapPriorite": null,
-      "hasStrictProof": true,
+      "hasStrictProof": false,
       "defaultStatus": "review_and_keep",
-      "summaryFr": "Exemple Lyon (EBP/papier) : bon LY26-5536 déjà résolu avec COMP-INO-100, mais la revisite reste au planning avant vérification."
+      "summaryFr": "Exemple Lyon (EBP/papier) : les bons RETOUR historiques de Lyon n'ont pas de lien retour–origine fiable. Vérification manuelle obligatoire, aucune libération automatique."
     },
     {
       "caseId": "FIXTURE-NO-PROOF-01",

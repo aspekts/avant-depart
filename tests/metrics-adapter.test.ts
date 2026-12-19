@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  isParisOrLyon,
+  parseMetricsPayload,
+  sortPromessesCases,
+} from "../src/lib/metrics-adapter";
+
+test("parseMetricsPayload rejects missing/invalid payloads without inventing counts", () => {
+  const missing = parseMetricsPayload(null);
+  assert.equal(missing.status, "missing");
+
+  const badRate = parseMetricsPayload({
+    generated_at: "2026-12-19T10:00:00Z",
+    premium_p1_4h_rate: 37.5, // invalid: must be 0..1 share
+    premium_p1_count: 100,
+    waiting_parts_total: 43,
+    waiting_parts_in_other_van: 18,
+    ghost_returns_total: 95,
+    ghost_returns_strict: 21,
+    ghost_returns_free: 12,
+    cases: [],
+  });
+  assert.equal(badRate.status, "invalid");
+});
+
+test("parseMetricsPayload parses Pedro schema and sorts Premium/P1 Paris+Lyon first", () => {
+  const res = parseMetricsPayload({
+    generated_at: "2026-12-19T10:00:00Z",
+    premium_p1_4h_rate: 0.375,
+    premium_p1_count: 240,
+    waiting_parts_total: 43,
+    waiting_parts_in_other_van: 18,
+    ghost_returns_total: 95,
+    ghost_returns_strict: 21,
+    ghost_returns_free: 12,
+    cases: [
+      {
+        plan_id: "PLAN-2026-0054",
+        agence: "Vénissieux",
+        priorite: "P2",
+        client: "Bistrot Lyon",
+        tier: "Confort",
+        part: "COMP-INO-100",
+        van_tech: "E104",
+        status_reason: "Pièce à vérifier en camion Lyon.",
+      },
+      {
+        plan_id: "PLAN-2026-0094",
+        agence: "Gennevilliers",
+        priorite: "P1",
+        client: "Sushi Kumo Nanterre",
+        tier: "Premium",
+        part: "REGUL-VUL-107",
+        van_tech: "E064",
+        status_reason: "Confirmation physique REGUL-VUL-107 requise.",
+      },
+      {
+        plan_id: "PLAN-2026-0088",
+        agence: "Lyon",
+        priorite: "P1",
+        client: "Brasserie Rhône",
+        tier: "Premium",
+        part: "VEVAP-POL-100",
+        van_tech: null,
+        status_reason: "En attente pièce — revue manuelle dispatch.",
+      },
+    ],
+  });
+
+  assert.equal(res.status, "ok");
+  if (res.status === "ok") {
+    assert.equal(res.payload.premium_p1_4h_rate_basis, "calendar");
+    const filtered = res.payload.cases.filter(isParisOrLyon);
+    assert.equal(filtered.length, 3, "Gennevilliers and Vénissieux must map to Paris/Lyon");
+    const sorted = sortPromessesCases(filtered);
+    assert.deepEqual(
+      sorted.map((c) => c.plan_id),
+      ["PLAN-2026-0094", "PLAN-2026-0088", "PLAN-2026-0054"],
+    );
+  }
+});
