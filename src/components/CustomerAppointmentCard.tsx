@@ -1,5 +1,6 @@
 "use client";
 
+import { ClaspLock, closeClasp } from "./ui/ClaspBrand";
 import { DecisionPanel } from "./ui/DecisionPanel";
 import { ActionButton } from "./ui/Primitives";
 import React, { useEffect, useId, useRef } from "react";
@@ -87,11 +88,13 @@ export function CustomerAppointmentCard({
 
 
   const acceptedHere = useRef(false);
+  const mark = useRef<HTMLSpanElement>(null);
   const confirmationRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (isConfirmed && acceptedHere.current) {
       acceptedHere.current = false;
       confirmationRef.current?.focus();
+      closeClasp(mark.current);
     }
   }, [isConfirmed]);
 
@@ -114,6 +117,7 @@ export function CustomerAppointmentCard({
         <div ref={confirmationRef} tabIndex={-1} aria-live="polite"
           data-booking-confirmed={isConfirmed ? "true" : undefined}>
           <div className="task">
+            {isConfirmed && <ClaspLock confirmationRef={mark} />}
             <h3>{saturdayHeld ? (isEn ? "Booked" : "Maintenu") : isIncident
               ? (isEn ? "Booked · under review" : "Réservé · en cours de vérification")
               : (isEn ? "New appointment confirmed" : "Nouveau rendez-vous confirmé")}</h3>

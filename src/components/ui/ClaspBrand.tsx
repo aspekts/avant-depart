@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 export type Locale = "fr" | "en";
 
 type DemoPosition = { s: string; view: string; case?: string };
 type NavigationState = {
+  landingPlayed: RefObject<boolean>;
   language?: Locale;
   setLanguage: (language: Locale) => void;
   position?: DemoPosition;
@@ -20,10 +21,11 @@ const NavigationContext = createContext<NavigationState | null>(null);
 // One tab, one place to resume, even when Back restores the original landing URL.
 // A freshly opened shared link always takes its initial state from its own URL.
 export function DemoNavigation({ children }: { children: ReactNode }) {
+  const landingPlayed = useRef(false);
   const [language, setLanguage] = useState<Locale>();
   const [position, setPosition] = useState<DemoPosition>();
   return (
-    <NavigationContext.Provider value={{ language, setLanguage, position, setPosition }}>
+    <NavigationContext.Provider value={{ landingPlayed, language, setLanguage, position, setPosition }}>
       {children}
     </NavigationContext.Provider>
   );
@@ -89,5 +91,33 @@ export function Wordmark({ locale, home }: { locale: Locale; home?: ReturnType<t
       aria-label={locale === "en" ? "Clasp home" : "Accueil Clasp"} prefetch={false}>
       {mark}
     </Link>
+  );
+}
+
+export function closeClasp(mark: HTMLSpanElement | null) {
+  if (!mark || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const image = mark.querySelector("img");
+  if (image && !image.complete) {
+    image.addEventListener("load", () => closeClasp(mark), { once: true });
+    return;
+  }
+  mark.dataset.close = "";
+}
+
+// The first image is the complete mark and remains the static fallback.
+export function ClaspLock({ confirmationRef }: { confirmationRef?: RefObject<HTMLSpanElement | null> }) {
+  const { landingPlayed } = useContext(NavigationContext)!;
+  return (
+    <span ref={confirmationRef} aria-hidden="true"
+      className={confirmationRef ? "clasp-lock clasp-confirmed" : "clasp-lock clasp-hero"}
+      onAnimationEnd={event => { delete event.currentTarget.dataset.close; }}>
+      <Image src="/clasp/clasp-hero.png" alt="" unoptimized loading="eager" priority={!confirmationRef}
+        width={2048} height={2048} onLoad={event => {
+          if (!confirmationRef && !landingPlayed.current) {
+            landingPlayed.current = true;
+            closeClasp(event.currentTarget.parentElement);
+          }
+        }} />
+    </span>
   );
 }

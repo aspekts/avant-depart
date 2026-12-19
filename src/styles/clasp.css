@@ -145,3 +145,36 @@
 .view-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .workspace .case-heading { padding-top: 0; }
 .workspace .case-heading h1 { margin-top: 0; }
+
+.clasp-lock { display: block; position: relative; }
+.clasp-lock img { width: 100%; height: auto; }
+.clasp-confirmed { width: 48px; float: right; margin-left: 8px; }
+
+@supports (clip-path: polygon(0 0, 100% 0, 100% 100%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Trace the seam in the original bitmap. Remove both clips after closing. */
+    .clasp-lock[data-close] {
+      --seam: 0 67%, 26.2% 67%, 26.2% 49.6%, 33% 40.8%, 48.5% 40.8%, 48.5% 61%,
+              67.9% 61%, 67.9% 41.5%, 76% 33.5%, 100% 33.5%;
+    }
+    .clasp-lock[data-close] img {
+      --lift: -7%;
+      clip-path: polygon(0 0, var(--seam), 100% 0);
+      animation: clasp-close 260ms cubic-bezier(.19,.8,.3,1);
+    }
+    .clasp-lock[data-close]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: url("/clasp/clasp-hero.png") center/contain no-repeat;
+      --lift: 7%;
+      clip-path: polygon(0 100%, var(--seam), 100% 100%);
+      animation: clasp-close 260ms cubic-bezier(.19,.8,.3,1);
+    }
+  }
+}
+
+@keyframes clasp-close {
+  from { transform: translateY(var(--lift)); }
+  to { transform: translateY(0); }
+}

@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
+import { ClaspLock, LanguagePicker, useDemoNavigation, Wordmark, type Locale } from "./ui/ClaspBrand";
 import { Dispatcher } from "./ui/DecisionPanel";
 
 export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale; resume?: string }) {
@@ -62,8 +61,7 @@ export function ClaspLanding({ initialLocale, resume }: { initialLocale?: Locale
               <span aria-hidden="true">→</span>
             </Link>
           </div>
-          <Image src="/clasp/clasp-hero.png" className="clasp-hero" alt="" unoptimized priority
-            width={2048} height={2048} />
+          <ClaspLock />
         </section>
         <section className="scenario" aria-labelledby="scenario-title">
           <div className="frame">
